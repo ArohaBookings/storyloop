@@ -259,6 +259,8 @@ export const RELATED = {
   aiPolicyNz: { href: "/ai-policy-nz-early-childhood", title: "An AI policy for NZ services", body: "A free AI policy for your service in Aotearoa, ready in ten minutes." },
   assessment: { href: "/assessment-and-rating-evidence", title: "Assessment and rating", body: "What the assessor reads in Quality Area 1, and the evidence to have ready." },
   exceeding: { href: "/exceeding-nqs-documentation", title: "Exceeding the NQS", body: "The three themes, and what your documentation has to show." },
+  // 13 Nov 2026: the first story for a new child (lib/seo-pages-2026-11.ts).
+  firstStory: { href: "/first-learning-story-of-the-year", title: "A new child's first learning story", body: "Six settling-in stories from a baby to a four year old, and what to ask families first." },
 } as const;
 
 export type RelatedKey = keyof typeof RELATED;
