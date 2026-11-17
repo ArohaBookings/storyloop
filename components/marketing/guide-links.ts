@@ -31,7 +31,7 @@ export const SLUG_PRINTABLES: Record<string, PrintableKey[]> = {
 // the link that page replaced, so a guide never shows fewer links than it did.
 export const SLUG_RELATED: Record<string, RelatedKey[]> = {
   "eylf-principles-and-practices": ["eylf", "eylfV2", "intentional", "reflection", "planning", "template"],
-  "eylf-v2-changes": ["eylf", "eylfPrinciples", "eylfStories", "intentional", "template", "examples"],
+  "eylf-v2-changes": ["eylf", "eylfPrinciples", "eylfStories", "intentional", "template", "mtop", "examples"],
   "eylf-learning-stories": ["auExamples", "aiObservations", "eylf", "eylfPrinciples", "template", "examples"],
   "australia-eylf-learning-stories": ["eylfStories", "auExamples", "eylf", "template", "examples", "transition"],
   "eylf-planning-cycle": ["nqs13", "summative", "eylf", "intentional", "reflection", "leaderChecklist", "nextSteps"],
@@ -45,8 +45,8 @@ export const SLUG_RELATED: Record<string, RelatedKey[]> = {
   "te-whariki-learning-stories": ["nzExamples", "teWhariki", "teWhPrinciples", "strands", "template", "nextSteps"],
   "te-whariki-pdf": ["teWhariki", "teWhPrinciples", "strands", "teWhStories", "template", "examples"],
   "nz-learning-stories": ["nzExamples", "teWhStories", "teWhariki", "teWhPrinciples", "template", "generator"],
-  "learning-story-examples-eylf": ["eylfStories", "eylf", "eylfObservations", "preschoolExamples", "nextSteps", "template", "firstStory"],
-  "learning-story-examples-nz": ["teWhStories", "teWhariki", "strands", "nextSteps", "template", "examples", "firstStory"],
+  "learning-story-examples-eylf": ["eylfStories", "eylf", "eylfObservations", "preschoolExamples", "nextSteps", "firstStory", "template"],
+  "learning-story-examples-nz": ["teWhStories", "teWhariki", "strands", "nextSteps", "template", "firstStory", "examples"],
   "ero-early-childhood-regulation-2026": ["workload", "aiPolicyNz", "teWhStories", "teWhariki", "safety", "centres", "teWhPrinciples"],
   "observation-methods-early-childhood": ["aiObservations", "aiEducators", "whatIs", "eylfObservations", "planning", "template", "examples"],
   "eylf-observation-examples": ["aiObservations", "auExamples", "eylf", "observation", "planning", "eylfStories", "template"],
@@ -59,6 +59,8 @@ export const SLUG_RELATED: Record<string, RelatedKey[]> = {
   "for-centres": ["leaderChecklist", "leaderCheck", "workload", "safety", "accuracy", "examples", "nqs13", "reflection"],
   // 13 Nov 2026: the first story for a new child, linked from both examples pages.
   "first-learning-story-of-the-year": ["auExamples", "nzExamples", "observation", "nextSteps", "familyLanguages", "whatIs"],
+  // 18 Nov 2026: school age care stories, linked from /eylf-v2-changes (which covers MTOP V2.0 too).
+  "mtop-learning-stories": ["auExamples", "eylf", "eylfV2", "nextSteps", "reflection", "planning"],
   "learning-story-examples-preschool": ["examples", "auExamples", "template", "nextSteps", "eylf", "teWhariki"],
   "learning-story-next-steps-examples": ["examples", "preschoolExamples", "template", "whatIs", "intentional", "eylf"],
   "learning-story-generator": ["aiEducators", "aiObservations", "examples", "template", "accuracy", "safety"],
