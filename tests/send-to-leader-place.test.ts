@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import SendToLeader, { leaderSendPlace } from "../components/app/SendToLeader";
+import SendToLeader, { leaderOfferedKey, leaderSendPlace, leaderSendPlaceAt } from "../components/app/SendToLeader";
 import { EVENTS, LEADER_SEND_PLACES } from "../lib/analytics/events";
 
 (globalThis as unknown as { React: typeof React }).React = React; // the components use the classic JSX runtime
@@ -27,9 +27,31 @@ test("the send card accepts story, statement and wall, and records what it was g
 test("the statement wall passes wall, and both events carry the place", () => {
   assert.match(readFileSync("components/app/AppLimitWall.tsx", "utf8"), /<SendToLeader kind="set" pieces=\{centrePieces\} where="wall" \/>/);
   const panel = readFileSync("components/app/SendToLeader.tsx", "utf8");
-  assert.match(panel, /trackEvent\("leader_send_offered", \{ kind: props\.kind, where: place \}\)/);
+  // F2b (3 Dec 2026): the offer is recorded where the card is seen, once per story per tab.
+  assert.match(panel, /trackEvent\("leader_send_offered", props\.kind === "story"\s*\? \{ kind: props\.kind, where: seenPlace, story_id: id \}\s*: \{ kind: props\.kind, where: seenPlace \}\)/);
+  assert.match(panel, /useSeen\(card, \{/);
+  assert.match(panel, /if \(!oncePerTab\(leaderOfferedKey\(props\.kind, id, seenPlace\)\)\) return;/);
+  assert.doesNotMatch(panel, /offered\.current = true/, "no longer fired once per mount");
   assert.match(panel, /trackEvent\("leader_check_sent", \{\s*kind: props\.kind,\s*where: place,/);
   const specs = EVENTS as unknown as Record<string, { keys: Record<string, unknown> }>;
   assert.ok(specs.leader_check_sent.keys.where, "leader_check_sent accepts where");
   assert.ok(specs.leader_send_offered.keys.where);
+});
+
+test("F2b: the offer's place is read from the path when the card is seen", () => {
+  assert.equal(leaderSendPlaceAt("story", null, "/generate"), "generate");
+  assert.equal(leaderSendPlaceAt("story", "history", "/generate"), "generate", "LeaderCheck's late flip no longer matters");
+  assert.equal(leaderSendPlaceAt("story", undefined, "/history"), "history");
+  assert.equal(leaderSendPlaceAt("story", "story", "/children/abc"), "story");
+  assert.equal(leaderSendPlaceAt("story", undefined, "/dashboard"), "history", "unknown page keeps the old default");
+  assert.equal(leaderSendPlaceAt("set", undefined, "/statement"), "statement");
+  assert.equal(leaderSendPlaceAt("set", "wall", "/generate"), "wall", "a set is never relabelled by the path");
+  assert.equal(leaderSendPlaceAt("story", null, "/generateX"), "history");
+});
+
+test("F2b: one key per story, one per place for a set, and never a name", () => {
+  assert.equal(leaderOfferedKey("story", "abc-123", "history"), "sl_leader_offered:abc-123");
+  assert.equal(leaderOfferedKey("story", "abc-123", "generate"), "sl_leader_offered:abc-123", "same story on two pages counts once");
+  assert.equal(leaderOfferedKey("set", "set", "wall"), "sl_leader_offered:set:wall");
+  assert.notEqual(leaderOfferedKey("set", "set", "wall"), leaderOfferedKey("set", "set", "statement"));
 });

@@ -12,6 +12,7 @@ import { LEADER_SEND_PLACES } from "@/lib/analytics/events";
 import { LEADER_EMAIL_ON, LEADER_SOURCES_ON } from "@/lib/build-switches";
 import LeaderCheckPage from "@/components/marketing/LeaderCheckPage";
 import { sourceCounts, sourcePiecesOfView } from "@/lib/source-lines";
+import { oncePerTab, useSeen } from "@/lib/use-seen";
 
 /**
  * "Check with my leader": one story, or a whole room's statements as one set
@@ -54,6 +55,26 @@ export function leaderSendPlace(kind: "story" | "set", where?: LeaderSendPlace |
   return kind === "set" ? "statement" : "history";
 }
 
+/**
+ * The place recorded when the card is seen (3 Dec 2026, F2b), read from the
+ * page's path at that moment rather than from a host's state, which may not
+ * have caught up yet (LeaderCheck starts at "history" and flips on /generate).
+ * A story on /generate is "generate", in History "history"; anything else is
+ * what the host passed (leaderSendPlace). Pure.
+ */
+export function leaderSendPlaceAt(kind: "story" | "set", where: LeaderSendPlace | null | undefined, pathname: string): LeaderSendPlace {
+  if (kind === "story") {
+    if (pathname === "/generate" || pathname.startsWith("/generate/")) return "generate";
+    if (pathname === "/history" || pathname.startsWith("/history/")) return "history";
+  }
+  return leaderSendPlace(kind, where);
+}
+
+/** The once-per-tab key for leader_send_offered: one per story, one per place for a set. Never a name. Pure. */
+export function leaderOfferedKey(kind: "story" | "set", id: string, place: LeaderSendPlace): string {
+  return kind === "story" ? `sl_leader_offered:${id}` : `sl_leader_offered:set:${place}`;
+}
+
 type Step = "form" | "confirm" | "done";
 type Email = { asked: false } | { asked: true; sent: true } | { asked: true; sent: false; reason: string; message: string };
 
@@ -84,16 +105,24 @@ export default function SendToLeader(props: SendToLeaderProps) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [preview]);
-  const offered = useRef(false);
   const id = props.kind === "story" ? props.storyId : "set";
   const pieces = props.kind === "set" ? props.pieces : null;
   const place = leaderSendPlace(props.kind, props.where);
 
-  useEffect(() => {
-    if (offered.current) return;
-    offered.current = true;
-    trackEvent("leader_send_offered", { kind: props.kind, where: place });
-  }, [props.kind, place]);
+  // F2b (3 Dec 2026): counted once per story per tab, and only when the card
+  // is half on screen. A closed History item is never seen, so a History visit
+  // no longer records one offer per story it lists. The place is read from the
+  // path when it is seen.
+  const card = useRef<HTMLDivElement>(null);
+  useSeen(card, {
+    onSeen: () => {
+      const seenPlace = leaderSendPlaceAt(props.kind, props.where, window.location.pathname);
+      if (!oncePerTab(leaderOfferedKey(props.kind, id, seenPlace))) return;
+      trackEvent("leader_send_offered", props.kind === "story"
+        ? { kind: props.kind, where: seenPlace, story_id: id }
+        : { kind: props.kind, where: seenPlace });
+    },
+  });
 
   if (props.kind === "set" && (!pieces || pieces.length === 0)) return null;
 
@@ -204,7 +233,7 @@ export default function SendToLeader(props: SendToLeaderProps) {
   const what = props.kind === "set" ? `${pieces?.length ?? 0} ${pieces?.length === 1 ? "statement" : "statements"}` : "this story";
 
   return (
-    <div className="mt-3" data-testid="send-to-leader" data-kind={props.kind} data-where={place}>
+    <div ref={card} className="mt-3" data-testid="send-to-leader" data-kind={props.kind} data-where={place}>
       {step === "done" && url ? (
         <div data-testid="leader-check-link">
           {email.asked && email.sent ? (
