@@ -58,3 +58,12 @@ test("a browser cannot pass for the server's open row: the source key is dropped
   assert.deepEqual(sanitizeEventMetadata("welcome_email_opened", { first: true, source: "server" }), { first: true });
   assert.match(readFileSync("app/api/email/o/route.ts", "utf8"), /metadata: \{ first: true \}/, "only the first load writes a row");
 });
+
+test("WELCOME_OPENS_ON: /privacy section 10 says so exactly while the switch is on, and not a word off", () => {
+  const privacy = readFileSync("app/privacy/page.tsx", "utf8");
+  assert.ok(privacy.includes(
+    '"Our welcome email and our product tips carry a tiny image and links that pass through storyloop.space, so we can tell whether an email was opened and which link was tapped; we keep that with your account only to judge whether our emails are useful, and never share it."',
+  ));
+  assert.match(privacy, /It is never used to show you personalised ads\." \+ \(WELCOME_OPENS_ON \? ` \$\{WELCOME_OPENS_SENTENCE\}` : ""\) \},/);
+  assert.ok(!/—/.test(privacy.match(/const WELCOME_OPENS_SENTENCE =[\s\S]*?;\n/)![0]));
+});

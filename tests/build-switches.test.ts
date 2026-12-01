@@ -116,6 +116,7 @@ const SWITCH_READERS: Record<string, string | string[]> = {
   [path.join("lib", "email", "send.ts")]: "tests/email-tracking.test.ts",
   [path.join("lib", "email", "tracking.ts")]: "tests/email-tracking.test.ts",
   [path.join("app", "api", "email", "o", "route.ts")]: "tests/email-tracking.test.ts",
+  [path.join("app", "privacy", "page.tsx")]: "tests/email-tracking.test.ts",
   // F5 LEADER_PUSH_ON. Off: the card only after a copy, no Billing line. F6 WORDS_KEPT_ON. Off: no chip.
   [path.join("app", "(app)", "generate", "page.tsx")]: ["tests/leader-card.test.ts", "tests/check-my-story.test.ts"],
   [path.join("components", "app", "LeaderCard.tsx")]: "tests/leader-card.test.ts",

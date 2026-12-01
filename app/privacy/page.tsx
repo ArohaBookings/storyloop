@@ -4,6 +4,11 @@ import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
 import { CookiePreferencesButton } from "@/components/consent/CookieBanner";
 import PageTracker from "@/components/analytics/PageTracker";
+import { WELCOME_OPENS_ON } from "@/lib/build-switches";
+
+/** Said in section 10 while the welcome email carries the open pixel and tracked links (F2c, 3 Dec 2026). */
+const WELCOME_OPENS_SENTENCE =
+  "Our welcome email and our product tips carry a tiny image and links that pass through storyloop.space, so we can tell whether an email was opened and which link was tapped; we keep that with your account only to judge whether our emails are useful, and never share it.";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -34,7 +39,7 @@ export default function PrivacyPage() {
     { h: "7. Security", p: "Information is encrypted in transit and at rest. Database rules mean each account can only reach its own records. Passwords are stored as one-way hashes. Access to production systems is limited to the people who run StoryLoop." },
     { h: "8. Your rights", p: "You can ask to see, correct or delete your personal information at any time by emailing ariacareapp@gmail.com. We respond within 30 days. You can export your stories from your account whenever you like." },
     { h: "9. Keeping and deleting information", p: "If you cancel, your account and stories stay available so you can come back or export them. If you would like everything deleted, email us and we will delete your account, stories and child profiles within 30 days. Backups are overwritten on a rolling cycle after that." },
-    { id: "cookies", h: "10. Cookies and analytics", p: "In New Zealand, Australia and most countries, analytics cookies are on when you arrive, and you can switch them off any time: choose \"Essential only\" with \"Cookie preferences\" at the bottom of every page or the button below. If you visit from the EU, the UK or Switzerland, we ask first and nothing beyond the essentials is used until you choose \"Allow\". If your browser sends a Global Privacy Control signal, we treat it as \"Essential only\". The one third-party tag on our pages is Google's, used only to measure whether our Google ads lead to sign-ups and paid plans (section 5). It is never used to show you personalised ads." },
+    { id: "cookies", h: "10. Cookies and analytics", p: "In New Zealand, Australia and most countries, analytics cookies are on when you arrive, and you can switch them off any time: choose \"Essential only\" with \"Cookie preferences\" at the bottom of every page or the button below. If you visit from the EU, the UK or Switzerland, we ask first and nothing beyond the essentials is used until you choose \"Allow\". If your browser sends a Global Privacy Control signal, we treat it as \"Essential only\". The one third-party tag on our pages is Google's, used only to measure whether our Google ads lead to sign-ups and paid plans (section 5). It is never used to show you personalised ads." + (WELCOME_OPENS_ON ? ` ${WELCOME_OPENS_SENTENCE}` : "") },
     { h: "11. Complaints", p: "If you are unhappy with how we have handled your information, tell us first and we will try to put it right. You can also complain to the Office of the Privacy Commissioner in New Zealand or the Office of the Australian Information Commissioner." },
     { h: "12. Contact", p: "Privacy questions: ariacareapp@gmail.com. StoryLoop is part of Aria Care, based in Ōtautahi Christchurch, New Zealand." },
   ];
