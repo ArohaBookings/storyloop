@@ -46,9 +46,9 @@ test("every switch of this build is in one file, and turning every true there to
   // The release, as the conductor ruled on 25 Nov after Leo's approval at 17:50.
   assert.deepEqual(switches.HELD_PAGE_ON, {
     "educational-leader-checklist": true,
-    "documentation-workload-early-childhood": false,
+    "documentation-workload-early-childhood": true,
     "exceeding-nqs-documentation": false,
-    "ask-your-centre": false,
+    "ask-your-centre": true,
     "eylf-planning-cycle": true,
     "assessment-and-rating-evidence": true,
     "qip-childcare": false,

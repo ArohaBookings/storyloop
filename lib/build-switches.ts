@@ -124,12 +124,16 @@ export const TEAM_MONTH_ON = false;
  * /assessment-and-rating-evidence; OFF /qip-childcare (the search map says not
  * to build it) and /exceeding-nqs-documentation (two of our pages must not
  * split one search), and the workload and family pages held since 19 Nov.
+ * The conductor's ruling of 2 Dec 2026, after Leo said guides count as much
+ * as product pages and asked for a little more push from educator to centre:
+ * the workload page and the family page are ON (lane A re-read both on 2 Dec
+ * against today's rules: no other product named, the centre offer right).
  */
 export const HELD_PAGE_ON = {
   "educational-leader-checklist": true,
-  "documentation-workload-early-childhood": false,
+  "documentation-workload-early-childhood": true,
   "exceeding-nqs-documentation": false,
-  "ask-your-centre": false,
+  "ask-your-centre": true,
   "eylf-planning-cycle": true,
   "assessment-and-rating-evidence": true,
   "qip-childcare": false,

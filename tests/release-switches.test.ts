@@ -13,9 +13,11 @@ import { relatedFor } from "../components/marketing/guide-links";
 // educational leader page, the re-aimed /eylf-planning-cycle and the re-aimed
 // /assessment-and-rating-evidence. OFF: /qip-childcare, /exceeding-nqs-documentation
 // (and the workload and family pages held since 19 Nov).
+// 2 Dec 2026 (the conductor, after Leo: guides count as much as product pages, and a
+// little more push from educator to centre): the workload and family pages are ON.
 
-const ON = ["educational-leader-checklist", "eylf-planning-cycle", "assessment-and-rating-evidence"] as const;
-const OFF = ["qip-childcare", "exceeding-nqs-documentation", "documentation-workload-early-childhood", "ask-your-centre"] as const;
+const ON = ["educational-leader-checklist", "eylf-planning-cycle", "assessment-and-rating-evidence", "documentation-workload-early-childhood", "ask-your-centre"] as const;
+const OFF = ["qip-childcare", "exceeding-nqs-documentation"] as const;
 /**
  * The 3 Dec 2026 build's held pages (groundwork G0, BUILD-PLAN "Order of work"). Their pages are built
  * by the lanes; each lane's own tests check the page. Here only the ruling.
@@ -27,6 +29,9 @@ const LINKED_FROM: Record<(typeof ON)[number], string[]> = {
   "educational-leader-checklist": ["nqs-standards", "critical-reflection-early-childhood", "ai-policy", "for-centres", "how-to-check-a-learning-story"],
   "eylf-planning-cycle": ["observation-methods-early-childhood", "eylf-observation-examples", "eylf-learning-outcomes", "intentional-teaching", "nqs-standards"],
   "assessment-and-rating-evidence": ["nqs-standards", "educational-leader-checklist", "critical-reflection-early-childhood"],
+  // The two pages switched on on 2 Dec: where their related cards and in-page links already sat, waiting.
+  "documentation-workload-early-childhood": ["for-centres", "ero-early-childhood-regulation-2026", "acecqa-documentation-guidance", "how-long-should-a-learning-story-take"],
+  "ask-your-centre": ["for-families", "learning-stories-in-family-languages", "parent-friendly-learning-stories"],
 };
 
 const source = (file: string) => readFileSync(file, "utf8");
@@ -64,6 +69,9 @@ test("every switched-on page is in the sitemap, reachable, and shows its built w
   assert.ok(buyerPageLive("educational-leader-checklist"));
   assert.ok(LIVE_BUYER_PAGE_SLUGS.includes("educational-leader-checklist"));
   assert.ok(existsSync("app/educational-leader-checklist/page.tsx") && !isHeldPath("/educational-leader-checklist"));
+  for (const slug of ["documentation-workload-early-childhood", "ask-your-centre"] as const) {
+    assert.ok(buyerPageLive(slug) && LIVE_BUYER_PAGE_SLUGS.includes(slug) && existsSync(`app/${slug}/page.tsx`) && !isHeldPath(`/${slug}`), slug);
+  }
   // The two re-aims keep their URL (already live and listed) with the new words.
   for (const slug of ["eylf-planning-cycle", "assessment-and-rating-evidence"]) assert.ok(SEO_PAGE_SLUGS.includes(slug) && heldPageOn(slug), slug);
   assert.equal(SEO_PAGES["eylf-planning-cycle"].title, EYLF_PLANNING_CYCLE_REAIM.title);
@@ -77,6 +85,7 @@ test("every switched-on page has a title of 60 characters or fewer and a descrip
     { slug: "educational-leader-checklist", title: BUYER_PAGES["educational-leader-checklist"].title, description: BUYER_PAGES["educational-leader-checklist"].description },
     { slug: "eylf-planning-cycle", title: SEO_PAGES["eylf-planning-cycle"].title, description: SEO_PAGES["eylf-planning-cycle"].description },
     { slug: "assessment-and-rating-evidence", title: SEO_PAGES["assessment-and-rating-evidence"].title, description: SEO_PAGES["assessment-and-rating-evidence"].description },
+    ...(["documentation-workload-early-childhood", "ask-your-centre"] as const).map((slug) => ({ slug, title: BUYER_PAGES[slug].title, description: BUYER_PAGES[slug].description })),
   ];
   const everyTitle = [...Object.values(SEO_PAGES), ...LIVE_BUYER_PAGE_SLUGS.map((slug) => BUYER_PAGES[slug])].map((page) => page.title.toLowerCase());
   for (const page of pages) {
