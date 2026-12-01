@@ -78,3 +78,10 @@ test("the opened event's from is a same-site path or nothing", () => {
   assert.equal(referrerPath("https://elsewhere.example/page", "https://storyloop.space"), undefined);
   assert.equal(referrerPath("", "https://storyloop.space"), undefined);
 });
+
+test("the page has its own share card, held with the page", () => {
+  const card = readFileSync(path.join(__dirname, "..", "app", "sample-centre", "opengraph-image.tsx"), "utf8");
+  assert.match(card, /if \(!heldPageOn\("sample-centre"\)\) notFound\(\);/);
+  assert.match(card, /title: "A sample centre\. Look around as its leader\."/);
+  assert.doesNotMatch(card, /\$\d|NZ\$|A\$/, "no price on the card");
+});
