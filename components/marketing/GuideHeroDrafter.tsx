@@ -87,7 +87,10 @@ export default function GuideHeroDrafter({
       )}
       </div>
       <DrafterSeen id="transition-try" kind={mode === "summary" ? "summary" : "statement"} className={`mt-2 max-w-5xl scroll-mt-24 sm:mt-3${desktopColumns ? " lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:min-w-0" : ""}`}>
-        <TransitionDemo framework={framework} mode={mode} choices={choices} hero sampleFirst followZone={followZone} />
+        {/* The full-width sample button above the box only where no finished example is folded above it already:
+            with both, the Write button left a 393x673 phone's first screen (t75). The folded example opens the
+            same finished draft in place, and the sample link stays in the button row. */}
+        <TransitionDemo framework={framework} mode={mode} choices={choices} hero sampleFirst={!example} followZone={followZone} />
         {/* B8 (25 Nov 2026): the weekly job, in words from the guide data (lib/statement-guide-forms.ts). */}
         {weekly && (
           <p className="mt-3 text-sm leading-relaxed text-ink-600" data-testid="guide-weekly-line">
