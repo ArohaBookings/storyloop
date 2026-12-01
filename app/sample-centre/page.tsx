@@ -110,7 +110,8 @@ export default async function SampleCentrePage({ searchParams }: { searchParams:
                   <div key={room.key} className="card p-5" data-testid="sample-room">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-display text-lg font-bold text-ink-900">{room.name}</p>
+                        {/* Body font: the display face draws the macron in Kererū and Pīwakawaka apart from its letter. */}
+                        <p className="text-lg font-bold text-ink-900">{room.name}</p>
                         <p className="text-xs text-ink-500">{room.ages}</p>
                       </div>
                       <SampleLabel />
