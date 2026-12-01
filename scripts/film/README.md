@@ -10,6 +10,25 @@ say anything the product did not write.
 | `render.mjs` | Photographs 600 frames with Playwright, then encodes them. |
 | `encode.swift` | Turns the frames into an H.264 MP4 with AVFoundation (macOS; no ffmpeg needed). |
 
+## The films below the first screen (3 Dec 2026)
+
+| File | Film | Where it plays |
+| --- | --- | --- |
+| `film-sample.html` | A finished draft first: the statement guides' sample notes, the sample button, the unedited five-outcome draft. 12 s loop. | Under the drafter on the transition statement guides |
+| `film-walkthrough.html` | The sample centre as its leader sees it: rooms, the child with no story this month, one story checked line by line, then the centre offer. 50 s. | /for-centres beside the centre band, and /sample-centre |
+
+Both are played by `components/marketing/GuideFilm.tsx` (config in `lib/guide-film.ts`), which also shows the
+first film inside the story guides' proof section. One film per page: `pageFilm()` decides.
+
+```bash
+node scripts/film/render.mjs --film sample
+node scripts/film/render.mjs --film walkthrough            # reads /sample-centre through walkthrough-data.mts (tsx)
+node scripts/film/render.mjs --film walkthrough --date 2027-01-02T09:00:00+13:00   # the offer line as on that day
+```
+
+The walkthrough's end card says the centre offer as `centreTrialWordsCapital()` words it on the day of the render
+("Free until 31 January" before 1 January 2027). Render it again on or after 1 January 2027.
+
 ## Render it again
 
 After the demo's example changes, or after editing `film.html`:

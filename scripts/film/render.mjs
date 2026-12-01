@@ -42,7 +42,7 @@ const FILMS = {
   // 3 Dec 2026 (F14). Both play below a page's first screen (components/marketing/GuideFilm.tsx).
   // `bitrates` overrides OUTPUTS per film: the walkthrough is long and mostly still, so it gets less per second.
   sample: { page: "film-sample.html", seconds: 12, prefix: "storyloop-sample", poster: 5.2, bitrates: [1_100_000, 600_000], data: () => sampleExamples() }, // the five outcomes, read before typing
-  walkthrough: { page: "film-walkthrough.html", seconds: 54, prefix: "storyloop-walkthrough", poster: 30.5, bitrates: [480_000, 260_000], data: () => walkthroughData() }, // a leader's minute in the sample centre
+  walkthrough: { page: "film-walkthrough.html", seconds: 50, prefix: "storyloop-walkthrough", poster: 32.2, bitrates: [480_000, 260_000], data: () => walkthroughData() }, // a leader's minute in the sample centre
 };
 
 function arg(name, fallback = null) {
@@ -171,6 +171,8 @@ function walkthroughData() {
     noStory: appLabel(page, "Children with no story this month"),
     noStoryChip: appLabel(page, "No story yet"),
     nobody: appLabel(page, "So nobody goes unnoticed."),
+    ownChildren: appLabel(page, "In your centre this list comes from your own children."),
+    monthLine: appLabel(page, "days, counted from the stories educators share with you."),
     check: appLabel(page, "Check one story: where each line came from"),
     privateLine: appLabel(page, "Educators who keep their drafts private are counted as a number only, never by child."),
     start: appLabel("components/sample-centre/SampleCentreParts.tsx", "Start your centre free"),
