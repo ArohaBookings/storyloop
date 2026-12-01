@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StoryLoop film: A finished draft first (12 second loop)</title>
+<!--
+  The statement-season film (3 Dec 2026, F14): "a finished draft first".
+  One idea: on a statement guide she taps "See a finished draft, no typing"
+  under the sample notes, and the five outcomes are there to read before she
+  types a word. A 12 second loop with no sound and no end card: it plays
+  under the drafter, so the drafter is the next step.
+
+  Same rules as film.html: filmRender(t) draws the frame at second t, and
+  render.mjs photographs it. Everything shown is read by render.mjs from the
+  files the product uses: the sample notes and the unedited production draft
+  (lib/transition-examples.ts, a child we made up), the banner above the
+  sample (lib/transition-sample-words.ts) and the labels and button of the
+  drafter (components/marketing/TransitionDemo.tsx).
+
+  Motion (design-motion doctrine): transform and opacity only, no overshoot,
+  and the last frame is the first frame, so the loop has no seam: the notes
+  card is at rest with its caption from 11.3 s, exactly as at 0 s.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700;800&display=block" rel="stylesheet">
+<style>
+  :root {
+    --paper: #fbf8f2; --cream-50: #fefcf8; --cream-100: #fdf9ed; --cream-200: #faf0d4;
+    --clay-50: #faf6f3; --clay-100: #f2ebe3; --clay-200: #e4d5c5; --clay-300: #d2b89e; --clay-700: #6f4930; --clay-800: #543725;
+    --ink-900: #0f0e0d; --ink-800: #1a1817; --ink-700: #2b2826; --ink-600: #3f3a38; --ink-500: #5a5350;
+    --sage-50: #f2f6ee; --sage-200: #c7d8b3; --sage-800: #304121;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; }
+  body { font-family: "Manrope", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  #film {
+    position: relative; width: 1080px; height: 1350px; overflow: hidden;
+    background:
+      radial-gradient(1200px 900px at 18% -10%, #fffdf7 0%, rgba(255,253,247,0) 60%),
+      radial-gradient(1000px 900px at 105% 108%, #f3e7d6 0%, rgba(243,231,214,0) 62%),
+      var(--paper);
+  }
+  .abs { position: absolute; will-change: transform, opacity; }
+  #bar { left: 72px; right: 72px; top: 58px; height: 72px; display: flex; align-items: center; justify-content: space-between; }
+  #brand { display: flex; align-items: center; gap: 18px; }
+  #brand svg { width: 64px; height: 64px; }
+  #brand span { font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: 42px; color: var(--ink-900); letter-spacing: -0.01em; }
+  #sample { font-weight: 700; font-size: 23px; color: var(--ink-500); border: 2px solid var(--clay-200); border-radius: 999px; padding: 9px 20px; background: rgba(255,255,255,0.6); }
+  .label { font-weight: 800; font-size: 22px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--clay-700); }
+  .card { width: 920px; border-radius: 44px; background: #fff; border: 2px solid var(--clay-100); box-shadow: 0 40px 90px -30px rgba(111,73,48,0.34), 0 6px 18px rgba(111,73,48,0.06); }
+  .touch { width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%; background: rgba(15,14,13,0.16); border: 4px solid rgba(255,255,255,0.9); box-shadow: 0 8px 22px rgba(15,14,13,0.22); }
+
+  /* ---- the sample notes, as the drafter shows them */
+  #notesCard { left: 80px; top: 170px; padding: 40px 46px 44px; }
+  #notes { margin-top: 14px; border-radius: 18px; border: 2px solid var(--clay-200); background: var(--cream-50); padding: 20px 24px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 25px; line-height: 1.5; color: var(--ink-800); }
+  #sampleBtn { margin-top: 28px; height: 96px; border-radius: 48px; background: var(--clay-700); color: var(--paper); font-weight: 800; font-size: 32px; display: flex; align-items: center; justify-content: center; gap: 14px; box-shadow: 0 22px 44px -16px rgba(84,55,37,0.6); }
+  #sampleBtn svg { width: 34px; height: 34px; }
+
+  /* ---- the finished draft, outcome by outcome */
+  #draft { left: 80px; top: 170px; height: 900px; padding: 38px 40px 0; overflow: hidden; }
+  #banner { margin-top: 16px; border-radius: 18px; border: 2px solid var(--sage-200); background: var(--sage-50); padding: 14px 20px; font-size: 25px; line-height: 1.4; font-weight: 600; color: var(--ink-800); }
+  #clip { position: relative; margin-top: 8px; height: 690px; overflow: hidden; }
+  #list { position: absolute; left: 0; right: 0; top: 0; }
+  .outcome { margin-top: 18px; border-radius: 28px; border: 2px solid var(--clay-100); background: var(--paper); padding: 22px 28px; }
+  .outcome .label { font-size: 24px; }
+  .outcome p { margin-top: 8px; font-weight: 500; font-size: 31px; line-height: 1.45; color: var(--ink-800); }
+  #fadeTop { left: 0; right: 0; top: 0; height: 26px; background: linear-gradient(#fff, rgba(255,255,255,0)); z-index: 1; }
+  #fadeBottom { left: 0; bottom: 0; width: 920px; height: 120px; background: linear-gradient(rgba(255,255,255,0), #fff); }
+
+  #cap, #cap2 { left: 72px; width: 936px; top: 1110px; height: 180px; display: flex; align-items: center; justify-content: center; text-align: center; font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: 62px; line-height: 1.14; color: var(--ink-900); letter-spacing: -0.012em; text-wrap: balance; }
+  #scrub { position: fixed; left: 12px; bottom: 12px; width: 420px; z-index: 9; }
+  .render #scrub { display: none; }
+</style>
+</head>
+<body>
+<div id="film">
+  <div id="bar" class="abs">
+    <div id="brand">
+      <svg viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="15" fill="#6f4930"/><path d="M 44.1 19.9 A 16 16 0 1 0 48 32" stroke="#fbf8f2" stroke-width="5" stroke-linecap="round"/><circle cx="46.5" cy="21.5" r="4.4" fill="#e8c155"/><circle cx="32" cy="32" r="3.2" fill="#fbf8f2"/></svg>
+      <span>StoryLoop</span>
+    </div>
+    <div id="sample">Example from sample notes</div>
+  </div>
+
+  <div id="notesCard" class="abs card">
+    <div class="label" id="notesLabel"></div>
+    <div id="notes"></div>
+    <div id="sampleBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
+      <span id="btnLabel"></span>
+    </div>
+  </div>
+
+  <div id="draft" class="abs card">
+    <div class="label" id="draftTitle"></div>
+    <div id="banner"></div>
+    <div id="clip"><div id="list"></div><div id="fadeTop" class="abs"></div></div>
+    <div id="fadeBottom" class="abs"></div>
+  </div>
+
+  <div id="touch" class="abs touch"></div>
+  <div id="cap" class="abs"></div>
+  <div id="cap2" class="abs"></div>
+</div>
+<input id="scrub" type="range" min="0" max="12" step="0.0333" value="5">
+
+<script>
+/* ------------------------------------------------------------------ data (render.mjs passes the real one) */
+const FALLBACK = {
+  notes: "Arlo (4). Settles best with a job: after drop-off he goes straight to water the veggie garden.",
+  outcomes: [
+    { outcome: "Outcome 1: Identity", seen: "Arlo settles best after drop-off when he has a purposeful job." },
+    { outcome: "Outcome 2: Community", seen: "Arlo joined What's the Time Mr Wolf after watching for a few minutes." },
+  ],
+  labels: { notes: "What you know about this child", button: "See a finished draft, no typing", title: "A finished draft, outcome by outcome", banner: "A finished draft for a child we made up. StoryLoop wrote it from the notes above." },
+  captions: ["Statements due? Read a finished one first.", "All five outcomes, drafted from the notes.", "Then try it with your own child's notes."],
+};
+const D = Object.assign({}, FALLBACK, window.FILM_DATA || {});
+const DURATION = 12;
+
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eo = (x) => 1 - Math.pow(1 - x, 3);
+const eio = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const lerp = (a, b, x) => a + (b - a) * x;
+const $ = (id) => document.getElementById(id);
+const set = (el, opacity, transform) => { el.style.opacity = opacity; if (transform !== undefined) el.style.transform = transform; };
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+const M = { btnAt: [540, 900], scroll: 0 };
+function filmInit() {
+  $("notesLabel").textContent = D.labels.notes;
+  $("notes").textContent = D.notes;
+  $("btnLabel").textContent = D.labels.button;
+  $("draftTitle").textContent = D.labels.title;
+  $("banner").textContent = D.labels.banner;
+  $("list").innerHTML = D.outcomes.map((o) => `<div class="outcome"><div class="label">${esc(o.outcome)}</div><p>${esc(o.seen)}</p></div>`).join("");
+  // How far the list scrolls so the last outcome ends inside the clip.
+  M.scroll = Math.max(0, $("list").offsetHeight - $("clip").offsetHeight + 40);
+  const f = $("film").getBoundingClientRect(), b = $("sampleBtn").getBoundingClientRect();
+  M.btnAt = [b.left - f.left + b.width / 2, b.top - f.top + b.height / 2];
+  document.body.classList.toggle("render", Boolean(window.FILM_RENDER));
+  filmRender(Number($("scrub").value));
+}
+
+/* ------------------------------------------------------------------ timing (seconds) */
+const T = {
+  thumb: [0.9, 1.5], press: 1.55,
+  notesOut: [1.85, 2.4], draftIn: [2.0, 2.65], rows: 2.55,
+  scroll: [4.6, 8.9],
+  draftOut: [9.9, 10.5], notesIn: [10.25, 10.95],
+};
+// The first caption is on at 0 s and again from 11.3 s, so the last frame is the first.
+const CAPTIONS = [
+  [-0.7, 1.95, 0],
+  [2.35, 6.5, 1],
+  [6.75, 10.4, 2],
+  [11.3, 13.95, 0],
+];
+function caption(el, t, row) {
+  if (!row) { set(el, 0); return; }
+  const [a, b, i] = row;
+  const inP = eo(seg(t, a, a + 0.35));
+  const outP = eio(seg(t, b - 0.25, b));
+  const text = D.captions[i];
+  if (el.textContent !== text) el.textContent = text;
+  set(el, inP * (1 - outP), `translateY(${lerp(18, 0, inP) - 10 * outP}px)`);
+}
+
+function filmRender(t) {
+  t = Math.max(0, Math.min(DURATION, t));
+
+  // The thumb comes in, presses the sample button and leaves (a helper: absent at rest).
+  const p = eio(seg(t, T.thumb[0], T.thumb[1]));
+  const press = seg(t, T.press, T.press + 0.1) - seg(t, T.press + 0.16, T.press + 0.32);
+  const th = $("touch");
+  th.style.left = lerp(M.btnAt[0] + 220, M.btnAt[0], p) + "px";
+  th.style.top = lerp(M.btnAt[1] + 300, M.btnAt[1], p) + "px";
+  set(th, seg(t, T.thumb[0], T.thumb[0] + 0.15) * (1 - seg(t, T.press + 0.2, T.press + 0.45)), `scale(${1 - 0.16 * press})`);
+  $("sampleBtn").style.transform = press > 0 ? `scale(${1 - 0.04 * press})` : "";
+
+  // The notes card steps up and away; it comes back to exactly where it was.
+  const out = eio(seg(t, T.notesOut[0], T.notesOut[1]));
+  const back = eo(seg(t, T.notesIn[0], T.notesIn[1]));
+  const away = t < T.notesIn[0] ? out : 1 - back;
+  set($("notesCard"), 1 - away, away > 0 ? `translateY(${-60 * away}px)` : "");
+
+  // The finished draft rises in, its outcomes one after another, then reads down to the fifth.
+  const dIn = eo(seg(t, T.draftIn[0], T.draftIn[1]));
+  const dOut = eio(seg(t, T.draftOut[0], T.draftOut[1]));
+  set($("draft"), dIn * (1 - dOut), `translateY(${lerp(80, 0, dIn) + 50 * dOut}px)`);
+  [...$("list").children].forEach((row, i) => {
+    const r = eo(seg(t, T.rows + i * 0.28, T.rows + 0.55 + i * 0.28));
+    set(row, r, `translateY(${(1 - r) * 24}px)`);
+  });
+  $("list").style.transform = `translateY(${-M.scroll * eio(seg(t, T.scroll[0], T.scroll[1]))}px)`;
+
+  const live = CAPTIONS.filter(([a, b]) => t >= a && t <= b);
+  caption($("cap"), t, live[0]);
+  caption($("cap2"), t, live[1]);
+}
+
+window.FILM_SECONDS = DURATION;
+window.filmInit = filmInit;
+window.filmRender = filmRender;
+$("scrub").addEventListener("input", (e) => filmRender(Number(e.target.value)));
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { if (!window.FILM_RENDER) filmInit(); });
+</script>
+</body>
+</html>

@@ -3,7 +3,9 @@
 //   node scripts/film/render.mjs                 the first film (note), both variants (nz, au), into public/film
 //   node scripts/film/render.mjs --film photo    the "Photo of my notes" film (film-photo.html)
 //   node scripts/film/render.mjs --film class    the "whole class" film (film-class.html)
-//   node scripts/film/render.mjs --film all      all three
+//   node scripts/film/render.mjs --film sample   the statement guides' loop, a finished draft first (film-sample.html)
+//   node scripts/film/render.mjs --film walkthrough   the sample centre, as its leader sees it (film-walkthrough.html)
+//   node scripts/film/render.mjs --film all      all five
 //   node scripts/film/render.mjs --film photo --variant nz --frames-only   frames only, to look at
 //
 // Every note, story, draft and app label is read from the files the product
@@ -37,6 +39,10 @@ const FILMS = {
   note: { page: "film.html", seconds: 20, prefix: "storyloop", poster: 9.4, data: () => examples() }, // the child's words marked, with the chip
   photo: { page: "film-photo.html", seconds: 11, prefix: "storyloop-photo", poster: 5.4, data: () => photoExamples() }, // the photo, read into the note
   class: { page: "film-class.html", seconds: 11, prefix: "storyloop-class", poster: 4.5, data: () => classExamples() }, // a draft, outcome by outcome
+  // 3 Dec 2026 (F14). Both play below a page's first screen (components/marketing/GuideFilm.tsx).
+  // `bitrates` overrides OUTPUTS per film: the walkthrough is long and mostly still, so it gets less per second.
+  sample: { page: "film-sample.html", seconds: 12, prefix: "storyloop-sample", poster: 5.2, bitrates: [1_100_000, 600_000], data: () => sampleExamples() }, // the five outcomes, read before typing
+  walkthrough: { page: "film-walkthrough.html", seconds: 54, prefix: "storyloop-walkthrough", poster: 30.5, bitrates: [480_000, 260_000], data: () => walkthroughData() }, // a leader's minute in the sample centre
 };
 
 function arg(name, fallback = null) {
@@ -134,6 +140,48 @@ function classExamples() {
   };
 }
 
+/** "A finished draft first": the statement guides' sample notes, the sample button, and the unedited draft it shows. */
+function sampleExamples() {
+  const src = read("lib/transition-examples.ts");
+  const notes = JSON.parse(src.match(/export const TRANSITION_EXAMPLE_NOTES = ("(?:[^"\\]|\\.)*");/)[1]);
+  const drafts = JSON.parse(src.slice(src.indexOf("= {", src.indexOf("export const TRANSITION_EXAMPLES:")) + 2, src.lastIndexOf("};") + 1));
+  const words = read("lib/transition-sample-words.ts");
+  const banner = JSON.parse(words.match(/transition: ("(?:[^"\\]|\\.)*"),/)[1]);
+  const demo = "components/marketing/TransitionDemo.tsx";
+  const labels = {
+    notes: appLabel(demo, "What you know about this child"),
+    button: appLabel(demo, "See a finished draft, no typing"),
+    title: appLabel(demo, "A finished draft, outcome by outcome"),
+    banner,
+  };
+  const captions = ["Statements due? Read a finished one first.", "All five outcomes, drafted from the notes.", "Then try it with your own child's notes."];
+  const one = (fw) => ({ notes, outcomes: drafts[fw].outcomes.map((o) => ({ outcome: o.outcome, seen: o.seen })), labels, captions });
+  return { au: one("EYLF"), nz: one("TW") };
+}
+
+/**
+ * The sample centre walkthrough: /sample-centre exactly as it builds itself
+ * (lib/sample-centre.ts through scripts/film/walkthrough-data.mts), on the day
+ * it is rendered, with the centre offer words of that day.
+ */
+function walkthroughData() {
+  const page = "app/sample-centre/page.tsx";
+  const labels = {
+    rooms: appLabel(page, "This month by room"),
+    noStory: appLabel(page, "Children with no story this month"),
+    noStoryChip: appLabel(page, "No story yet"),
+    nobody: appLabel(page, "So nobody goes unnoticed."),
+    check: appLabel(page, "Check one story: where each line came from"),
+    privateLine: appLabel(page, "Educators who keep their drafts private are counted as a number only, never by child."),
+    start: appLabel("components/sample-centre/SampleCentreParts.tsx", "Start your centre free"),
+    team: `${appLabel("components/marketing/CentreMonthBand.tsx", "Every teacher on")} ${appLabel("components/marketing/CentreMonthBand.tsx", "your team gets their own login and unlimited drafts")}`,
+    notInNote: appLabel("components/app/SourceLines.tsx", "Not in the note"),
+  };
+  const at = arg("date", new Date().toISOString());
+  const tsx = (country) => JSON.parse(execFileSync(process.execPath, ["--import", "tsx", path.join(here, "walkthrough-data.mts"), country, at], { cwd: root }).toString());
+  return { nz: { ...tsx("NZ"), labels }, au: { ...tsx("AU"), labels } };
+}
+
 const pad = (n) => String(n).padStart(4, "0");
 
 async function main() {
@@ -152,7 +200,7 @@ async function main() {
   let encoder = null;
   for (const name of films) {
     const film = FILMS[name];
-    if (!film) throw new Error(`unknown film ${name} (note, photo, class or all)`);
+    if (!film) throw new Error(`unknown film ${name} (${Object.keys(FILMS).join(", ")} or all)`);
     const data = film.data();
     const variants = which === "all" ? Object.keys(data) : [which];
     for (const variant of variants) {
@@ -193,9 +241,10 @@ async function main() {
         encoder = path.join(framesRoot, "encode");
         execFileSync("swiftc", ["-O", "-suppress-warnings", path.join(here, "encode.swift"), "-o", encoder], { stdio: "inherit" });
       }
-      for (const o of OUTPUTS) {
+      for (const [i, o] of OUTPUTS.entries()) {
         const file = path.join(outDir, `${film.prefix}-${variant}${o.suffix}.mp4`);
-        process.stdout.write(execFileSync(encoder, [dir, file, String(o.width), String(o.height), String(FPS), String(o.bitrate)]).toString());
+        const bitrate = film.bitrates?.[i] ?? o.bitrate;
+        process.stdout.write(execFileSync(encoder, [dir, file, String(o.width), String(o.height), String(FPS), String(bitrate)]).toString());
       }
       const poster = path.join(outDir, `${film.prefix}-${variant}-poster.jpg`);
       execFileSync("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "78", "-Z", "900", path.join(dir, `f${pad(Math.round(film.poster * FPS))}.png`), "--out", poster], { stdio: "ignore" });
