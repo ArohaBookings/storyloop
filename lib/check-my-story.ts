@@ -47,6 +47,8 @@ export type StoryCheckItem = {
 
 export type StoryCheckResult = {
   items: StoryCheckItem[];
+  /** "Your words kept: N of M" (F6, 3 Dec 2026): the same quote rule as item 1, counted. */
+  childWords: ChildWords;
   /** How many items are worth a look. */
   looks: number;
   /** One line: "Nothing to query." / "1 thing worth a look." */
@@ -289,10 +291,86 @@ export function findFullNames(story: string, note: string, childName?: string | 
 // ---------------------------------------------------------------- quotes
 
 /** Words in double quote marks in the note, two words or more: what the child said. Pure. */
-function noteQuotes(note: string) {
+export function noteQuotes(note: string) {
   return [...note.matchAll(/["“”]([^"“”]{2,160})["“”]/g)]
     .map((match) => (match[1] ?? "").trim())
     .filter((quote) => quote.split(/\s+/).filter(Boolean).length >= 2);
+}
+
+/**
+ * "Your words kept: N of M" (F6, 3 Dec 2026, switch WORDS_KEPT_ON). Display
+ * only: it reads the story and the note and changes neither.
+ *  - total: the child's words in the note (noteQuotes: double quote marks, two
+ *    words or more), each counted once, leaving out questions for the family;
+ *  - kept: how many of those the story has word for word, decided by the one
+ *    rule item 1 already uses (childQuotePreserved, read-only from the writer's
+ *    guards), asked about one quote at a time;
+ *  - notInNote: words in quote marks in the story that are not in the note
+ *    (the guard item 4 lists), again leaving out questions for the family.
+ * Known limit, kept from childQuotePreserved: a quote the story splits with
+ * "she said" in the middle counts as not kept. Pure.
+ */
+export type ChildWords = { kept: number; total: number; notInNote: string[] };
+
+const FAMILY = "(?:wh[aā]nau|famil(?:y|ies)|parents?|caregivers?)";
+/**
+ * Framing that puts a question to the family, not in the child's mouth: "ask
+ * whānau", "we could ask", "a question for the family", "for whānau:". "Mia
+ * asked" is the child speaking and is never caught (the verb must be "ask",
+ * said by us or put to the family).
+ */
+const FAMILY_FRAMING = new RegExp(
+  [
+    `\\bask (?:the |her |his |their |your |our )?${FAMILY}\\b`,
+    "\\b(?:we|i|you|educators?|teachers?|kaiako)\\s+(?:could|might|can|will|would|may)\\s+ask\\b",
+    "\\bquestions? (?:for|to) ",
+    `\\bfor (?:the )?${FAMILY}\\s*[:,-]?\\s*$`,
+  ].join("|"),
+  "i",
+);
+
+/** A question for the family rather than the child's words: a question whose line, just before it, puts it to the family. Pure. */
+export function isFamilyQuestion(quote: string, leadIn: string): boolean {
+  const near = (leadIn.split("\n").pop() ?? "").slice(-120);
+  return /\?\s*$/.test(quote) && FAMILY_FRAMING.test(near);
+}
+
+const quoteKey = (quote: string) => quote.toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
+
+export function childWordsOf(storyText: string, noteText: string): ChildWords {
+  const story = (storyText ?? "").replace(/\r\n?/g, "\n");
+  const note = (noteText ?? "").replace(/\r\n?/g, "\n");
+  if (!note.trim() || !story.trim()) return { kept: 0, total: 0, notInNote: [] };
+  const seen = new Set<string>();
+  let kept = 0;
+  let total = 0;
+  for (const match of note.matchAll(/["“”]([^"“”]{2,160})["“”]/g)) {
+    const quote = (match[1] ?? "").trim();
+    if (quote.split(/\s+/).filter(Boolean).length < 2) continue;
+    if (isFamilyQuestion(quote, note.slice(0, match.index ?? 0))) continue;
+    const key = quoteKey(quote);
+    if (!key || seen.has(key)) continue;
+    // The guard reads straight apostrophes as quote marks: a curly one keeps "can't" whole.
+    const verdict = childQuotePreserved(story, `"${quote.replace(/'/g, "’")}"`);
+    if (verdict === null) continue;
+    seen.add(key);
+    total += 1;
+    if (verdict) kept += 1;
+  }
+  const notInNote = getUnsupportedStoryDetails(guardResult(story), note)
+    .map((issue) => (/"(.+)"$/.exec(issue)?.[1] ?? "").replace(/[\s,;:]+$/, ""))
+    .filter(Boolean)
+    .filter((quote) => {
+      const at = story.indexOf(quote);
+      return !isFamilyQuestion(quote, at > 0 ? story.slice(0, at) : "");
+    });
+  return { kept, total, notInNote: [...new Set(notInNote)].slice(0, 50) };
+}
+
+/** The chip's words: null when the note has no child's words in quote marks (no chip). Pure. */
+export function wordsKeptLine(words: Pick<ChildWords, "kept" | "total">): string | null {
+  if (!words.total) return null;
+  return `Your words kept: ${words.kept} of ${words.total}`;
 }
 
 function guardResult(story: string): FrameworkGuardStoryResult {
@@ -431,7 +509,7 @@ export function checkMyStory(input: StoryCheckInput): StoryCheckResult {
   );
 
   const looks = items.filter((item) => item.status === "look").length;
-  return { items, looks, summary: looks === 0 ? "Nothing to query." : `${looks} ${looks === 1 ? "thing" : "things"} worth a look.` };
+  return { items, childWords: childWordsOf(story, note), looks, summary: looks === 0 ? "Nothing to query." : `${looks} ${looks === 1 ? "thing" : "things"} worth a look.` };
 }
 
 /**

@@ -1,5 +1,7 @@
 "use client";
 
+import WordsKept from "@/components/app/WordsKept";
+import { WORDS_KEPT_ON } from "@/lib/build-switches";
 import { useMounted } from "@/lib/use-mounted";
 import { dayLabel } from "@/lib/day-label";
 import { useEffect, useState } from "react";
@@ -486,7 +488,12 @@ export default function StoryHistoryItem({ story, plan = "free", check, centreRe
             </div>
           </div>
         ) : (
-          <StoryText text={storyText} className="text-sm" />
+          <>
+            {WORDS_KEPT_ON && story.observations && (
+              <WordsKept storyId={story.id} story={storyText} note={story.observations} where="history" />
+            )}
+            <StoryText text={storyText} className="text-sm" />
+          </>
         )}
 
         {message && <p className="mt-3 text-xs font-semibold text-sage-700">{message}</p>}

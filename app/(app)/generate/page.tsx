@@ -37,7 +37,8 @@ import FamilyTranslationPanel from "@/components/app/FamilyTranslationPanel";
 import LeaderCheck from "@/components/app/LeaderCheck";
 import LeaderCard from "@/components/app/LeaderCard";
 import { isThirdStory } from "@/lib/leader-card";
-import { LEADER_PUSH_ON } from "@/lib/build-switches";
+import { LEADER_PUSH_ON, WORDS_KEPT_ON } from "@/lib/build-switches";
+import WordsKept from "@/components/app/WordsKept";
 import FamilyShare from "@/components/app/FamilyShare";
 import StoryReviewAsk from "@/components/app/StoryReviewAsk";
 import AppLimitWall from "@/components/app/AppLimitWall";
@@ -192,6 +193,9 @@ export default function GeneratePage() {
   // three, which may bring the quiet leader card with no copy (lib/leader-card.ts).
   const [thirdStoryId, setThirdStoryId] = useState("");
   const savedThisPage = useRef(new Set<string>());
+  // F6 (WORDS_KEPT_ON): the note a story was written from, kept with its id, so
+  // "Your words kept" compares with what was sent, not a note edited since.
+  const [storyNote, setStoryNote] = useState<{ id: string; note: string }>({ id: "", note: "" });
   const [storyDraft, setStoryDraft] = useState("");
   const [editingStory, setEditingStory] = useState(false);
   const [savingStory, setSavingStory] = useState(false);
@@ -814,6 +818,7 @@ export default function GeneratePage() {
       setStoryTitle(data.storyTitle ?? "");
       setStoryDraft(data.story);
       setStoryId(typeof data.storyId === "string" ? data.storyId : "");
+      if (typeof data.storyId === "string" && data.storyId) setStoryNote({ id: data.storyId, note: observations });
       if (typeof data.storyId === "string" && data.storyId && accountAtLoad && !savedThisPage.current.has(data.storyId)) {
         savedThisPage.current.add(data.storyId);
         if (isThirdStory(accountAtLoad.totalStories, savedThisPage.current.size)) setThirdStoryId(data.storyId);
@@ -2480,6 +2485,9 @@ export default function GeneratePage() {
                     simpler draft built only from your note. Press Regenerate in a few minutes for the full draft.
                   </p>
                 </div>
+              )}
+              {WORDS_KEPT_ON && !editingStory && storyNote.id === storyId && storyId && (
+                <WordsKept storyId={storyId} story={story} note={storyNote.note} where="generate" />
               )}
               {editingStory ? (
                 <div className="flex-1 flex flex-col gap-3">
