@@ -16,6 +16,11 @@ import { relatedFor } from "../components/marketing/guide-links";
 
 const ON = ["educational-leader-checklist", "eylf-planning-cycle", "assessment-and-rating-evidence"] as const;
 const OFF = ["qip-childcare", "exceeding-nqs-documentation", "documentation-workload-early-childhood", "ask-your-centre"] as const;
+/**
+ * The 3 Dec 2026 build's held pages (groundwork G0, BUILD-PLAN "Order of work"). Their pages are built
+ * by the lanes; each lane's own tests check the page. Here only the ruling.
+ */
+const DEC3: Record<string, boolean> = { trust: false, "sample-centre": true, "ero-internal-evaluation": true, "choosing-documentation-software": true };
 
 /** The pages each switched-on page's plan says should link to it (analysis/search.json new_pages links_from). */
 const LINKED_FROM: Record<(typeof ON)[number], string[]> = {
@@ -47,7 +52,8 @@ function linksOn(slug: string): string[] {
 test("the release's switches are as ruled", () => {
   for (const slug of ON) assert.equal(HELD_PAGE_ON[slug], true, slug);
   for (const slug of OFF) assert.equal(HELD_PAGE_ON[slug], false, slug);
-  assert.equal(Object.keys(HELD_PAGE_ON).length, ON.length + OFF.length, "every held page is ruled one way or the other");
+  for (const [slug, on] of Object.entries(DEC3)) assert.equal((HELD_PAGE_ON as Record<string, boolean>)[slug], on, slug);
+  assert.equal(Object.keys(HELD_PAGE_ON).length, ON.length + OFF.length + Object.keys(DEC3).length, "every held page is ruled one way or the other");
 });
 
 test("every switched-on page is in the sitemap, reachable, and shows its built words", () => {

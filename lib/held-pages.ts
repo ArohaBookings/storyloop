@@ -17,6 +17,19 @@
  * - "qip-childcare" (builder X3, 25 Nov): a new page for "qip childcare", what a
  *   Quality Area 1 entry in a QIP looks like (lib/buyer-pages.ts). Off: 404, not
  *   in the sitemap, and no page links to it.
+ * The 3 December 2026 build (groundwork G0; each owning lane fills in what its
+ * page does with the switch off, which is always: 404, not in the sitemap, not
+ * in llms.txt, and no page links to it):
+ * - "trust" (F8, lane B): /trust and its four print-ready documents for a
+ *   centre owner. Held OFF until Leo has read the documents.
+ * - "sample-centre" (F9, lane B): /sample-centre, an invented centre a leader
+ *   explores with no account (lib/sample-team.ts).
+ * - "ero-internal-evaluation" (F12, lane A): internal evaluation with the
+ *   team's stories, NZ leaders (lib/seo-pages-2026-12.ts).
+ * - "choosing-documentation-software" (F13, lane A): a director's checklist
+ *   for choosing documentation software, no product named.
+ * A page reads its switch with heldPageOn() from this file, never from
+ * lib/build-switches.ts directly, so it needs no SWITCH_READERS entry.
  */
 // The values live in lib/build-switches.ts (MERGE2 2g), the one file that holds every switch of this build.
 import { HELD_PAGE_ON } from "@/lib/build-switches";

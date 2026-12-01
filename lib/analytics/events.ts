@@ -106,6 +106,21 @@ export const LEADER_KINDS = ["story", "set"] as const;
 export const LEADER_SEND_PLACES = ["story", "generate", "history", "statement", "wall"] as const;
 export const LEADER_EMAIL_HELD_REASONS = ["cap", "suppressed", "paused", "no_name", "invalid"] as const;
 export const CENTRE_START_SOURCES = ["leader_check", "leader_set", "direct"] as const;
+/** The statement drafter's frameworks (lib/ai/transition-draft.ts TransitionFramework), for the 3 Dec sample draft. */
+export const SAMPLE_FRAMEWORKS = ["VEYLDF", "EYLF", "QKLG", "TW"] as const;
+/** Where a statement guide's bridge line sits: the first block's official card, or the Official references box lower down. */
+export const BRIDGE_PLACES = ["hero", "references"] as const;
+/** Why the quiet leader card showed: after a copy (19 Nov), or when her third story was saved (3 Dec, LEADER_PUSH_ON). */
+export const LEADER_PROMPT_TRIGGERS = ["copy", "third_story"] as const;
+/** Where "Your words kept" shows (3 Dec, WORDS_KEPT_ON). */
+export const WORDS_KEPT_PLACES = ["generate", "history"] as const;
+/** Where a film plays (3 Dec): the home page keeps "home" so its numbers stay comparable. */
+export const FILM_SURFACES = ["home", "guide", "statement", "centre"] as const;
+/** The trust pack's four documents (3 Dec, held page). */
+export const TRUST_DOCS = ["dpa", "privacy", "parent_letter", "security"] as const;
+/** The sample centre's first value a leader sees (3 Dec): rooms, children with no story, where each line came from. */
+export const SAMPLE_CENTRE_VALUES = ["rooms", "no_story", "sources"] as const;
+export const COUNTRIES = ["nz", "au"] as const;
 
 export const EVENTS = {
   // ---- In the app (signed in). Ids and counts only, never story text. ----
@@ -162,7 +177,8 @@ export const EVENTS = {
     where: "the 'Check with my leader' card shown under a story, in History, on the statement page or at the wall (A1)",
     consent: "any",
     isNew: true,
-    keys: { kind: oneOf(...LEADER_KINDS), where: oneOf(...LEADER_SEND_PLACES) },
+    // story_id (3 Dec, F2b): fired once per story per tab, only when the card is on screen.
+    keys: { kind: oneOf(...LEADER_KINDS), where: oneOf(...LEADER_SEND_PLACES), story_id: ID },
   },
   leader_preview_opened: {
     where: "the 'ready for your leader' preview opened before sending (A1)",
@@ -481,10 +497,10 @@ export const EVENTS = {
 
   // ---- Films. film_play and film_complete exist; film is the film's code. ----
   film_play: {
-    where: "the homepage films (existing event, keys extended)",
+    where: "the homepage films, and from 3 Dec the guide, statement and centre films (existing event, keys extended; no surface = home)",
     consent: "any",
     isNew: false,
-    keys: { variant: oneOf("nz", "au"), film: CODE },
+    keys: { variant: oneOf("nz", "au"), film: CODE, surface: oneOf(...FILM_SURFACES) },
   },
   film_switch: {
     where: "the homepage films: moving from one film to another",
@@ -493,10 +509,134 @@ export const EVENTS = {
     keys: { variant: oneOf("nz", "au"), from: CODE, to: CODE },
   },
   film_complete: {
-    where: "the homepage films (existing event, keys extended)",
+    where: "the homepage films, and from 3 Dec the guide, statement and centre films (existing event, keys extended; no surface = home)",
     consent: "any",
     isNew: false,
-    keys: { variant: oneOf("nz", "au"), film: CODE },
+    keys: { variant: oneOf("nz", "au"), film: CODE, surface: oneOf(...FILM_SURFACES) },
+  },
+
+  // ---- The 3 December 2026 build (storyloop-ops/build-2026-12-01). Counts, ids and listed values only. ----
+  // Lane A, public pages.
+  guide_sample_shown: {
+    where: "a statement guide's drafter: 'See a finished draft, no typing' tapped and the made-up child's draft shown with no AI call (F1). Never fires guide_drafter_started",
+    consent: "any",
+    isNew: true,
+    keys: { page: PATH, kind: oneOf(...DRAFT_KINDS), framework: oneOf(...SAMPLE_FRAMEWORKS) },
+  },
+  guide_sample_own_tap: {
+    where: "a statement guide's drafter, under the sample draft: 'Now try your own note' tapped (F1)",
+    consent: "any",
+    isNew: true,
+    keys: { page: PATH, kind: oneOf(...DRAFT_KINDS) },
+  },
+  guide_bridge_tap: {
+    where: "a statement guide: the bridge line under the official links ('Draft each section here, then paste it into the form') tapped (F1)",
+    consent: "any",
+    isNew: true,
+    keys: { page: PATH, place: oneOf(...BRIDGE_PLACES) },
+  },
+  guide_proof_seen: {
+    where: "a story guide: the note-and-draft proof chip beside the intro half on screen, once per page view (F4)",
+    consent: "any",
+    isNew: true,
+    keys: { page: PATH },
+  },
+  examples_hub_tap: {
+    where: "the examples hub: a card on /examples to a child page, or a child page's 'All learning story examples' link back up (F11)",
+    consent: "any",
+    isNew: true,
+    keys: { page: PATH, to: PATH },
+  },
+  trust_doc_open: {
+    where: "/trust (held page): one of the four documents opened (F8)",
+    consent: "any",
+    isNew: true,
+    keys: { doc: oneOf(...TRUST_DOCS) },
+  },
+  trust_doc_copy: {
+    where: "/trust (held page): a document's Copy button, such as the parent letter template (F8)",
+    consent: "any",
+    isNew: true,
+    keys: { doc: oneOf(...TRUST_DOCS) },
+  },
+  // Lane B, in the app and the sample centre.
+  leader_prompt_shown: {
+    where: "/generate: the quiet 'send to your leader' card shown, after a copy or when her third story is saved (F5, LEADER_PUSH_ON). Once ever per account",
+    consent: "any",
+    isNew: true,
+    keys: { story_id: ID, trigger: oneOf(...LEADER_PROMPT_TRIGGERS) },
+  },
+  leader_prompt_tap: {
+    where: "/generate: the quiet leader card answered, Send it to my leader or No thanks (F5)",
+    consent: "any",
+    isNew: true,
+    keys: { story_id: ID, trigger: oneOf(...LEADER_PROMPT_TRIGGERS), choice: oneOf("send", "no") },
+  },
+  billing_centre_line_tap: {
+    where: "/billing: 'Your centre can pay for this' line under the Educator plan tapped (F5, LEADER_PUSH_ON)",
+    consent: "any",
+    isNew: true,
+    keys: { plan: oneOf(...PLANS) },
+  },
+  words_kept_shown: {
+    where: "/generate and History: 'Your words kept: N of M' chip shown, once per story per tab (F6, WORDS_KEPT_ON). Counts only, never a quote",
+    consent: "any",
+    isNew: true,
+    keys: { story_id: ID, where: oneOf(...WORDS_KEPT_PLACES), kept: num(50), total: num(50), not_in_note: num(50) },
+  },
+  season_card_shown: {
+    where: "dashboard: the end-of-year summaries card (1 Nov to 20 Dec) shown (F7, SEASON_PUSH_ON)",
+    consent: "any",
+    isNew: true,
+    keys: { ready: num(500), children: num(500) },
+  },
+  season_card_tap: {
+    where: "dashboard: the end-of-year summaries card's button to /year (F7)",
+    consent: "any",
+    isNew: true,
+    keys: { ready: num(500) },
+  },
+  year_next_child_tap: {
+    where: "after a summary on /children/[id]/transition: 'Next child ready for a summary' tapped (F7)",
+    consent: "any",
+    isNew: true,
+    keys: { drafted: num(500), ready_left: num(500) },
+  },
+  welcome_email_opened: {
+    where: "server: app/api/email/o, the welcome email's open pixel loaded (F2c, WELCOME_OPENS_ON); first = the first open of that email",
+    consent: "any",
+    isNew: true,
+    keys: { first: BOOL },
+  },
+  sample_centre_opened: {
+    where: "/sample-centre (held page): the sample centre opened with no account (F9); from = the page path that linked here, if one did",
+    consent: "any",
+    isNew: true,
+    keys: { country: oneOf(...COUNTRIES), from: PATH },
+  },
+  sample_centre_step: {
+    where: "/sample-centre: a step of the three reached; seconds since the page opened (F9)",
+    consent: "any",
+    isNew: true,
+    keys: { step: num(3, 1), seconds: num(3600) },
+  },
+  sample_centre_value: {
+    where: "/sample-centre: time to first value, the first value card half on screen, once per view (F9)",
+    consent: "any",
+    isNew: true,
+    keys: { what: oneOf(...SAMPLE_CENTRE_VALUES), seconds: num(3600) },
+  },
+  sample_centre_start_tap: {
+    where: "/sample-centre: 'Start your centre free' tapped; step it was tapped from, seconds since the page opened (F9)",
+    consent: "any",
+    isNew: true,
+    keys: { step: num(3, 1), seconds: num(3600) },
+  },
+  team_month_view: {
+    where: "/team: the 'This month' section shown to a leader (F10, TEAM_MONTH_ON, not in the 3 Dec release)",
+    consent: "any",
+    isNew: true,
+    keys: { educators: num(50), children_without: num(500) },
   },
 
   // ---- Anything else a lane needs to count, without editing this list. ----

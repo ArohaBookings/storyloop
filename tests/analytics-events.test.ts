@@ -194,3 +194,35 @@ test("where each line came from is recorded as counts only: no text, no note, no
   assert.match(page, /trackEvent\("leader_sources_counts", \{ audience: "leader", kind: view\.kind, \.\.\.sourceCounts\(sourcePiecesOfView\(view\)\) \}\)/);
   assert.match(page, /if \(preview \|\| countedSources\.current \|\| !view\?\.showSources\) return;/, "never from her preview, once per page");
 });
+
+test("the 3 Dec 2026 build's events are on the list, funnel steps, and carry no text (groundwork G0)", async () => {
+  const dec3 = [
+    "guide_sample_shown", "guide_sample_own_tap", "guide_bridge_tap", "guide_proof_seen", "examples_hub_tap", "trust_doc_open", "trust_doc_copy",
+    "leader_prompt_shown", "leader_prompt_tap", "billing_centre_line_tap", "words_kept_shown", "season_card_shown", "season_card_tap",
+    "year_next_child_tap", "welcome_email_opened", "sample_centre_opened", "sample_centre_step", "sample_centre_value", "sample_centre_start_tap",
+    "team_month_view",
+  ];
+  for (const name of dec3) {
+    assert.ok(EVENT_NAMES.includes(name as never), `${name} is missing`);
+    assert.equal(EVENTS[name as keyof typeof EVENTS].consent, "any", `${name} is a funnel step`);
+    assert.ok(NEW_EVENT_NAMES.includes(name as never), `${name} is cleaned at the endpoint`);
+  }
+  // None of them may share a name with the endpoint's older events or the server-only leader card rows.
+  const route = readFileSync("app/api/track/route.ts", "utf8");
+  const older = route.slice(route.indexOf("ALLOWED_EVENTS"), route.indexOf("...EVENT_NAMES"));
+  for (const name of [...dec3, "leader_card_offered", "leader_card_dismissed"]) {
+    if (name.startsWith("leader_card_")) assert.ok(!EVENT_NAMES.includes(name as never), `${name} stays a server-only row`);
+    else assert.ok(!older.includes(`"${name}"`), `${name} is new`);
+  }
+  // The sample draft's frameworks are the drafter's own.
+  const { TRANSITION_EXAMPLES } = await import("../lib/transition-examples");
+  assert.deepEqual([...(EVENTS.guide_sample_shown.keys.framework.values as readonly string[])].sort(), Object.keys(TRANSITION_EXAMPLES).sort());
+  // The sample path is not a real run, and counts stay counts.
+  assert.deepEqual(sanitizeEventMetadata("guide_sample_shown", { page: "/tlds-examples", kind: "statement", framework: "TW", notes: "Arlo" }), { page: "/tlds-examples", kind: "statement", framework: "TW" });
+  assert.deepEqual(sanitizeEventMetadata("words_kept_shown", { story_id: STORY, where: "generate", kept: 2, total: 3, not_in_note: 1, quote: "it needs to go steeper" }), {
+    story_id: STORY, where: "generate", kept: 2, total: 3, not_in_note: 1,
+  });
+  assert.deepEqual(sanitizeEventMetadata("sample_centre_step", { step: 4, seconds: 12 }), { seconds: 12 }, "three steps only");
+  assert.deepEqual(sanitizeEventMetadata("film_play", { variant: "nz", film: "class", surface: "statement" }), { variant: "nz", film: "class", surface: "statement" });
+  assert.deepEqual(sanitizeEventMetadata("leader_send_offered", { kind: "story", where: "history", story_id: STORY }), { kind: "story", where: "history", story_id: STORY });
+});

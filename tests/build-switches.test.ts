@@ -14,13 +14,13 @@ import type { SeoPage } from "../lib/seo-pages";
 
 (globalThis as unknown as { React: typeof React }).React = React; // the components use the classic JSX runtime
 
-// The 25 Nov 2026 build's switches (lib/build-switches.ts) and the groundwork
-// stubs. There are more than five now (MERGE2 2g): the five behaviour
-// switches and one per held page (HELD_PAGE_ON), every one of them in
+// The builds' switches (lib/build-switches.ts) and the groundwork stubs: the
+// behaviour switches (five from 25 Nov, five from the 3 Dec build's
+// groundwork G0) and one per held page (HELD_PAGE_ON), every one of them in
 // lib/build-switches.ts. The rule: with EVERY switch in that file false, the
 // site behaves exactly as the live commit 776e537.
 
-test("the five behaviour switches exist, are plain booleans, and are set as ruled", () => {
+test("the behaviour switches exist, are plain booleans, and are set as ruled", () => {
   assert.deepEqual(switches.BUILD_SWITCHES, {
     STATEMENTS_PAY_TODAY: true,
     LEADER_EMAIL_ON: true,
@@ -28,6 +28,12 @@ test("the five behaviour switches exist, are plain booleans, and are set as rule
     CENTRE_START_NO_CHECKOUT: true,
     // A4 passed its gate on 25 Nov (tests/source-lines-accuracy.test.ts), so it is on.
     LEADER_SOURCES_ON: true,
+    // 3 Dec 2026 (storyloop-ops/build-2026-12-01/plan/BUILD-PLAN.md "Order of work").
+    WELCOME_OPENS_ON: true,
+    LEADER_PUSH_ON: true,
+    WORDS_KEPT_ON: true,
+    SEASON_PUSH_ON: true,
+    TEAM_MONTH_ON: false,
   });
   const source = readFileSync("lib/build-switches.ts", "utf8");
   for (const name of Object.keys(switches.BUILD_SWITCHES)) {
@@ -46,6 +52,11 @@ test("every switch of this build is in one file, and turning every true there to
     "eylf-planning-cycle": true,
     "assessment-and-rating-evidence": true,
     "qip-childcare": false,
+    // 3 Dec 2026: /trust waits for Leo to read the documents; the other three are on.
+    "trust": false,
+    "sample-centre": true,
+    "ero-internal-evaluation": true,
+    "choosing-documentation-software": true,
   });
   const names = Object.keys(switches.EVERY_SWITCH);
   assert.equal(names.length, Object.keys(switches.BUILD_SWITCHES).length + Object.keys(switches.HELD_PAGE_ON).length);
@@ -67,9 +78,13 @@ test("every switch of this build is in one file, and turning every true there to
 });
 
 // Every file that reads a switch, and the test that proves what it does with
-// that switch false. A lane that makes a file read a switch adds it here with
-// its test; a reader missing from this list fails the build.
-const SWITCH_READERS: Record<string, string> = {
+// that switch false. A reader missing from this list fails the build. This
+// file is frozen after the 3 Dec groundwork (G0), so the files the lanes are
+// expected to make read the new switches are listed ahead, each with the test
+// its lane must write for the switch off (an entry whose file does not read a
+// switch costs nothing). A file reading two switches lists both tests.
+// Held pages read heldPageOn() from lib/held-pages.ts and need no entry.
+const SWITCH_READERS: Record<string, string | string[]> = {
   // Lane A (leader path). Off: no cover, the offer under the story from the start, the site's own bar.
   [path.join("components", "marketing", "LeaderCheckPage.tsx")]: "tests/leader-check-page.test.ts",
   [path.join("app", "check", "page.tsx")]: "tests/leader-check-page.test.ts",
@@ -97,7 +112,34 @@ const SWITCH_READERS: Record<string, string> = {
   [path.join("app", "api", "stories", "[id]", "check", "route.ts")]: "tests/source-lines-off.test.ts",
   // The held pages (MERGE2 2g, 2h). Off: 404, out of the sitemap, the live words on a re-aimed URL.
   [path.join("lib", "held-pages.ts")]: "tests/release-switches.test.ts",
+  // 3 Dec 2026, lane B. F2c WELCOME_OPENS_ON. Off: the welcome email exactly as before, no pixel, no tracked links.
+  [path.join("lib", "email", "send.ts")]: "tests/email-tracking.test.ts",
+  [path.join("lib", "email", "tracking.ts")]: "tests/email-tracking.test.ts",
+  [path.join("app", "api", "email", "o", "route.ts")]: "tests/email-tracking.test.ts",
+  // F5 LEADER_PUSH_ON. Off: the card only after a copy, no Billing line. F6 WORDS_KEPT_ON. Off: no chip.
+  [path.join("app", "(app)", "generate", "page.tsx")]: ["tests/leader-card.test.ts", "tests/check-my-story.test.ts"],
+  [path.join("components", "app", "LeaderCard.tsx")]: "tests/leader-card.test.ts",
+  [path.join("lib", "leader-card.ts")]: "tests/leader-card.test.ts",
+  [path.join("app", "api", "leader-card", "route.ts")]: "tests/leader-card.test.ts",
+  [path.join("app", "(app)", "billing", "page.tsx")]: "tests/leader-card.test.ts",
+  [path.join("components", "app", "WordsKept.tsx")]: "tests/check-my-story.test.ts",
+  [path.join("components", "app", "StoryHistoryItem.tsx")]: "tests/check-my-story.test.ts",
+  [path.join("lib", "check-my-story.ts")]: "tests/check-my-story.test.ts",
+  // F7 SEASON_PUSH_ON. Off: no dashboard card, no next-child link, /year as before.
+  [path.join("lib", "season.ts")]: "tests/season.test.ts",
+  [path.join("app", "(app)", "dashboard", "page.tsx")]: "tests/season.test.ts",
+  [path.join("app", "(app)", "year", "page.tsx")]: "tests/season.test.ts",
+  [path.join("app", "(app)", "children", "[id]", "transition", "page.tsx")]: "tests/season.test.ts",
+  [path.join("components", "app", "ChildStatementDrafter.tsx")]: "tests/season.test.ts",
+  [path.join("components", "app", "SeasonCard.tsx")]: "tests/season.test.ts",
+  [path.join("lib", "year-board.ts")]: "tests/year-board.test.ts",
+  // F10 TEAM_MONTH_ON (not in the 3 Dec release). Off: /team as before.
+  [path.join("app", "(app)", "team", "page.tsx")]: "tests/centre-team.test.ts",
+  [path.join("lib", "centre-team.ts")]: "tests/centre-team.test.ts",
 };
+
+/** The 3 Dec 2026 behaviour switches: a reader's off test must name the one it reads. */
+const DEC3_SWITCHES = ["WELCOME_OPENS_ON", "LEADER_PUSH_ON", "WORDS_KEPT_ON", "SEASON_PUSH_ON", "TEAM_MONTH_ON"];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
@@ -115,7 +157,13 @@ test("every file that reads a switch has a test for the switch off", () => {
   for (const file of readers) {
     const proof = SWITCH_READERS[file];
     assert.ok(proof, `${file} reads a build switch: add it to SWITCH_READERS with the test that proves the switch off`);
-    assert.ok(existsSync(proof), `${proof} (the off test for ${file}) exists`);
+    for (const proofFile of [proof].flat()) assert.ok(existsSync(proofFile), `${proofFile} (the off test for ${file}) exists`);
+    // 3 Dec 2026 (G0 review): an off test that already exists for another reason is not proof.
+    // Every 3 Dec switch the file imports must be named in one of its off tests.
+    const imported = readFileSync(file, "utf8").match(/import\s*\{([^}]*)\}\s*from\s*"(?:@\/lib\/|\.\.?\/.*)build-switches"/)?.[1] ?? "";
+    const names = imported.split(",").map((name) => name.trim().replace(/^type\s+/, "").split(/\s+as\s+/)[0]).filter(Boolean);
+    const proofText = [proof].flat().map((proofFile) => readFileSync(proofFile, "utf8")).join("\n");
+    for (const name of names.filter((name) => DEC3_SWITCHES.includes(name))) assert.ok(proofText.includes(name), `${file} reads ${name}: its off test (${[proof].flat().join(", ")}) must name ${name}`);
   }
 });
 

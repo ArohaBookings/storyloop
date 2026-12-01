@@ -1,13 +1,16 @@
 /**
- * The 25 November 2026 build's switches: one constant per new behaviour.
+ * The builds' switches: one constant per new behaviour.
  *
- * EVERY switch of this build is in this file (MERGE2 2g): the five behaviour
- * switches below and HELD_PAGE_ON, one per held page (what each page does is
- * in lib/held-pages.ts). THE PROMISE: with every switch here set to false the
- * site behaves as the live commit 776e537. To check it, change every "true" in
- * this file to "false" and nothing else (tests/build-switches.test.ts proves
- * that this one edit reaches every switch, and that each reader has a test
- * for its switch off).
+ * EVERY switch of a build is in this file (MERGE2 2g): the behaviour switches
+ * below and HELD_PAGE_ON, one per held page (what each page does is in
+ * lib/held-pages.ts). The 25 November 2026 build added the first five; the
+ * 3 December 2026 build (storyloop-ops/build-2026-12-01, groundwork G0) added
+ * the next five and four held pages. THE PROMISE: with every switch here set
+ * to false the site behaves as the live commit 776e537 (and with only the
+ * 3 December switches false, as the live commit 67760a2). To check it, change
+ * every "true" in this file to "false" and nothing else
+ * (tests/build-switches.test.ts proves that this one edit reaches every
+ * switch, and that each reader has a test for its switch off).
  *
  * Older switches that are already off on the live site keep their live value
  * and are not part of this build: HELD_BUYER_PAGES_ON (lib/buyer-pages.ts),
@@ -29,6 +32,11 @@
  *   email went to, the bell note after a tick join, the counts-only sources
  *   record (it fires only where LEADER_SOURCES_ON shows the numbers), and the
  *   /faq, /safety and "bank wants a confirmation" wording (MERGE2, 25 Nov).
+ * NOT behind a switch in the 3 December build (public pages and measurement,
+ * CODEMAP "Switch: none"): the statement guides' sample draft and bridge line
+ * (F1), story guide measurement (F2a), the once-per-story leader offer count
+ * (F2b), the near-win search pages (F3), the guide proof chip (F4), the
+ * examples hub (F11) and film placements (F14).
  * Turning one switch off is a one-line change and a deploy.
  */
 
@@ -70,6 +78,44 @@ export const CENTRE_START_NO_CHECKOUT = true;
  */
 export const LEADER_SOURCES_ON = true;
 
+// ---- The 3 December 2026 build (storyloop-ops/build-2026-12-01/plan/BUILD-PLAN.md). ----
+
+/**
+ * The welcome email carries the open pixel and signed links that marketing
+ * mail already has (it stays transactional: no cap, no quiet hours).
+ * Why: welcome opens read 0 of 6 because they were never measured (F2c).
+ */
+export const WELCOME_OPENS_ON = true;
+
+/**
+ * The quiet "send to your leader" card also shows once when her third story is
+ * saved (once ever, the same cap and prompt slot as after a copy), and Billing
+ * says once that her centre can pay for this.
+ * Why: Leo, 2 Dec: push a little more on educators sending to centres, never
+ * off-putting (F5).
+ */
+export const LEADER_PUSH_ON = true;
+
+/**
+ * "Your words kept: N of M" beside a story on /generate and in History: the
+ * child's quoted words from her note that the story kept. Display only.
+ * Why: the child's own words are the trust claim; show it on every story (F6).
+ */
+export const WORDS_KEPT_ON = true;
+
+/**
+ * End-of-year summaries: the dashboard card (1 Nov to 20 Dec), the "next child
+ * ready" link after a summary and the progress line on /year. No writer change.
+ * Why: 20 summaries before the break is the season's job (F7).
+ */
+export const SEASON_PUSH_ON = true;
+
+/**
+ * The leader's "This month" section on /team (stories by educator, children
+ * with no story this month). Not in the 3 December release (BUILD-PLAN).
+ */
+export const TEAM_MONTH_ON = false;
+
 /**
  * One switch per held page (25 Nov 2026). The conductor's ruling for the
  * release (25 Nov, after Leo approved the release and its wording at 17:50):
@@ -87,15 +133,27 @@ export const HELD_PAGE_ON = {
   "eylf-planning-cycle": true,
   "assessment-and-rating-evidence": true,
   "qip-childcare": false,
+  // The 3 December 2026 build: /trust waits for Leo to read the documents (F8);
+  // the sample centre (F9), the ERO internal evaluation page (F12) and the
+  // buyer guide (F13) are on. A page that is not built yet is simply absent.
+  "trust": false,
+  "sample-centre": true,
+  "ero-internal-evaluation": true,
+  "choosing-documentation-software": true,
 } as const satisfies Record<string, boolean>;
 
-/** The five behaviour switches, for tests and the admin view. */
+/** The behaviour switches (five from 25 Nov, five from 3 Dec), for tests and the admin view. */
 export const BUILD_SWITCHES = {
   STATEMENTS_PAY_TODAY,
   LEADER_EMAIL_ON,
   CLASS_SET_ON,
   CENTRE_START_NO_CHECKOUT,
   LEADER_SOURCES_ON,
+  WELCOME_OPENS_ON,
+  LEADER_PUSH_ON,
+  WORDS_KEPT_ON,
+  SEASON_PUSH_ON,
+  TEAM_MONTH_ON,
 } as const;
 
 /** Every switch of this build by name, the held pages as HELD_PAGE_ON.<slug>: the list the switches-off check turns off. */
