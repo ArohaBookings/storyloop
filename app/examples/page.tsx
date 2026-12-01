@@ -5,6 +5,7 @@ import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
 import PageTracker from "@/components/analytics/PageTracker";
 import ExamplesBrowser from "@/components/examples/ExamplesBrowser";
+import { ExamplesHubCards } from "@/components/marketing/ExamplesHubLinks";
 import { REAL_EXAMPLES, REAL_EXAMPLES_DATE } from "@/lib/real-examples";
 
 export const metadata: Metadata = {
@@ -90,6 +91,17 @@ export default function ExamplesPage() {
                 </div>
               ))}
             </dl>
+          </div>
+        </section>
+
+        {/* F11 (3 Dec 2026): the hub. Every examples page, by age and curriculum, one tap down; each links back up. */}
+        <section id="examples-by-age" aria-labelledby="examples-by-age-title" className="border-b border-clay-100 bg-white py-10 md:py-12">
+          <div className="wide-shell">
+            <h2 id="examples-by-age-title" className="font-display text-2xl font-bold text-ink-900 md:text-3xl">Examples by age and curriculum</h2>
+            <p className="mt-2 max-w-3xl text-base leading-relaxed text-ink-600">The twelve real drafts are below. For a particular age, curriculum or part of a story, start here.</p>
+            <div className="mt-5">
+              <ExamplesHubCards />
+            </div>
           </div>
         </section>
 

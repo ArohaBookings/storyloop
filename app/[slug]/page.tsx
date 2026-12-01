@@ -36,6 +36,8 @@ import { guideProductHasDemo } from "@/lib/guide-product";
 import ExitFeedback from "@/components/landing/ExitFeedback";
 import PlanChooser from "@/components/landing/PlanChooser";
 import BridgeLink from "@/components/marketing/BridgeLink";
+import { ExamplesHubCrumb } from "@/components/marketing/ExamplesHubLinks";
+import { EXAMPLES_HUB, examplesHubChild } from "@/lib/examples-hub";
 import GuideProofAside from "@/components/marketing/GuideProofAside";
 import ProofChip from "@/components/buyer/ProofChip";
 import VisitorProof from "@/components/buyer/VisitorProof";
@@ -279,13 +281,21 @@ export default async function SeoPage({ params }: PageProps) {
         citation: page.sources?.map((source) => source.url),
       }
     : null;
+  // F11 (3 Dec 2026): an examples page sits under the /examples hub, in its breadcrumb too.
+  const hubChild = examplesHubChild(`/${page.slug}`);
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "StoryLoop", item: SITE_URL },
-      { "@type": "ListItem", position: 2, name: page.title, item: `${SITE_URL}/${page.slug}` },
-    ],
+    itemListElement: hubChild
+      ? [
+          { "@type": "ListItem", position: 1, name: "StoryLoop", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: EXAMPLES_HUB.label, item: `${SITE_URL}${EXAMPLES_HUB.href}` },
+          { "@type": "ListItem", position: 3, name: page.title, item: `${SITE_URL}/${page.slug}` },
+        ]
+      : [
+          { "@type": "ListItem", position: 1, name: "StoryLoop", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: page.title, item: `${SITE_URL}/${page.slug}` },
+        ],
   };
 
   // The page has a "try your own note" demo (GuideProof or InternationalTry, both at #try).
@@ -341,6 +351,7 @@ export default async function SeoPage({ params }: PageProps) {
           <div className="wide-shell">
             {/* Someone sent here by a family's message from /ask-your-centre (nothing shows otherwise). */}
             {page.slug === "for-centres" && buyerPageLive("ask-your-centre") && <FamilyArrival />}
+            {hubChild && <ExamplesHubCrumb child={hubChild} className="mb-3" />}
             <p className={`section-title ${tightHero ? "mb-1.5 sm:mb-4" : "mb-4"}`}>{page.kicker}</p>
             <h1 className={`font-display font-bold text-ink-900 tracking-tight max-w-5xl ${heroDrafter ? "text-[24px] leading-[1.15] sm:text-5xl md:text-6xl" : compactHeading ? "text-[1.65rem] leading-[1.12] text-balance sm:text-5xl md:text-6xl" : "text-4xl sm:text-5xl md:text-6xl"}`}>
               {page.heading}

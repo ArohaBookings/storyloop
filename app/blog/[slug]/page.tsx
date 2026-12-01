@@ -13,6 +13,8 @@ import { ORGANIZATION_REF } from "@/lib/site-identity";
 import { ProductBlockFor } from "@/components/marketing/GuideProductBlock";
 // The first answer on four near-win posts, set in code and winning over the row (lib/blog-lead.ts says why).
 import { blogLead } from "@/lib/blog-lead";
+import { ExamplesHubCrumb } from "@/components/marketing/ExamplesHubLinks";
+import { EXAMPLES_HUB, examplesHubChild } from "@/lib/examples-hub";
 
 export const revalidate = 300;
 
@@ -85,9 +87,24 @@ export default async function BlogPostPage({ params }: Params) {
     inLanguage: post.region === "AU" ? "en-AU" : "en-NZ",
   };
 
+  // F11 (3 Dec 2026): an examples post sits under the /examples hub.
+  const hubChild = examplesHubChild(`/blog/${post.slug}`);
+  const breadcrumbJsonLd = hubChild
+    ? {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "StoryLoop", item: "https://storyloop.space" },
+          { "@type": "ListItem", position: 2, name: EXAMPLES_HUB.label, item: `https://storyloop.space${EXAMPLES_HUB.href}` },
+          { "@type": "ListItem", position: 3, name: post.title, item: url },
+        ],
+      }
+    : null;
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-paper">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      {breadcrumbJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />}
       <PageTracker />
       <Navbar />
       <main>
@@ -96,6 +113,7 @@ export default async function BlogPostPage({ params }: Params) {
             <Link href="/blog" className="inline-flex items-center gap-1.5 text-sm text-ink-500 hover:text-ink-900">
               <ArrowLeft className="h-3.5 w-3.5" /> All guides
             </Link>
+            {hubChild && <ExamplesHubCrumb child={hubChild} className="mt-3" />}
 
             <div className="mt-6 mb-8">
               {post.cover_emoji && <p className="mb-3 text-4xl" aria-hidden="true">{post.cover_emoji}</p>}
