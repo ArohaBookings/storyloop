@@ -96,7 +96,7 @@ test("public plan lines and the centre page name no other platform and promise o
     }
   }
   // The meta description keeps its evergreen "at least 30 days free" (lib/offer-wording.ts); the page itself is checked.
-  const { description: _meta, ...page } = SEO_PAGES["for-centres"];
+  const page = Object.fromEntries(Object.entries(SEO_PAGES["for-centres"]).filter(([key]) => key !== "description"));
   const centres = JSON.stringify(page) + JSON.stringify(SEO_DEEP_DIVES["for-centres"]);
   assert.doesNotMatch(centres, rivals);
   // The centre tools read each educator's own stories; no team-wide child view exists (fault noted 17 Nov 2026).

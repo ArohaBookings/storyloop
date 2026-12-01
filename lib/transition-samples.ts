@@ -18,6 +18,7 @@ export const SAMPLE_CHILD = "Arlo";
 
 /** The finished draft for this curriculum, as the drafter wrote it from the sample notes. */
 export function sampleDraft(framework: TransitionFramework, _mode: TransitionMode): TransitionDraft | null {
+  void _mode; // Every mode shows the one draft that was written (see the header); kept for the callers' shape.
   const example = TRANSITION_EXAMPLES[framework];
   if (!example) return null;
   return {
