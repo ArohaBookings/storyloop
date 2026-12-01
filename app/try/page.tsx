@@ -5,6 +5,7 @@ import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
 import PageTracker from "@/components/analytics/PageTracker";
 import StoryDemo from "@/components/landing/StoryDemo";
+import DrafterSeen from "@/components/marketing/DrafterSeen";
 import PrintableCard from "@/components/marketing/PrintableCard";
 import { draftOpening, proofExample } from "@/lib/guide-proof";
 import { PRINTABLE_FRAMEWORK, isPrintableKey } from "@/lib/printables";
@@ -68,7 +69,9 @@ export default async function TryPage({ searchParams }: { searchParams: Promise<
             )}
 
             <div id="try" className="mt-8 scroll-mt-24">
-              <StoryDemo surface="guide" framework={framework} />
+              <DrafterSeen kind="story">
+                <StoryDemo surface="guide" framework={framework} />
+              </DrafterSeen>
               <p className="mt-3 text-sm leading-relaxed text-ink-500">
                 Use a first name or initial only. Demo notes are not saved to any account and are never used to train AI.
               </p>

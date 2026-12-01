@@ -1,4 +1,5 @@
 import StoryDemo from "@/components/landing/StoryDemo";
+import DrafterSeen from "@/components/marketing/DrafterSeen";
 import ProofChip from "@/components/buyer/ProofChip";
 import VisitorProof from "@/components/buyer/VisitorProof";
 import { heroNoteProof, outcomeNoteProof } from "@/lib/buyer-proof";
@@ -37,7 +38,9 @@ export default function ProductHero({ region }: { region: ProductHeroRegion }) {
         )}
       </div>
       <div id="try" className="min-w-0 scroll-mt-24" data-testid="product-hero-try">
-        <StoryDemo compact surface="guide" framework={region === "visitor" ? undefined : region} />
+        <DrafterSeen kind="story">
+          <StoryDemo compact surface="guide" framework={region === "visitor" ? undefined : region} />
+        </DrafterSeen>
         <p className="mt-2 text-xs leading-relaxed text-ink-500">
           Free for 3 stories a month, no card. Unlimited is {price}. You check every word.
         </p>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { SeoPage } from "@/lib/seo-pages";
 import StoryDemo from "@/components/landing/StoryDemo";
+import DrafterSeen from "@/components/marketing/DrafterSeen";
 import OfferText from "@/components/offer/OfferText";
 import { guidePriceLine, guideProductFor } from "@/lib/guide-product";
 
@@ -64,9 +65,9 @@ export function ProductBlockFor({ slug, className = "mt-6", wrapperClassName }: 
     <div id="try" className={`${className} max-w-3xl scroll-mt-24`} data-testid="guide-product-note">
       <p className="font-display text-xl font-bold leading-snug text-ink-900">{entry.label}</p>
       {entry.ownedSentence && <p className="mt-1 text-base leading-relaxed text-ink-700">{entry.ownedSentence}</p>}
-      <div className="mt-3">
+      <DrafterSeen className="mt-3" kind="story">
         <StoryDemo compact surface="guide" framework={entry.demo === "visitor" ? undefined : entry.demo} />
-      </div>
+      </DrafterSeen>
       <p className="mt-2 text-sm text-ink-600">{guidePriceLine(entry.demo, { freeSaid: Boolean(entry.ownedSentence?.includes("Free for 3")) })}</p>
     </div>
   );

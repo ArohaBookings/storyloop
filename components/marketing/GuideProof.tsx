@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { draftOpening, proofExample } from "@/lib/guide-proof";
 import StoryDemo from "@/components/landing/StoryDemo";
+import DrafterSeen from "@/components/marketing/DrafterSeen";
 
 /**
  * A real note and the start of the real draft StoryLoop wrote from it, placed
@@ -85,9 +86,9 @@ export default function GuideProof({
             {demo === "visitor" ? "Te Whāriki or EYLF V2.0" : demo === "NZ" ? "Te Whāriki" : "EYLF V2.0"} links, and shows you exactly what it is
             built on. Use first names only: demo notes are not saved to any account and are never used to train AI.
           </p>
-          <div className="mt-6">
+          <DrafterSeen className="mt-6" kind="story">
             <StoryDemo surface="guide" framework={demo === "visitor" ? undefined : demo} />
-          </div>
+          </DrafterSeen>
           <p className="mt-4 text-sm leading-relaxed text-ink-600">
             Want to keep it?{" "}
             <Link href="/signup" className="font-semibold text-clay-700 underline decoration-clay-300 underline-offset-4 hover:text-clay-900" data-track="guide_proof_start_free">

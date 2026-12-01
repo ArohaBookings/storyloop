@@ -1,5 +1,6 @@
 import Link from "next/link";
 import StoryDemo from "@/components/landing/StoryDemo";
+import DrafterSeen from "@/components/marketing/DrafterSeen";
 import { draftOpening } from "@/lib/guide-proof";
 import { INTERNATIONAL_EXAMPLES } from "@/lib/international-examples";
 
@@ -72,9 +73,9 @@ export default function InternationalTry({ framework }: { framework: "UK" | "IE"
             Type what you saw today, the way a {settingWord} jots it down. StoryLoop writes the draft here with {curriculum} links,
             keeps the child&apos;s words exactly as you wrote them, and shows you what it is built on.
           </p>
-          <div className="mt-6">
+          <DrafterSeen className="mt-6" kind="story">
             <StoryDemo surface="guide" framework={framework} />
-          </div>
+          </DrafterSeen>
           <p className="mt-4 text-sm leading-relaxed text-ink-600">
             Want to keep it?{" "}
             <Link href="/signup" className="font-semibold text-clay-700 underline decoration-clay-300 underline-offset-4 hover:text-clay-900" data-track="guide_proof_start_free">

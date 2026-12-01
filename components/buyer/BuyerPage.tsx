@@ -6,6 +6,7 @@ import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
 import PageTracker from "@/components/analytics/PageTracker";
 import StoryDemo from "@/components/landing/StoryDemo";
+import DrafterSeen from "@/components/marketing/DrafterSeen";
 import PolicyGenerator from "@/components/policy/PolicyGenerator";
 import OfferText from "@/components/offer/OfferText";
 import AnswerList from "@/components/buyer/AnswerList";
@@ -102,7 +103,9 @@ function Action({ page }: { page: BuyerPageDefinition }) {
     case "note":
       return (
         <div id="try" className="min-w-0 scroll-mt-24" data-testid="buyer-action">
-          <StoryDemo compact surface="guide" framework={action.framework} />
+          <DrafterSeen kind="story">
+            <StoryDemo compact surface="guide" framework={action.framework} />
+          </DrafterSeen>
           <p className="mt-2 text-xs leading-relaxed text-ink-500">
             Free for 3 stories a month, no card. Demo notes are not saved to any account and are never used to train AI.
           </p>
