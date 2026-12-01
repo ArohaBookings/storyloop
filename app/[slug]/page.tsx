@@ -35,6 +35,8 @@ import GuideProductBlock from "@/components/marketing/GuideProductBlock";
 import { guideProductHasDemo } from "@/lib/guide-product";
 import ExitFeedback from "@/components/landing/ExitFeedback";
 import PlanChooser from "@/components/landing/PlanChooser";
+import BridgeLink from "@/components/marketing/BridgeLink";
+import { BRIDGE_LINK_WORDS, DEFAULT_BRIDGE, statementGuideForm } from "@/lib/statement-guide-forms";
 
 // Guides a director reads. They get the founding-centre offer under the hero
 // and a primary button that starts a centre's free month, not an individual
@@ -158,6 +160,8 @@ const HERO_DRAFTER_SLUGS = new Set([
   "nsw-transition-to-school-statement",
   "qld-kindergarten-transition-statement",
   "end-of-year-learning-summary",
+  // F1 (3 Dec 2026): 57 landings in 14 days, 15 saw the drafter a screen or more down, 1 started.
+  "summative-assessment-examples",
 ]);
 // The pages that carry the one-tap "what is stopping you?" (fault P07).
 const EXIT_SURFACES: Record<string, "pricing" | "for_centres"> = { pricing: "pricing", "for-centres": "for_centres" };
@@ -655,6 +659,12 @@ export default async function SeoPage({ params }: PageProps) {
                 <p className="mb-4 text-sm text-ink-600">
                   These sources inform this guide. StoryLoop is independent and does not claim endorsement.
                 </p>
+                {/* F1 (3 Dec 2026): from the official sources back to the drafter on this page. */}
+                {TRANSITION_DEMOS[page.slug] && (
+                  <p className="mb-4 text-sm text-ink-700" data-testid="references-bridge">
+                    <BridgeLink place="references">{BRIDGE_LINK_WORDS}</BridgeLink>, {statementGuideForm(page.slug)?.bridge ?? DEFAULT_BRIDGE}
+                  </p>
+                )}
                 <ul className="space-y-2 text-sm">
                   {page.sources.map((source) => (
                     <li key={source.url}>

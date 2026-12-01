@@ -108,7 +108,7 @@ test("public plan lines and the centre page name no other platform and promise o
   assert.doesNotMatch(centres, /free month|month simply ends|30 days free/i);
 });
 
-test("the guides that open on the drafter are exactly the four transition guides and the end-of-year guide", () => {
+test("the guides that open on the drafter are exactly the four transition guides, the end-of-year guide and the summative guide (F1, 3 Dec 2026)", () => {
   const source = readFileSync(new URL("../app/[slug]/page.tsx", import.meta.url), "utf8");
   const block = source.slice(source.indexOf("const HERO_DRAFTER_SLUGS"), source.indexOf("]);", source.indexOf("const HERO_DRAFTER_SLUGS")));
   const slugs = [...block.matchAll(/"([a-z-]+)"/g)].map((m) => m[1]).sort();
@@ -116,6 +116,7 @@ test("the guides that open on the drafter are exactly the four transition guides
     "end-of-year-learning-summary",
     "nsw-transition-to-school-statement",
     "qld-kindergarten-transition-statement",
+    "summative-assessment-examples",
     "tlds-examples",
     "transition-to-school-statement",
   ]);

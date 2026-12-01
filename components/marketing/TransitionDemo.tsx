@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { frameworkForZone } from "@/lib/statement-from-notes";
 import Link from "next/link";
-import { Check, Copy, Loader2, Sparkles, UserRoundPlus } from "lucide-react";
+import { Check, Copy, Eye, Loader2, PenLine, Sparkles, UserRoundPlus } from "lucide-react";
 import { track } from "@/lib/analytics/client";
 import { trackEvent } from "@/lib/analytics/track-event";
 import { rememberStatement } from "@/lib/keep-story";
 import type { TransitionDraft, TransitionFramework, TransitionMode } from "@/lib/ai/transition-draft";
 import { STATEMENT_SIGNUP_HREF } from "@/lib/signup-next";
+import { SAMPLE_BANNER } from "@/lib/transition-sample-words";
 import { addToClassSet } from "@/lib/class-set";
 import { CLASS_SET_ON } from "@/lib/build-switches";
 import { canCarryStatementNote, carryStatementToStory, statementToStoryLabel, STATEMENT_TO_STORY_HREF } from "@/lib/statement-to-story";
@@ -62,6 +63,7 @@ export default function TransitionDemo({
   renderLimitWall,
   hero = false,
   followZone = false,
+  sampleFirst = false,
 }: {
   framework: TransitionFramework;
   mode: TransitionMode;
@@ -98,6 +100,12 @@ export default function TransitionDemo({
   hero?: boolean;
   /** Open on the visitor's own curriculum, from her time zone (review 2, R2-11), when it is one of the choices. */
   followZone?: boolean;
+  /**
+   * F1 (3 Dec 2026): on a phone, "See a finished draft, no typing" sits above
+   * the box as a full-width button (the pattern that lifted taps on the home
+   * demo). From 640px up it stays in the button row.
+   */
+  sampleFirst?: boolean;
 }) {
   const [framework, setFramework] = useState<TransitionFramework>(initialFramework);
   useEffect(() => {
@@ -122,6 +130,11 @@ export default function TransitionDemo({
   const [publicLimit, setPublicLimit] = useState(false);
   const notesBox = useRef<HTMLTextAreaElement>(null);
   const startedAt = useRef(0);
+  // F1 (3 Dec 2026): the made-up child's finished draft is on screen, shown
+  // with no AI call (lib/transition-samples.ts). It is never kept as hers.
+  const [sampleShown, setSampleShown] = useState(false);
+  const resultCard = useRef<HTMLDivElement>(null);
+  const resultHeading = useRef<HTMLParagraphElement>(null);
   const kind = mode === "summary" ? "summary" : "statement";
   const pagePath = () => (typeof window === "undefined" ? "/" : window.location.pathname);
   // The public demo and the signed-in page are counted apart in admin.
@@ -187,6 +200,8 @@ export default function TransitionDemo({
 
   // Kept in this browser and shown again on /statement after signup (lib/keep-story.ts).
   const keepDraft = () => {
+    // The sample child's draft is never carried to her account as hers.
+    if (sampleShown) return;
     if (draft) rememberStatement({ framework: draft.framework, mode: draft.mode, outcomes: draft.outcomes, checks: draft.checks });
   };
 
@@ -203,6 +218,66 @@ export default function TransitionDemo({
       /* the reader can still select the text */
     }
   };
+
+  // F1: the finished draft for the made-up child, with no typing and no AI
+  // call. The draft comes from a chunk loaded on tap; if that chunk cannot
+  // load, the box is filled as before and the Write button still works.
+  const showSample = async () => {
+    setNotes(SAMPLE);
+    setUsingSample(true);
+    setError("");
+    setPublicLimit(false);
+    try {
+      const { sampleDraft } = await import("@/lib/transition-samples");
+      const sample = sampleDraft(framework, mode);
+      if (!sample) return;
+      setDraft(sample);
+      setSampleShown(true);
+      trackEvent("guide_sample_shown", { page: pagePath(), kind, framework });
+      requestAnimationFrame(() => {
+        resultCard.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        resultHeading.current?.focus({ preventScroll: true });
+      });
+    } catch {
+      /* the notes are in the box; her own run is one tap away */
+    }
+  };
+
+  // After the sample: a clean box with the cursor in it, for her own child.
+  const tryOwn = () => {
+    trackEvent("guide_sample_own_tap", { page: pagePath(), kind });
+    setSampleShown(false);
+    setNotes("");
+    setUsingSample(false);
+    setDraft(null);
+    setError("");
+    setCopied(false);
+    const box = notesBox.current;
+    if (box) {
+      box.focus({ preventScroll: true });
+      box.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+
+  // The sample follows the picker, so an Aotearoa reader never sees VEYLDF headings.
+  useEffect(() => {
+    if (!sampleShown) return;
+    let live = true;
+    import("@/lib/transition-samples")
+      .then(({ sampleDraft }) => { if (live) setDraft(sampleDraft(framework, mode)); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [framework, mode, sampleShown]);
+
+  // Once she edits the sample notes, the sample draft is no longer theirs to show.
+  useEffect(() => {
+    if (sampleShown && notes !== SAMPLE) {
+      setSampleShown(false);
+      setDraft(null);
+    }
+  }, [notes, sampleShown]);
+
+  const sampleLabel = "See a finished draft, no typing";
 
   // The same document and curriculum, a clean box, and the cursor in it.
   const nextChild = () => {
@@ -224,6 +299,18 @@ export default function TransitionDemo({
     // In a guide's hero (a 7/12 column) the drafter stays one column: two would be cramped (25 Nov 2026, B1).
     <div className={hero ? "grid min-w-0 gap-4" : "grid min-w-0 gap-4 lg:grid-cols-2 lg:items-start"}>
       <div className={`card-warm min-w-0 ${hero ? "p-3.5" : "p-5"} sm:p-6`} data-testid={hero ? "guide-hero-drafter" : undefined}>
+        {sampleFirst && !inApp && (
+          <button
+            type="button"
+            onClick={showSample}
+            className="btn-secondary mb-3 w-full justify-center text-sm sm:hidden"
+            data-track="guide_sample"
+            data-testid="guide-sample-first"
+          >
+            <Eye className="h-4 w-4" aria-hidden="true" />
+            {sampleLabel}
+          </button>
+        )}
         {choices && choices.length > 1 && (
           // At the top of a guide the picker sits on one line beside its label, so the note box and its button fit the first phone screen.
           <div className={hero ? "mb-3 flex items-center gap-2 [&>select]:mt-0 [&>select]:min-w-0 [&>select]:flex-1 [&>select]:py-2 [&>select]:text-sm" : "mb-4"}>
@@ -263,20 +350,19 @@ export default function TransitionDemo({
           ) : (
           <button
             type="button"
-            onClick={() => {
-              setNotes(SAMPLE);
-              setUsingSample(true);
-            }}
-            className="inline-flex min-h-[44px] items-center text-left text-xs font-semibold text-clay-700 underline decoration-clay-300 underline-offset-2 hover:text-clay-900"
-            data-track="transition_sample"
+            onClick={showSample}
+            className={`${sampleFirst ? "hidden sm:inline-flex" : "inline-flex"} min-h-[44px] items-center gap-1.5 text-left text-sm font-semibold text-clay-700 underline decoration-clay-300 underline-offset-2 hover:text-clay-900`}
+            data-track="guide_sample"
+            data-testid="guide-sample"
           >
-            Fill in an example first
+            <Eye className="h-4 w-4 flex-none" aria-hidden="true" />
+            {sampleLabel}
           </button>
           )}
           <button
             type="button"
             onClick={run}
-            disabled={loading || notes.trim().length < 80}
+            disabled={loading || notes.trim().length < 80 || sampleShown}
             className="btn-primary w-full justify-center text-sm sm:w-auto"
             data-track="transition_demo_run"
           >
@@ -326,10 +412,10 @@ export default function TransitionDemo({
         )}
       </div>
 
-      <div className="card-warm min-w-0 p-5 sm:p-6" aria-live="polite">
+      <div ref={resultCard} className="card-warm min-w-0 scroll-mt-24 p-5 sm:p-6" aria-live="polite" data-testid="transition-result">
         {/* Wraps on a phone, so the title keeps its width and the buttons sit under it. */}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="section-title min-w-0 flex-1 basis-48">{(draft ? draft.mode : mode) === "summary" ? "Your summary, outcome by outcome" : "Your draft, outcome by outcome"}</p>
+          <p ref={resultHeading} tabIndex={-1} className="section-title min-w-0 flex-1 basis-48 outline-none">{sampleShown ? "A finished draft, outcome by outcome" : (draft ? draft.mode : mode) === "summary" ? "Your summary, outcome by outcome" : "Your draft, outcome by outcome"}</p>
           {draft && (
             <div className="flex flex-none items-center gap-2">
               <button type="button" onClick={copyAll} className="btn-ghost min-h-[44px] px-3 py-1 text-xs sm:min-h-0" data-track="transition_copy">
@@ -357,6 +443,9 @@ export default function TransitionDemo({
           </p>
         ) : draft ? (
           <div className="space-y-3">
+            {sampleShown && (
+              <SampleBanner mode={mode} />
+            )}
             {draft.aiUnavailable && (
               <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-ink-800">
                 Our AI writer is unavailable right now, so this is a simpler draft. Try again in a few minutes.
@@ -421,6 +510,15 @@ export default function TransitionDemo({
                   </div>
                 )}
                 </>
+              ) : sampleShown ? (
+                // After the sample, one action: her own child (F1). The signup ask comes back with her own draft.
+                <>
+                  <p className="mb-3 text-sm text-ink-700">Yours works the same way. Paste two or three moments about one child from your own notes.</p>
+                  <button type="button" onClick={tryOwn} className="btn-primary min-h-[44px] justify-center px-4 py-2 text-sm" data-track="guide_sample_own" data-testid="guide-sample-own">
+                    <PenLine className="h-4 w-4" aria-hidden="true" />
+                    Now try your own note
+                  </button>
+                </>
               ) : (
                 <>
                   <p className="mb-2 text-sm text-ink-700" data-testid="transition-draft-caution">
@@ -451,5 +549,14 @@ export default function TransitionDemo({
         )}
       </div>
     </div>
+  );
+}
+
+/** What the sample is, said before the outcomes (lib/transition-samples.ts sampleBanner holds the words). */
+function SampleBanner({ mode }: { mode: TransitionMode }) {
+  return (
+    <p className="rounded-xl border border-sage-200 bg-sage-50 px-3 py-2 text-sm leading-relaxed text-ink-800" data-testid="guide-sample-banner">
+      {SAMPLE_BANNER[mode]}
+    </p>
   );
 }

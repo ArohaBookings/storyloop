@@ -7,7 +7,7 @@ const HERO_SLUGS = [...readFileSync("app/[slug]/page.tsx", "utf8").match(/const 
 const OTHER_PRODUCTS = /chatgpt|copilot|gemini|claude|storypark|educa|kinderloop|xplor|brightwheel|seesaw|mana\b/i;
 
 test("every statement guide with the drafter on top names its form and says what StoryLoop does with it", () => {
-  assert.equal(HERO_SLUGS.length, 5);
+  assert.equal(HERO_SLUGS.length, 6);
   for (const slug of HERO_SLUGS) {
     const form = STATEMENT_GUIDE_FORMS[slug];
     assert.ok(form, `${slug} has a form`);

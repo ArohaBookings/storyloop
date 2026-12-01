@@ -66,7 +66,9 @@ export default function GuideHeroDrafter({
           {official}
         </a>
       )}
-      <div className={desktopColumns ? "lg:col-start-1 lg:row-start-2 lg:min-w-0" : undefined}>
+      {/* F1 (3 Dec 2026): on a computer the finished example sits at the top of the left column, so it is on
+          the first screen at 1280x720; the official card follows it. Phones keep today's order. */}
+      <div className={desktopColumns ? "lg:col-start-1 lg:row-start-1 lg:min-w-0 lg:[&>*]:mt-0" : undefined}>
       {example?.kind === "draft" && <TransitionExample framework={example.framework} compact />}
       {example?.kind === "paragraph" && (
         <div className="mt-2 max-w-3xl rounded-2xl border border-clay-200 bg-white/90 px-3.5 py-2.5" data-testid="guide-hero-example">
@@ -85,7 +87,7 @@ export default function GuideHeroDrafter({
       )}
       </div>
       <DrafterSeen id="transition-try" kind={mode === "summary" ? "summary" : "statement"} className={`mt-2 max-w-5xl scroll-mt-24 sm:mt-3${desktopColumns ? " lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:min-w-0" : ""}`}>
-        <TransitionDemo framework={framework} mode={mode} choices={choices} hero followZone={followZone} />
+        <TransitionDemo framework={framework} mode={mode} choices={choices} hero sampleFirst followZone={followZone} />
         {/* B8 (25 Nov 2026): the weekly job, in words from the guide data (lib/statement-guide-forms.ts). */}
         {weekly && (
           <p className="mt-3 text-sm leading-relaxed text-ink-600" data-testid="guide-weekly-line">
