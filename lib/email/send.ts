@@ -8,7 +8,7 @@ import { getRuntimeSecret } from "@/lib/runtime-secrets";
 import { randomUUID } from "crypto";
 import { gateEmail, isMarketing, timezoneFor, type HoldReason } from "./brain";
 import { loadGlobalEmailState, loadUsage, loadUserHistory, noteMarketingSent } from "./brain-state";
-import { withTracking } from "./tracking";
+import { shouldTrack, withTracking } from "./tracking";
 
 // Which emails count as marketing, how many may go and when, is decided by the
 // email brain (lib/email/brain.ts, 3 Nov 2026): never more than two
@@ -193,8 +193,10 @@ export async function sendLifecycleEmail(params: SendLifecycleEmailParams) {
 
   // Made before sending so marketing links can carry it (lib/email/tracking.ts).
   const eventId = randomUUID();
-  const html = marketing ? withTracking(final.html, eventId) : final.html;
-  const sentMetadata = { ...params.metadata, ctaUrl: final.ctaUrl, ...(marketing ? { tracked: true } : {}) };
+  // F2c (3 Dec 2026): the welcome email gets the same pixel and links, and stays transactional.
+  const tracked = shouldTrack(params.type, marketing);
+  const html = tracked ? withTracking(final.html, eventId) : final.html;
+  const sentMetadata = { ...params.metadata, ctaUrl: final.ctaUrl, ...(tracked ? { tracked: true } : {}) };
 
   const apiKey = await getRuntimeSecret("RESEND_API_KEY", "resend_api_key");
   if (!apiKey) {

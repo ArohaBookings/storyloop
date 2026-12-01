@@ -17,6 +17,10 @@ import CentreOnBoardCard from "@/components/app/CentreOnBoardCard";
 import { isCentrePlan } from "@/lib/centre-offer";
 import { showsOnBoardCard, teamCardFor } from "@/lib/work-role";
 import { workRoleFacts } from "@/lib/work-role-server";
+import SeasonCard from "@/components/app/SeasonCard";
+import { SEASON_PUSH_ON } from "@/lib/build-switches";
+import { inSummarySeason, seasonCard, type SeasonCardFacts } from "@/lib/season";
+import { buildYearBoard, teachingYear, yearStart, type YearChild, type YearStory } from "@/lib/year-board";
 
 export const metadata = { title: "Dashboard" };
 
@@ -157,6 +161,21 @@ export default async function DashboardPage({
     if (h < 18) return "Good afternoon";
     return "Good evening";
   })();
+
+  // End-of-year summaries (F7, SEASON_PUSH_ON): 1 Nov to 20 Dec, from 3 children,
+  // and never beside the centre card or the quiet-payer note (one card at a time).
+  let season: SeasonCardFacts | null = null;
+  if (SEASON_PUSH_ON && !centreCardUp && !showQuietNudge && insights.childrenTotal >= 3 && inSummarySeason()) {
+    try {
+      const [{ data: childRows }, { data: storyRows }] = await Promise.all([
+        supabase.from("child_profiles").select("id, name, age_group, interests, home_languages").eq("user_id", user.id).order("name"),
+        supabase.from("stories").select("child_id, child_name, created_at, outcomes, next_steps").eq("user_id", user.id).gte("created_at", yearStart(teachingYear()).toISOString()).limit(5000),
+      ]);
+      season = seasonCard(buildYearBoard((childRows ?? []) as YearChild[], (storyRows ?? []) as YearStory[]));
+    } catch {
+      season = null;
+    }
+  }
 
   return (
     <div className="w-full max-w-none p-4 sm:p-6 md:p-8">
@@ -348,6 +367,8 @@ export default async function DashboardPage({
           </div>
         ))}
       </div>
+
+      {season && <SeasonCard facts={season} />}
 
       {showOnBoard && <CentreOnBoardCard newestStoryId={(recentStories?.[0]?.id as string | undefined) ?? null} />}
 

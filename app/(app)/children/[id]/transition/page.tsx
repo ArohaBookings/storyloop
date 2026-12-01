@@ -21,6 +21,10 @@ import TransitionPackView from "@/components/app/TransitionPackView";
 import ChildStatementDrafter from "@/components/app/ChildStatementDrafter";
 import { statementFrameworkFor } from "@/lib/child-statement";
 import { isGatedFreeWeek } from "@/lib/statement-gate-server";
+import NextChildLink from "@/components/app/NextChildLink";
+import { SEASON_PUSH_ON } from "@/lib/build-switches";
+import { nextReadyChild } from "@/lib/season";
+import { buildYearBoard, teachingYear, yearStart, type YearChild, type YearStory } from "@/lib/year-board";
 
 export const metadata = { title: "Transition pack" };
 
@@ -68,7 +72,21 @@ export default async function TransitionPackPage({
   // In her free week statements past the free allowance need her plan (lib/statement-gate.ts):
   // the drafter then shows the wall with Start my plan today, not a bare error (R1-3).
   const freeWeekGated = statementFramework ? await isGatedFreeWeek(user.id, profile).catch(() => false) : false;
+  // F7 (SEASON_PUSH_ON): the next child ready for a summary, from her saved stories, so she goes child to child.
+  let nextChild: ReturnType<typeof nextReadyChild> = null;
+  if (SEASON_PUSH_ON && statementFramework) {
+    try {
+      const [{ data: childRows }, { data: storyRows }] = await Promise.all([
+        supabase.from("child_profiles").select("id, name, age_group, interests, home_languages").eq("user_id", user.id).order("name"),
+        supabase.from("stories").select("child_id, child_name, created_at, outcomes, next_steps").eq("user_id", user.id).gte("created_at", yearStart(teachingYear()).toISOString()).limit(5000),
+      ]);
+      nextChild = nextReadyChild(buildYearBoard((childRows ?? []) as YearChild[], (storyRows ?? []) as YearStory[]), child.id as string);
+    } catch {
+      nextChild = null;
+    }
+  }
   const drafter = statementFramework ? (
+    <>
     <ChildStatementDrafter
       childId={child.id as string}
       childName={child.name as string}
@@ -76,6 +94,8 @@ export default async function TransitionPackPage({
       defaultFramework={statementFramework}
       paid={hasFeatureAccess(profile.plan, "transitionPack") && !freeWeekGated}
     />
+    {nextChild && <NextChildLink currentId={child.id as string} next={nextChild} />}
+    </>
   ) : null;
   const back = (
     <Link href="/children" className="inline-flex items-center gap-1.5 text-sm text-ink-500 hover:text-ink-900 print:hidden">

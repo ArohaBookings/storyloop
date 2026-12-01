@@ -12,6 +12,9 @@ import { CANCELLATION_REASONS, type BillingSummary } from "@/lib/billing-manage"
 import { getSessionId, track } from "@/lib/analytics/client";
 import { getNextPlan, getPlanByKey, getPlanDefinitions, hasFeatureAccess, normalizePlanKey, planRank, requiredPlanForFeature, resolveFeatureParam, type CurrencyCode, type FeatureKey, type PlanKey } from "@/lib/plans";
 import CentreTrialWords from "@/components/centre/CentreTrialWords";
+import { LEADER_PUSH_ON } from "@/lib/build-switches";
+import { BILLING_CENTRE_LINE } from "@/lib/leader-card";
+import { trackEvent } from "@/lib/analytics/track-event";
 
 // A charge or trial end is a moment; it is named in the customer's own part of
 // the world (lib/billing-dates.ts), as checkout, the emails and the bell name it.
@@ -134,6 +137,9 @@ export default function BillingPage() {
   const [cancelReason, setCancelReason] = useState<string>("");
   const [cancelComment, setCancelComment] = useState("");
   // The centre offer as it stands (founding spots counted from Stripe).
+  // F5 (3 Dec 2026, LEADER_PUSH_ON): "Your centre can pay for this", under the Educator plan only,
+  // for the same people as the leader card; the server decides and names her newest story.
+  const [centreLine, setCentreLine] = useState<{ href: string } | null>(null);
   const [centreOffer, setCentreOffer] = useState<{ trialDays: number; founding: { spotsLeft: number | null; totalSpots: number; discountPercent: number; discountMonths: number } } | null>(null);
 
   const loadProfile = () =>
@@ -154,6 +160,12 @@ export default function BillingPage() {
     void loadBilling();
     fetch("/api/stripe/trial-status").then((r) => (r.ok ? r.json() : null)).then(setTrialStatus).catch(() => {});
     fetch("/api/centre-offer").then((r) => (r.ok ? r.json() : null)).then(setCentreOffer).catch(() => {});
+    if (LEADER_PUSH_ON) {
+      fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "billing" }) })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => { if (data?.show === true && typeof data.href === "string" && data.href.startsWith("/history#leader-")) setCentreLine({ href: data.href }); })
+        .catch(() => {});
+    }
   }, []);
 
   // Pause is always offered before Cancel, here and again inside the cancel
@@ -846,6 +858,14 @@ export default function BillingPage() {
                 </div>
               )}
               <p className={`text-xs mb-4 ${plan.popular ? "text-cream-300" : "text-ink-500"}`}>{plan.stories}</p>
+              {LEADER_PUSH_ON && plan.key === "educator" && centreLine && (
+                <p className={`-mt-2 mb-4 text-xs leading-relaxed ${plan.popular ? "text-cream-300" : "text-sage-800"}`} data-testid="billing-centre-line">
+                  {BILLING_CENTRE_LINE}{" "}
+                  <Link href={centreLine.href} onClick={() => trackEvent("billing_centre_line_tap", { plan: currentPlan })} className="font-semibold underline underline-offset-2">
+                    Send a story to my leader
+                  </Link>
+                </p>
+              )}
               <p className={`mb-4 text-xs leading-relaxed ${plan.popular ? "text-ink-300" : "text-ink-600"}`}>{plan.description}</p>
               <ul className="space-y-2 flex-1 mb-5">
                 {plan.features.map(f => (

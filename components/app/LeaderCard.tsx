@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { UserCheck, X } from "lucide-react";
 import { trackEvent } from "@/lib/analytics/track-event";
+import { leaderCardHeading, type LeaderCardTrigger } from "@/lib/leader-card";
 
 /**
  * "Send this to my leader" (lib/leader-card.ts): mounted under a story only
@@ -15,7 +16,10 @@ import { trackEvent } from "@/lib/analytics/track-event";
  * already holds this story's slot, so it does not even ask; onShown tells the
  * page it took the slot; onDeclined tells it the server said no (or could not
  * be asked) for this story, so a copy may count toward the review ask.
- * Events: ui_action with the story's id only.
+ * Events (3 Dec 2026, F5): leader_prompt_shown and leader_prompt_tap, funnel
+ * steps with the story's id and what brought the card (a copy, or her third
+ * saved story); never a word of the story. trigger is fixed when the server is
+ * asked, so a copy after the third-story card does not relabel it.
  */
 export default function LeaderCard({
   storyId,
@@ -23,8 +27,10 @@ export default function LeaderCard({
   canShow = true,
   onShown,
   onDeclined,
+  trigger = "copy",
 }: {
   storyId: string;
+  trigger?: LeaderCardTrigger;
   onSend: () => void;
   canShow?: boolean;
   onShown?: () => void;
@@ -32,6 +38,7 @@ export default function LeaderCard({
 }) {
   const [show, setShow] = useState(false);
   const asked = useRef("");
+  const [askedWith, setAskedWith] = useState<LeaderCardTrigger>(trigger);
   // Read when the answer arrives, without asking again when it changes.
   const shown = useRef(onShown);
   useEffect(() => { shown.current = onShown; }, [onShown]);
@@ -41,7 +48,9 @@ export default function LeaderCard({
   useEffect(() => {
     if (!storyId || !canShow || asked.current === storyId) return;
     asked.current = storyId;
-    fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check", storyId }) })
+    const why = trigger;
+    setAskedWith(why);
+    fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check", storyId, trigger: why }) })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
         if (data?.show !== true) {
@@ -50,16 +59,18 @@ export default function LeaderCard({
         }
         setShow(true);
         shown.current?.();
-        trackEvent("ui_action", { action: "leader_card_shown", story_id: storyId });
+        trackEvent("leader_prompt_shown", { story_id: storyId, trigger: why });
       })
       .catch(() => declined.current?.());
+    // trigger is read when asking, never a reason to ask again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storyId, canShow]);
 
   // Another card took this story's slot first: this one stays out of sight.
   if (!show || !canShow) return null;
 
   const send = () => {
-    trackEvent("ui_action", { action: "leader_card_send", story_id: storyId });
+    trackEvent("leader_prompt_tap", { story_id: storyId, trigger: askedWith, choice: "send" });
     setShow(false);
     // Scroll once the card has left the page: started together, the panel would
     // land short by the card's own height, its heading off the top of a phone.
@@ -67,15 +78,15 @@ export default function LeaderCard({
   };
 
   const noThanks = () => {
-    trackEvent("ui_action", { action: "leader_card_no", story_id: storyId });
+    trackEvent("leader_prompt_tap", { story_id: storyId, trigger: askedWith, choice: "no" });
     setShow(false);
     void fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "dismiss" }) }).catch(() => {});
   };
 
   return (
-    <section className="min-w-0 rounded-2xl border border-sage-200 bg-sage-50/70 p-3.5 sm:p-4" aria-label="Send this to your leader" data-testid="leader-card">
+    <section className="min-w-0 rounded-2xl border border-sage-200 bg-sage-50/70 p-3.5 sm:p-4" aria-label="Send this to your leader" data-testid="leader-card" data-trigger={askedWith}>
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 text-sm font-bold text-ink-900">Want your leader to see this one?</p>
+        <p className="min-w-0 text-sm font-bold text-ink-900" data-testid="leader-card-heading">{leaderCardHeading(askedWith)}</p>
         <button type="button" onClick={noThanks} aria-label="No thanks" className="-mr-1 -mt-1 flex h-9 w-9 flex-none items-center justify-center rounded-full text-ink-400 hover:bg-sage-100 hover:text-ink-700">
           <X className="h-4 w-4" />
         </button>

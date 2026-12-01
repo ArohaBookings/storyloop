@@ -1,4 +1,6 @@
 import { showsOnBoardCard, type WorkRole } from "@/lib/work-role";
+import { LEADER_PUSH_ON } from "@/lib/build-switches";
+import type { LEADER_PROMPT_TRIGGERS } from "@/lib/analytics/events";
 
 /**
  * "Send this to my leader" (19 Nov 2026): a quiet card, never a pop-up, that
@@ -33,6 +35,30 @@ export const LEADER_CARD_MIN_STORIES = 2;
 /** How many times it is ever offered: once (release decision, 19 Nov 2026). */
 export const LEADER_CARD_MAX_SHOWS = 1;
 
+/**
+ * A second way in (3 Dec 2026, F5, switch LEADER_PUSH_ON): the same card,
+ * once ever, also when her third story is saved, with no copy needed. Every
+ * rule above still holds, and the once-ever count is shared, so if the copy
+ * already showed it the third story never does. Never a modal, never "pay".
+ */
+export type LeaderCardTrigger = (typeof LEADER_PROMPT_TRIGGERS)[number];
+/** The third-story trigger fires at exactly this many saved stories. */
+export const LEADER_CARD_THIRD_STORY = 3;
+
+/** The card's first line, by what brought it. Pure. */
+export function leaderCardHeading(trigger: LeaderCardTrigger): string {
+  return trigger === "third_story" ? "Three stories in. Want your leader to see one?" : "Want your leader to see this one?";
+}
+
+/**
+ * Whether the story just saved is the one that brings the third-story card:
+ * the switch is on and her saved total (at page load, plus the stories saved
+ * on this page) is exactly three. Pure.
+ */
+export function isThirdStory(totalAtLoad: number, savedThisPage: number, pushOn: boolean = LEADER_PUSH_ON): boolean {
+  return pushOn && totalAtLoad + savedThisPage === LEADER_CARD_THIRD_STORY;
+}
+
 export type LeaderCardFacts = {
   /** The story she copied is one of her own saved stories. */
   storyIsHers: boolean;
@@ -47,22 +73,47 @@ export type LeaderCardFacts = {
   sentBefore: boolean;
   /** How many times the card has been offered to her before. */
   offeredBefore: number;
+  /** What brought the card: a copy (the default) or her third saved story (F5). */
+  trigger?: LeaderCardTrigger;
+  /** LEADER_PUSH_ON, passed in tests. */
+  pushOn?: boolean;
 };
 
 /** Whether the card shows after this copy. Pure. */
 export function showsLeaderCard(facts: LeaderCardFacts): boolean {
   if (!facts.storyIsHers || facts.stories < LEADER_CARD_MIN_STORIES) return false;
+  if (facts.trigger === "third_story" && (!(facts.pushOn ?? LEADER_PUSH_ON) || facts.stories < LEADER_CARD_THIRD_STORY)) return false;
   if (facts.dismissed || facts.sentBefore) return false;
   if (!(facts.offeredBefore < LEADER_CARD_MAX_SHOWS)) return false;
   return showsOnBoardCard({ role: facts.role, inCentre: facts.inCentre, centrePlan: facts.centrePlan });
 }
 
 /** What the browser may ask for. Anything else is refused. Pure. */
-export function readLeaderCardRequest(body: unknown): { action: "check"; storyId: string } | { action: "dismiss" } | null {
+export function readLeaderCardRequest(body: unknown):
+  | { action: "check"; storyId: string; trigger: LeaderCardTrigger }
+  | { action: "dismiss" }
+  | { action: "billing" }
+  | null {
   const input = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   if (input.action === "dismiss") return { action: "dismiss" };
+  if (input.action === "billing") return { action: "billing" };
   if (input.action === "check" && typeof input.storyId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.storyId)) {
-    return { action: "check", storyId: input.storyId.toLowerCase() };
+    return { action: "check", storyId: input.storyId.toLowerCase(), trigger: input.trigger === "third_story" ? "third_story" : "copy" };
   }
   return null;
+}
+
+/**
+ * The quiet line under the Educator plan on Billing (F5): "Your centre can
+ * pay for this." The only place in the product the push says "pay", and only
+ * where she is already thinking about paying. Shown to the same people as the
+ * card (showsOnBoardCard), while LEADER_PUSH_ON, and only with a story of
+ * hers to send (the link opens that story's leader check in History). Pure.
+ */
+export const BILLING_CENTRE_LINE = "Your centre can pay for this. Send your leader one story and they can start the whole team free.";
+
+export function billingCentreLine(input: { role: WorkRole | null; inCentre: boolean; centrePlan: boolean; newestStoryId: string | null; pushOn?: boolean }): { href: string } | null {
+  if (!(input.pushOn ?? LEADER_PUSH_ON) || !input.newestStoryId) return null;
+  if (!showsOnBoardCard({ role: input.role, inCentre: input.inCentre, centrePlan: input.centrePlan })) return null;
+  return { href: `/history#leader-${input.newestStoryId}` };
 }

@@ -1,5 +1,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { SITE_URL } from "./config";
+import type { LifecycleEmailType } from "./templates";
+import { WELCOME_OPENS_ON } from "@/lib/build-switches";
 
 /**
  * First-party click and open tracking for marketing email (3 Nov 2026), so the
@@ -8,6 +10,21 @@ import { SITE_URL } from "./config";
  * and redirect straight to the page; the signature stops anyone turning it into
  * a redirect to another site. Billing and account emails are never rewritten.
  */
+
+/**
+ * Emails that are not marketing but still carry the open pixel and tracked
+ * links (3 Dec 2026, F2c, switch WELCOME_OPENS_ON). The welcome email stays
+ * "transactional" in the brain (no cap, no quiet hours); it only gains the
+ * same first-party pixel and signed links marketing mail has, so "0 of 6
+ * opened" becomes a real number. Receipts and account email never do.
+ * Disclosed in /privacy (cookies and analytics).
+ */
+export const TRACK_OPENS: ReadonlySet<LifecycleEmailType> = new Set<LifecycleEmailType>(["welcome"]);
+
+/** Whether an email gets the pixel and tracked links: marketing always, the TRACK_OPENS emails while the switch is on. Pure. */
+export function shouldTrack(type: LifecycleEmailType, marketing: boolean, opensOn: boolean = WELCOME_OPENS_ON): boolean {
+  return marketing || (opensOn && TRACK_OPENS.has(type));
+}
 
 function secret() {
   return process.env.EMAIL_UNSUBSCRIBE_SECRET ?? process.env.ADMIN_SESSION_SECRET ?? process.env.CRON_SECRET ?? "storyloop-dev-unsubscribe";

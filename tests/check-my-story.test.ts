@@ -211,3 +211,68 @@ test("a quote the story made up is shown as the child's words, without the story
   assert.equal(invented?.status, "look");
   assert.match(invented?.detail ?? "", /"I am going to make the biggest river in the whole world"\. A leader will ask where it came from\./, invented?.detail);
 });
+
+// ---- F6, 3 Dec 2026: "Your words kept: N of M" (display only, switch WORDS_KEPT_ON). Made-up children. ----
+import { childWordsOf, isFamilyQuestion, wordsKeptLine } from "../lib/check-my-story";
+import { WORDS_KEPT_ON } from "../lib/build-switches";
+
+const NOTE2 = 'Mia stacked the blocks. She said "it is a tall tower" and then "watch it wobble now".';
+
+test("F6: two quotes kept word for word is 2 of 2", () => {
+  const story = 'Mia built carefully. "It is a tall tower," she told me, then laughed, "Watch it wobble now!"';
+  assert.deepEqual(childWordsOf(story, NOTE2), { kept: 2, total: 2, notInNote: [] });
+  assert.equal(wordsKeptLine({ kept: 2, total: 2 }), "Your words kept: 2 of 2");
+});
+
+test("F6: an altered quote is not kept (1 of 2)", () => {
+  const story = 'Mia said "it is a really tall tower" and then "watch it wobble now".';
+  assert.equal(childWordsOf(story, NOTE2).kept, 1);
+  assert.equal(childWordsOf(story, NOTE2).total, 2);
+});
+
+test("F6: a quote in the story that is not in the note is listed, and does not count as kept", () => {
+  const story = 'Mia said "it is a tall tower" and "watch it wobble now". Later she shouted "I am the best builder ever here".';
+  const words = childWordsOf(story, NOTE2);
+  assert.equal(words.kept, 2);
+  assert.deepEqual(words.notInNote, ["I am the best builder ever here"]);
+});
+
+test("F6: questions for the family are not the child's words, in the note or the story", () => {
+  const note = 'Theo said "my truck goes fast". Next time we could ask whānau, "what does he race at home?"';
+  const story = 'Theo told us "my truck goes fast". A question for the family: "Does Theo race cars with you at home?"';
+  const words = childWordsOf(story, note);
+  assert.equal(words.total, 1, "the question for whānau is not counted");
+  assert.equal(words.kept, 1);
+  assert.deepEqual(words.notInNote, [], "the family question in the story is not flagged as made up");
+  // But a child's own question is hers: "Mia asked" is never a family question.
+  assert.equal(isFamilyQuestion("Can I have a turn?", "Mia asked, "), false);
+  assert.equal(isFamilyQuestion("Can I take it home?", "Mia asked her parents "), false);
+  assert.equal(isFamilyQuestion("What does she build at home?", "We could ask whānau, "), true);
+});
+
+test("F6: curly quotes, apostrophes, one-word quotes and repeats", () => {
+  const note = "Ana said “I can’t reach it” and “no” and again “I can’t reach it”.";
+  assert.deepEqual(childWordsOf("Ana stretched up. “I can’t reach it,” she said.", note), { kept: 1, total: 1, notInNote: [] }, "the one-word quote is not counted, the repeat counts once");
+  assert.equal(childWordsOf("Ana said \"I cannot reach it\".", note).kept, 0, "can't changed to cannot is not word for word");
+  assert.equal(childWordsOf("Ana said \"I can't reach it\".", 'Ana said "I can\'t reach it".').kept, 1, "straight apostrophes are kept whole");
+});
+
+test("F6: no quotes in the note, or no note, gives no chip", () => {
+  assert.deepEqual(childWordsOf("Mia built a tower.", "Mia built a tower with blocks."), { kept: 0, total: 0, notInNote: [] });
+  assert.equal(wordsKeptLine({ kept: 0, total: 0 }), null);
+  assert.deepEqual(childWordsOf('Mia said "it is tall".', ""), { kept: 0, total: 0, notInNote: [] });
+});
+
+test("F6: checkMyStory carries the same count, and the chip only reads", () => {
+  const result = checkMyStory({ story: 'Mia said "it is a tall tower" and "watch it wobble now".', note: NOTE2 });
+  assert.deepEqual(result.childWords, { kept: 2, total: 2, notInNote: [] });
+  const chip = readFileSync("components/app/WordsKept.tsx", "utf8");
+  assert.doesNotMatch(chip, /fetch\(|onChange|setStory|PATCH|method:/, "display only: no request, never edits");
+  assert.match(chip, /trackEvent\("words_kept_shown", \{ story_id: storyId, where, kept: words\.kept, total: words\.total, not_in_note: words\.notInNote\.length \}\)/, "counts only, never a quote");
+});
+
+test("WORDS_KEPT_ON off: no chip on /generate or in History", () => {
+  assert.equal(typeof WORDS_KEPT_ON, "boolean");
+  assert.match(readFileSync("app/(app)/generate/page.tsx", "utf8"), /\{WORDS_KEPT_ON && !editingStory && storyNote\.id === storyId && storyId && \(/);
+  assert.match(readFileSync("components/app/StoryHistoryItem.tsx", "utf8"), /\{WORDS_KEPT_ON && story\.observations && \(/);
+});

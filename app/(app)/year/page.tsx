@@ -3,6 +3,7 @@ import { ArrowRight, BookHeart, FileText, PenLine } from "lucide-react";
 import { redirectToLogin } from "@/lib/auth/login-redirect";
 import PrintButton from "@/components/app/PrintButton";
 import { createClient } from "@/lib/supabase/server";
+import { SEASON_PUSH_ON } from "@/lib/build-switches";
 import { buildYearBoard, teachingYear, yearStart, YEAR_THIN_STORIES, type YearChild, type YearStory } from "@/lib/year-board";
 
 export const metadata = { title: "The year in one tap" };
@@ -100,6 +101,12 @@ export default async function YearPage() {
                 {row.thin && (
                   <Link href={row.id ? `/generate?child=${row.id}` : "/generate"} className="btn-secondary px-4 py-2 text-xs" data-track="year_write">
                     <PenLine className="h-3.5 w-3.5" /> Write a story about {row.name}
+                  </Link>
+                )}
+                {/* F7 (SEASON_PUSH_ON): fewer than 3 stories, but her paper notes can still make the summary. */}
+                {SEASON_PUSH_ON && row.thin && (
+                  <Link href="/statement" className="btn-ghost px-3 py-2 text-xs" data-track="year_from_notes" data-testid="year-from-notes">
+                    Or draft it from your notes <ArrowRight className="h-3 w-3" />
                   </Link>
                 )}
                 {!row.id && (
