@@ -76,7 +76,7 @@ export default function GuideHeroDrafter({
             <p className="text-[11px] font-bold uppercase tracking-wider text-clay-700">An example, for an imagined child</p>
             <a
               href={example.href}
-              className="flex-none text-xs font-semibold text-clay-700 underline decoration-clay-300 underline-offset-2 hover:text-clay-900"
+              className="-my-3 flex-none py-3 text-xs font-semibold text-clay-700 underline decoration-clay-300 underline-offset-2 hover:text-clay-900"
               data-track="guide_hero_example_more"
             >
               See it all
