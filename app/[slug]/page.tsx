@@ -17,6 +17,8 @@ import FamilyArrival from "@/components/buyer/FamilyArrival";
 import CentrePriceWords from "@/components/buyer/CentrePriceWords";
 import { buyerPageLive, liveLinks } from "@/lib/buyer-pages";
 import GuideProof from "@/components/marketing/GuideProof";
+import GuideFilm from "@/components/marketing/GuideFilm";
+import { heldPageOn } from "@/lib/held-pages";
 import InternationalTry from "@/components/marketing/InternationalTry";
 import TransitionDemo from "@/components/marketing/TransitionDemo";
 import type { TransitionFramework, TransitionMode } from "@/lib/ai/transition-draft";
@@ -604,6 +606,8 @@ export default async function SeoPage({ params }: PageProps) {
                   />
                 </DrafterSeen>
               )}
+              {/* Under the drafter, below the first screen: the sample notes become the finished draft (lib/guide-film.ts). */}
+              <GuideFilm film="sample" surface="statement" variant={TRANSITION_DEMOS[page.slug].framework === "TW" ? "nz" : "au"} className="mt-10" />
             </div>
           </section>
         )}
@@ -631,6 +635,21 @@ export default async function SeoPage({ params }: PageProps) {
         )}
 
         {CENTRE_SLUGS.has(page.slug) && <FoundingCentreOffer />}
+        {/* Beside the centre band on /for-centres: a minute in the sample centre, as its leader (lib/guide-film.ts). */}
+        {page.slug === "for-centres" && (
+          <section aria-label="A walk through a sample centre" className="py-12 md:py-14">
+            <div className="wide-shell">
+              <GuideFilm film="walkthrough" surface="centre" />
+              {heldPageOn("sample-centre") && (
+              <p className="mt-3 text-center text-sm">
+                <Link href="/sample-centre" className="font-semibold text-clay-700 underline decoration-clay-300 underline-offset-4" data-track="for_centres_film_sample">
+                  Open the sample centre yourself
+                </Link>
+              </p>
+              )}
+            </div>
+          </section>
+        )}
 
         <section className="py-16">
           {/* Three across only when the count divides by three; four cards in
