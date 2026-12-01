@@ -76,13 +76,18 @@ test("the browser's seen flag is per version, so an earlier card never hides a n
   assert.notEqual(whatsNewDismissedKey(user, WHATS_NEW_VERSION), whatsNewDismissedKey("someone-else", WHATS_NEW_VERSION));
 });
 
-test("the 12 Nov card leads with this release's two new things and keeps six at most", () => {
+test("the 3 Dec card leads with this release's three new things and keeps six at most", () => {
+  assert.equal(WHATS_NEW_VERSION, "2026-12a");
+  assert.equal(WHATS_NEW_PUBLISHED, "2026-12-02");
   assert.ok(WHATS_NEW_ITEMS.length <= 6, `${WHATS_NEW_ITEMS.length} items`);
-  assert.equal(WHATS_NEW_ITEMS[0].href, "/statement");
-  assert.match(WHATS_NEW_ITEMS[0].body, /Next child/);
-  assert.equal(WHATS_NEW_ITEMS[1].title, "Download everything you have written");
-  assert.equal(WHATS_NEW_ITEMS[1].href, "/history");
-  assert.ok(!WHATS_NEW_ITEMS.some((item) => item.title === "The year in one tap"));
+  assert.deepEqual(WHATS_NEW_ITEMS.slice(0, 3).map((item) => [item.icon, item.title, item.href]), [
+    ["shield", "Your words kept", "/generate"],
+    ["guides", "End-of-year summaries, one child after another", "/year"],
+    ["centre", "Show your leader a story", "/history"],
+  ]);
+  assert.match(WHATS_NEW_ITEMS[2].body, /free until 31 January, no card needed/);
+  assert.ok(!/\$|NZ\$|A\$/.test(WHATS_NEW_ITEMS[2].body), "no price");
+  assert.ok(WHATS_NEW_ITEMS.some((item) => item.title === "Download everything you have written"));
   assert.ok(WHATS_NEW_ITEMS.some((item) => item.title === "Get your centre on board"));
   assert.ok(!/—/.test(JSON.stringify(WHATS_NEW_ITEMS)), "no em dashes");
 });

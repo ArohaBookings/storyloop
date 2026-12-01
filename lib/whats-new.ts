@@ -1,10 +1,12 @@
+import { centreOfferWording } from "@/lib/offer-wording";
+
 /**
  * Release notes shown once per user in the What's New card.
  *
  * The version records which release a user acknowledged. Bumping it shows the
  * card again, once, to people who have already used StoryLoop.
  */
-export const WHATS_NEW_VERSION = "2026-11d";
+export const WHATS_NEW_VERSION = "2026-12a";
 
 /**
  * The browser's "seen it" flag, per account and per version of the notes. It
@@ -32,7 +34,7 @@ export function whatsNewMonth(version: string = WHATS_NEW_VERSION): string {
  */
 // RELEASE STEP: set this to the day the notes actually go live. It decides who
 // counts as an existing user (accounts made before it) and starts the 21 days.
-export const WHATS_NEW_PUBLISHED = "2026-11-13";
+export const WHATS_NEW_PUBLISHED = "2026-12-02";
 
 /**
  * How long a set of notes stays news. After this the card is not shown to
@@ -99,22 +101,32 @@ export type WhatsNewItem = {
 };
 
 /**
- * The November 2026 release, second card (the big update staged 11 Nov).
- *
- * New since the 10 Nov card: the statement page, which now does a whole class
- * in one sitting (Next child), and Download everything on History. The 10 Nov
- * items stay because that card was live for a day and most people never saw
- * it, and whoever did sees this one once and never again (the card marks the
- * account the moment it appears: WhatsNewModal). "The year in one tap" made
- * room (12 Nov 2026). Newest first, six at most.
+ * The December 2026 release (3 Dec). Newest first, six at most: the three new
+ * things an educator meets this month, then the three most useful from
+ * November's card (Download everything, the family link, the centre referral
+ * that pays her). The centre line takes its words from lib/offer-wording.ts.
  */
 export const WHATS_NEW_ITEMS: WhatsNewItem[] = [
   {
-    icon: "guides",
-    title: "Statements for the whole class, one child after another",
+    icon: "shield",
+    title: "Your words kept",
     body:
-      "Statement or summary, in the menu: paste what you know about one child and get it back outcome by outcome. Then tap Next child. The notes, name and draft clear, your document and curriculum stay, and you paste the next one. Three an hour on the free plan; Educator covers as many as you need.",
-    href: "/statement",
+      "Beside each story, one line shows how many of the child's quoted words were kept word for word. If a quote in the story is not in your note, it is flagged so you can check it before you share.",
+    href: "/generate",
+  },
+  {
+    icon: "guides",
+    title: "End-of-year summaries, one child after another",
+    body:
+      "In summary season your dashboard shows who is ready for an end-of-year summary. Draft one, then tap Next child and keep going until the whole group is done before the break.",
+    href: "/year",
+  },
+  {
+    icon: "centre",
+    title: "Show your leader a story",
+    body:
+      `Send one story to your leader in two taps, straight from the story. They read it beside your note with no account. If your centre wants StoryLoop for the whole team, a centre is ${centreOfferWording(new Date("2026-12-02T12:00:00+13:00")).words}, no card needed.`,
+    href: "/history",
   },
   {
     icon: "download",
@@ -128,20 +140,6 @@ export const WHATS_NEW_ITEMS: WhatsNewItem[] = [
     title: "Share a story with the family, and hear back",
     body:
       "Share with family now sits beside Copy on every story. Make a private link for Mum, Dad or Nana: no app and no password. They read the stories you share, with the child's own words left exactly as said, and what they write back comes to you.",
-    href: "/history",
-  },
-  {
-    icon: "voice",
-    title: "Write or say your note in your own language",
-    body:
-      "Think in Tagalog, Hindi, Mandarin, Samoan or anything else? Jot or say the note that way, then tap \"Put it into English for me to check\" under the note. Anything a child said is left exactly as they said it, with its meaning in brackets.",
-    href: "/generate",
-  },
-  {
-    icon: "review",
-    title: "Send this story to your leader",
-    body:
-      "Send to my leader sits beside Copy, and every story in History has Send this story to your leader. It makes a private link for your head teacher or mentor: they see your note beside the story and answer in about two minutes, with no account. It lasts 14 days and you can cancel it.",
     href: "/history",
   },
   {
