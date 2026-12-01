@@ -18,8 +18,8 @@ const PIXEL = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBR
  * page_events, from the server only, after the signature check, keyed to the
  * account (never the address), once per email: only the load that set
  * opened_at writes it, so first is always true. Count these rows with
- * metadata.source = "server": /api/track accepts the name from a browser too
- * but drops any "source" key, so a forged row never carries it.
+ * metadata.source = "server". Since 2 Dec 2026 the browser endpoint refuses
+ * this name outright (server-only events), and it never kept a "source" key.
  */
 export async function GET(request: NextRequest) {
   const eventId = request.nextUrl.searchParams.get("e");

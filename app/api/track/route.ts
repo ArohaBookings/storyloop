@@ -3,7 +3,7 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { effectiveConsent, parseRegion, REGION_COOKIE } from "@/lib/analytics/consent-region";
-import { CONSENT_REQUIRED_EVENTS, EVENT_NAMES, NEW_EVENT_NAMES, sanitizeEventMetadata } from "@/lib/analytics/events";
+import { CONSENT_REQUIRED_EVENTS, EVENTS, EVENT_NAMES, NEW_EVENT_NAMES, sanitizeEventMetadata } from "@/lib/analytics/events";
 
 // Anonymous funnel tracking. This is deliberately minimal and privacy-safe:
 // we store an ephemeral browser-generated session id, the page, the traffic
@@ -120,6 +120,11 @@ const ALLOWED_EVENTS = new Set([
   ...EVENT_NAMES,
 ]);
 
+// Events only the server writes (their "where" in lib/analytics/events.ts starts
+// with "server:", e.g. welcome_email_opened, leader_email_sent): refused from a
+// browser, so a hand-made request cannot forge an open or a sent email (2 Dec 2026).
+const SERVER_ONLY_EVENTS = new Set<string>(Object.entries(EVENTS).filter(([, event]) => event.where.startsWith("server:")).map(([name]) => name));
+
 // The new events' metadata is cleaned here as well as in the browser: only
 // listed keys, and only ids, numbers, yes/no and listed values.
 const CLEANED_EVENTS = new Set<string>(NEW_EVENT_NAMES);
@@ -219,7 +224,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => ({}));
     const eventType = clean(body.event, 40);
     const sessionId = clean(body.sessionId, 60);
-    if (!eventType || !ALLOWED_EVENTS.has(eventType) || !sessionId) {
+    if (!eventType || !ALLOWED_EVENTS.has(eventType) || SERVER_ONLY_EVENTS.has(eventType) || !sessionId) {
       // Never surface analytics problems to a visitor; just accept and drop.
       return NextResponse.json({ ok: true });
     }
