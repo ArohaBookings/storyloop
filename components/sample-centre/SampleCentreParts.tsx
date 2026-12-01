@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { trackEvent } from "@/lib/analytics/track-event";
 import { oncePerTab, useSeen } from "@/lib/use-seen";
 import type { SAMPLE_CENTRE_VALUES } from "@/lib/analytics/events";
+import { sourcesLegend } from "@/components/app/SourceLines";
 
 /**
  * The sample centre's moving parts (F9). Counts only, never a name: opened,
@@ -100,4 +101,9 @@ export function WalkthroughFilm({ file, poster }: { file: string | null; poster:
       <figcaption className="mt-2 text-center text-xs text-ink-500">A two-minute walk through this sample centre.</figcaption>
     </figure>
   );
+}
+
+/** The legend for "where each line came from", read from the client module that owns the words. */
+export function SourcesLegendLine({ className = "" }: { className?: string }) {
+  return <p className={className}>{sourcesLegend("leader")}</p>;
 }

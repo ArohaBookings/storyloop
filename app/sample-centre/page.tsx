@@ -5,9 +5,9 @@ import { Users, UserX, ListChecks } from "lucide-react";
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
 import PageTracker from "@/components/analytics/PageTracker";
-import SourceLines, { SourceNote, sourcesLegend } from "@/components/app/SourceLines";
+import SourceLines, { SourceNote } from "@/components/app/SourceLines";
 import CentreTrialWords from "@/components/centre/CentreTrialWords";
-import { SampleCentreOpened, SampleStartButton, SampleStep, WalkthroughFilm } from "@/components/sample-centre/SampleCentreParts";
+import { SampleCentreOpened, SampleStartButton, SampleStep, SourcesLegendLine, WalkthroughFilm } from "@/components/sample-centre/SampleCentreParts";
 import { heldPageOn } from "@/lib/held-pages";
 import { centreTrialWordsCapital } from "@/lib/centre-offer";
 import { buildSampleCentre, sampleCentreCountry, SAMPLE_MONTH_DAYS, WALKTHROUGH_FILM, WALKTHROUGH_POSTER } from "@/lib/sample-centre";
@@ -154,7 +154,7 @@ export default async function SampleCentrePage({ searchParams }: { searchParams:
                   <h2 id="check-a-story-title" className="font-display text-2xl font-bold text-ink-900">Check one story: where each line came from</h2>
                   <SampleLabel />
                 </div>
-                <p className="mt-1 max-w-3xl text-sm text-ink-600">{sourcesLegend("leader")}</p>
+                <SourcesLegendLine className="mt-1 max-w-3xl text-sm text-ink-600" />
                 <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
                   <div className="card p-5">
                     <p className="text-xs font-bold uppercase tracking-wider text-ink-500">{centre.story.author}&apos;s note</p>
