@@ -36,6 +36,11 @@ import { guideProductHasDemo } from "@/lib/guide-product";
 import ExitFeedback from "@/components/landing/ExitFeedback";
 import PlanChooser from "@/components/landing/PlanChooser";
 import BridgeLink from "@/components/marketing/BridgeLink";
+import GuideProofAside from "@/components/marketing/GuideProofAside";
+import ProofChip from "@/components/buyer/ProofChip";
+import VisitorProof from "@/components/buyer/VisitorProof";
+import { heroNoteProof } from "@/lib/buyer-proof";
+import { guideProofRegion, showsGuideProofChip } from "@/lib/guide-proof-chip";
 import { BRIDGE_LINK_WORDS, DEFAULT_BRIDGE, statementGuideForm } from "@/lib/statement-guide-forms";
 
 // Guides a director reads. They get the founding-centre offer under the hero
@@ -293,6 +298,16 @@ export default async function SeoPage({ params }: PageProps) {
   const productBlockDemo = guideProductHasDemo(page.slug);
   // Never a link to a page held out of the release (lib/buyer-pages.ts HELD_BUYER_PAGES_ON).
   const siblingLinks = liveLinks(page.siblingLinks?.links ?? []);
+  // F4 (3 Dec 2026): on a computer, a story guide shows a real note and its draft beside the intro.
+  const proofChip = showsGuideProofChip({
+    statementDrafter: Boolean(TRANSITION_DEMOS[page.slug]),
+    productHero: Boolean(productHero),
+    checklist: Boolean(page.checklist),
+    centre: CENTRE_SLUGS.has(page.slug),
+    noProof: NO_PROOF_SLUGS.has(page.slug),
+    international: Boolean(INTERNATIONAL_SLUG_FRAMEWORK[page.slug]),
+  });
+  const proofRegion = guideProofRegion(page.slug, AU_SLUGS, NZ_SLUGS);
   // A first screen with a tool on it, or a centre's one button: less space above on a phone.
   const tightHero = Boolean(heroDrafter || productHero || page.checklist || CENTRE_SLUGS.has(page.slug));
   // A product hero or a first-screen checklist needs a two-line heading on a phone to fit.
@@ -374,7 +389,16 @@ export default async function SeoPage({ params }: PageProps) {
             >
               {page.slug === "pricing" && <PlanChooser />}
             </StatementGuideHero>
-            <p className="mt-6 text-lg text-ink-600 max-w-3xl leading-relaxed"><OfferText text={page.intro} /></p>
+            {proofChip ? (
+              <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10" data-testid="guide-intro-row">
+                <p className="text-lg text-ink-600 max-w-3xl leading-relaxed"><OfferText text={page.intro} /></p>
+                <GuideProofAside>
+                  {proofRegion === "visitor" ? <VisitorProof au={heroNoteProof("AU")} nz={heroNoteProof("NZ")} /> : <ProofChip proof={heroNoteProof(proofRegion)} />}
+                </GuideProofAside>
+              </div>
+            ) : (
+              <p className="mt-6 text-lg text-ink-600 max-w-3xl leading-relaxed"><OfferText text={page.intro} /></p>
+            )}
             {/* The product, in the page's own words, after the intro (lane C from 25 Nov 2026; renders nothing yet). */}
             <GuideProductBlock page={page} />
             {/* Buttons straight under the intro, so they are on a phone's first
