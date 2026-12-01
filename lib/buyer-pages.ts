@@ -293,7 +293,8 @@ const PAGES = {
     description:
       "What the educational leader role is under the National Regulations and the NQS, a weekly checklist, and how to check a learning story in two minutes.",
     kicker: "For educational leaders and head teachers",
-    h1: "The educational leader role, and a checklist for the week.",
+    // 3 Dec 2026 (F3): the exact search, "educational leader checklist", in the H1.
+    h1: "Educational leader checklist: the role, and what to check each week.",
     lead: "The quickest check is one real story. Ask an educator to send you one.",
     action: { kind: "leader_ask" },
     sections: [

@@ -313,8 +313,9 @@ export const SEO_PAGES: Record<string, SeoPage> = {
       "Type, say or photograph your note. StoryLoop writes the learning story with Te Whāriki or EYLF V2.0 links in about a minute. Free for 3 stories a month.",
     kicker: "Learning story generator",
     heading: "Your note in, a learning story out, in about a minute.",
+    // 3 Dec 2026 (F3, position 4.9): the first answer says plainly what the generator does.
     intro:
-      "StoryLoop helps educators move from rough notes to a clear first draft, while keeping educator reflection, final judgement, and family-ready editing at the centre.",
+      "StoryLoop is a learning story generator for early childhood educators. You type, say or photograph a rough note, and it writes a learning story draft with Te Whāriki or EYLF V2.0 links in about a minute, with the child's words kept exactly as you wrote them. You check and edit every word before it goes anywhere.",
     sections: [
       {
         title: "Structured enough to help, flexible enough to edit",
@@ -1859,13 +1860,14 @@ export const SEO_PAGES: Record<string, SeoPage> = {
   },
   "observation-methods-early-childhood": {
     slug: "observation-methods-early-childhood",
-    title: "Observation Methods: Anecdotal, Running Record and More",
+    // 3 Dec 2026 (F3): AU searchers type "types of observation"; it is in the title and H1 now.
+    title: "Types of Observation in Early Childhood: Methods, Examples",
     description:
       "Jottings, anecdotal records, running records and learning stories: when to use each, a worked example of each, and a quick way to write yours up.",
     kicker: "Observation and documentation",
-    heading: "Observation methods in early childhood, with an example of each.",
+    heading: "Types of observation in early childhood, with an example of each.",
     intro:
-      "Most days you jot something down in the room and write it up later. There is no single required method: ACECQA says there is no one way to meet documentation requirements. Here is each method side by side, and a box below that turns your jotting into a learning story.",
+      "The main types of observation in early childhood are jottings, anecdotal records, running records, learning stories, photos and work samples, and checklists with time and event samples. Most days you jot something down in the room and write it up later. There is no single required method: ACECQA says there is no one way to meet documentation requirements. Here is each method side by side, and a box below that turns your jotting into a learning story.",
     image: { src: "/images/scenes/kitchen.jpg", alt: "An educator at home reading a learning story draft on her laptop", position: "62% 50%" },
     sections: [
       {

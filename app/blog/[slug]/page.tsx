@@ -11,6 +11,8 @@ import AnswerList from "@/components/buyer/AnswerList";
 import { answerBlocksFor, splitAfterFirstExample } from "@/lib/answer-blocks";
 import { ORGANIZATION_REF } from "@/lib/site-identity";
 import { ProductBlockFor } from "@/components/marketing/GuideProductBlock";
+// The first answer on four near-win posts, set in code and winning over the row (lib/blog-lead.ts says why).
+import { blogLead } from "@/lib/blog-lead";
 
 export const revalidate = 300;
 
@@ -23,7 +25,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
   // Absolute, so the layout's "%s | StoryLoop" template is not added a second
   // time, and the brand only when the whole title still fits Google's ~60 chars.
-  const title = post.seo_title || (post.title.length > 48 ? post.title : `${post.title} | StoryLoop`);
+  const title = blogLead(post.slug)?.seoTitle || post.seo_title || (post.title.length > 48 ? post.title : `${post.title} | StoryLoop`);
   const description = plainSummary(post);
   const url = `https://storyloop.space/blog/${post.slug}`;
 
@@ -97,7 +99,10 @@ export default async function BlogPostPage({ params }: Params) {
 
             <div className="mt-6 mb-8">
               {post.cover_emoji && <p className="mb-3 text-4xl" aria-hidden="true">{post.cover_emoji}</p>}
-              <h1 className="font-display text-3xl font-bold leading-tight text-ink-900 md:text-5xl">{post.title}</h1>
+              <h1 className="font-display text-3xl font-bold leading-tight text-ink-900 md:text-5xl">{blogLead(post.slug)?.h1 ?? post.title}</h1>
+              {blogLead(post.slug) && (
+                <p className="mt-4 text-lg leading-relaxed text-ink-800" data-testid="blog-lead">{blogLead(post.slug)!.lead}</p>
+              )}
               {post.excerpt && <p className="mt-4 text-lg leading-relaxed text-ink-600">{post.excerpt}</p>}
               <p className="mt-4 text-xs text-ink-500">
                 {formatDate(post.published_at)} · {readingMinutes(post.body_markdown)} min read · {post.author_name}

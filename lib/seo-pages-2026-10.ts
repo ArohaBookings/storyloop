@@ -830,13 +830,14 @@ export const OCT_2026_PAGES: Record<string, SeoPage> = {
   // "This is evident when children, for example" list, and the planning cycle).
   "eylf-observation-examples": {
     slug: "eylf-observation-examples",
-    title: "EYLF Observation Examples Linked to V2.0 Outcomes",
+    // 3 Dec 2026 (F3, position 6.1): the example count in the title and H1.
+    title: "6 EYLF Observation Examples Linked to V2.0 Outcomes",
     description:
       "Six EYLF observation examples from a baby to a four year old: the rough note, the observation, the V2.0 outcome it shows, a next step and the story.",
     kicker: "Educator guide · EYLF V2.0",
-    heading: "EYLF observation examples, from the rough note to the learning story.",
+    heading: "Six EYLF observation examples, from the rough note to the V2.0 outcome.",
     intro:
-      "Six EYLF observations, from a baby to a child about to start school, each from a rough note: the observation, the V2.0 outcome it shows, a next step and the learning story paragraph it becomes. The children are imagined, to show the shape. Put your own rough note in the box and get it written up as a learning story.",
+      "An EYLF observation records what a child did and said, then names the EYLF V2.0 outcome it shows. Here are six, from a baby to a child about to start school, each from a rough note: the observation, the V2.0 outcome it shows, a next step and the learning story paragraph it becomes. The children are imagined, to show the shape. Put your own rough note in the box and get it written up as a learning story.",
     reviewedAt: "2026-11-03",
     sections: [
       {
@@ -916,9 +917,10 @@ export const OCT_2026_PAGES: Record<string, SeoPage> = {
     description:
       "Six EYLF learning story examples from a 10 month old to a 4 year old: the note, the story, the V2.0 outcome it shows, where to next and a family question.",
     kicker: "Educator guide · EYLF V2.0",
-    heading: "EYLF learning story examples, from the quick note to the finished story.",
+    // 3 Dec 2026 (F3, position 5.7): the count and the ages, in the H1 and first answer.
+    heading: "Six EYLF learning story examples, from 10 months to 4 years.",
     intro:
-      "Six EYLF learning stories, each from a rough note. Put yours in the box and get one written the same way, linked to the outcomes it shows. The examples run from a baby to a child about to start school. Each one shows the note an educator might jot down in the moment, the learning story written from it, the EYLF V2.0 outcome it shows, and what you might plan next. The children are imagined, to show the shape. Yours should come from what you noticed today.",
+      "Six EYLF learning story examples, from a 10 month old to a 4 year old, each written from a rough note and linked to the EYLF V2.0 outcome it shows. Put yours in the box and get one written the same way, linked to the outcomes it shows. The examples run from a baby to a child about to start school. Each one shows the note an educator might jot down in the moment, the learning story written from it, the EYLF V2.0 outcome it shows, and what you might plan next. The children are imagined, to show the shape. Yours should come from what you noticed today.",
     reviewedAt: "2026-11-10",
     sections: [
       {
@@ -984,13 +986,14 @@ export const OCT_2026_PAGES: Record<string, SeoPage> = {
   // to 65) and the assessment resources page (Kei Tua o te Pae).
   "learning-story-examples-nz": {
     slug: "learning-story-examples-nz",
-    title: "Learning Story Examples NZ, Linked to Te Whāriki",
+    // 3 Dec 2026 (F3, position 5.4): the count and the ages, in the title, H1 and first answer.
+    title: "6 Learning Story Examples NZ, Linked to Te Whāriki",
     description:
       "Six NZ learning story examples from a 9 month old to a 4 year old: the note, the story, the Te Whāriki strand and learning outcome, and what comes next.",
     kicker: "Kaiako guide · Te Whāriki",
-    heading: "Learning story examples for Aotearoa, from the quick note to the story.",
+    heading: "Six learning story examples for Aotearoa, from 9 months to 4 years.",
     intro:
-      "Learning story examples from Aotearoa, linked to Te Whāriki. Got one due this week? Put your note in the box and StoryLoop drafts it for you to check. The six examples run from an infant to a child about to start school. Each one shows the note a kaiako might jot down in the moment, the learning story written from it, the Te Whāriki strand and learning outcome it shows, and how you might respond. The tamariki are imagined, to show the shape. Yours should come from what you noticed today.",
+      "Six learning story examples from Aotearoa, from a 9 month old to a 4 year old, each linked to a Te Whāriki strand and learning outcome. Got one due this week? Put your note in the box and StoryLoop drafts it for you to check. The six examples run from an infant to a child about to start school. Each one shows the note a kaiako might jot down in the moment, the learning story written from it, the Te Whāriki strand and learning outcome it shows, and how you might respond. The tamariki are imagined, to show the shape. Yours should come from what you noticed today.",
     reviewedAt: "2026-11-04",
     sections: [
       {

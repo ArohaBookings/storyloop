@@ -58,6 +58,8 @@ export default function TeWharikiOutcomesPage() {
         title={<>Te Whāriki learning outcomes, <span className="italic text-clay-700">all {TOTAL_OUTCOMES} by strand</span></>}
         answer={
           <>
+            {/* 3 Dec 2026 (F3): a definition an AI answer can quote, first. */}
+            <p className="mb-3" data-testid="outcomes-definition">Te Whāriki&apos;s learning outcomes are {TOTAL_OUTCOMES} broad statements of the knowledge, skills, attitudes and dispositions children develop over time, grouped under the five strands of the curriculum.</p>
             <p>All {TOTAL_OUTCOMES} learning outcomes in plain words. Te Whāriki (2017) has five strands, each with goals for kaiako and learning outcomes for children:</p>
             <ol className="mt-3 list-decimal space-y-1 pl-6 font-semibold text-ink-900">
               {TE_WHARIKI_STRANDS.map((strand) => (
