@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import StatementSeasonLine from "@/components/marketing/StatementSeasonLine";
 import GuideProof from "@/components/marketing/GuideProof";
 import { ProductBlockFor } from "@/components/marketing/GuideProductBlock";
 import PrintableCard from "@/components/marketing/PrintableCard";
@@ -12,6 +13,8 @@ import { ACCURACY_REPORT as R } from "@/lib/accuracy-report";
 const LINK_EXAMPLE = REAL_EXAMPLES.flatMap((item) => item.story.split("\n"))
   .find((line) => line.startsWith("EYLF Outcome 5:")) ?? null;
 
+// The season line follows the calendar (1 Nov to 20 Dec, Sydney): re-render hourly.
+export const revalidate = 3600;
 export const metadata: Metadata = {
   // 14 Oct 2026: 820 impressions, 0 clicks in 28 days. Google answers these
   // searches itself (AI Overview), so the title promises what it can't give.
@@ -76,6 +79,7 @@ export default function EylfOutcomesPage() {
             <p className="mt-3">Each has sub-outcomes, 20 in all (the framework calls them key components), listed below in the framework&apos;s own words with what each can look like in play.</p>
             {/* Builder X3, 25 Nov 2026 (growth-ops.json search_next.actions 2): the box is GuideProof's, straight after the quick list. */}
             <p className="mt-3">Writing an observation this week? Put your note in the box under the list and StoryLoop links it to the outcomes it actually shows, for you to check.</p>
+            <StatementSeasonLine />
           </>
         }
         image="/images/scenes/team.jpg"

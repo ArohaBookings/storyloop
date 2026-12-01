@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import StatementSeasonLine from "@/components/marketing/StatementSeasonLine";
 import GuideProof from "@/components/marketing/GuideProof";
 import { ProductBlockFor } from "@/components/marketing/GuideProductBlock";
 import PrintableCard from "@/components/marketing/PrintableCard";
@@ -10,6 +11,8 @@ import { EYLF_OUTCOMES, EYLF_SOURCE, eylfOutcomeBySlug, realExampleForOutcome } 
 type PageProps = { params: Promise<{ outcome: string }> };
 
 export const dynamicParams = false;
+// The season line follows the calendar (1 Nov to 20 Dec, Sydney): re-render hourly.
+export const revalidate = 3600;
 
 export function generateStaticParams() {
   return EYLF_OUTCOMES.map((outcome) => ({ outcome: outcome.slug }));
@@ -74,6 +77,7 @@ export default async function EylfOutcomePage({ params }: PageProps) {
             <ul className="mt-3 list-disc space-y-1 pl-6 text-ink-900">
               {outcome.subs.map((sub) => <li key={sub.code}><span className="font-bold tabular-nums text-clay-700">{sub.code}</span> {sub.text}</li>)}
             </ul>
+            <StatementSeasonLine />
           </>
         }
       />
