@@ -156,7 +156,8 @@ function sampleExamples() {
   };
   const captions = ["Statements due? Read a finished one first.", "All five outcomes, drafted from the notes.", "Then try it with your own child's notes."];
   const one = (fw) => ({ notes, outcomes: drafts[fw].outcomes.map((o) => ({ outcome: o.outcome, seen: o.seen })), labels, captions });
-  return { au: one("EYLF"), nz: one("TW") };
+  // One file per curriculum the statement guides open on, so a reader sees the headings her own drafter shows.
+  return { au: one("EYLF"), nz: one("TW"), vic: one("VEYLDF"), qld: one("QKLG") };
 }
 
 /**

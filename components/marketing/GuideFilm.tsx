@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Play } from "lucide-react";
-import { filmVariantForZone, type FilmVariant } from "@/lib/home-film";
-import { GUIDE_FILMS, guideFilmFile, guideFilmPoster, pageFilm, type GuideFilmCode, type GuideFilmSurface } from "@/lib/guide-film";
+import { filmVariantForZone } from "@/lib/home-film";
+import { GUIDE_FILMS, eventVariant, filmCurrent, guideFilmFile, guideFilmPoster, pageFilm, type GuideFilmCode, type GuideFilmSurface, type GuideFilmVariant } from "@/lib/guide-film";
 
 /**
  * A film below a page's first screen (lib/guide-film.ts says why and where).
@@ -28,22 +28,29 @@ export default function GuideFilm({
   film: GuideFilmCode;
   surface: GuideFilmSurface;
   /** The country's film; left out, the visitor's time zone decides (as on the home page). */
-  variant?: FilmVariant;
+  variant?: GuideFilmVariant;
   className?: string;
 }) {
   const pathname = usePathname();
   const meta = GUIDE_FILMS[film];
-  const [variant, setVariant] = useState<FilmVariant>(fixed ?? "au");
+  const [variant, setVariant] = useState<GuideFilmVariant>(fixed ?? "au");
+  // A film whose words have run out of date (GUIDE_FILMS until) is hidden in the browser too,
+  // after hydration, so a page built before the date never shows it after.
+  const [current, setCurrent] = useState(true);
   const [src, setSrc] = useState<string | null>(null);
   const [calm, setCalm] = useState(false);
   const frame = useRef<HTMLElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const counted = useRef({ play: false, complete: false });
-  const show = pageFilm(pathname) === film;
+  const show = pageFilm(pathname) === film && current;
+
+  useEffect(() => {
+    if (!filmCurrent(film)) setCurrent(false);
+  }, [film]);
 
   useEffect(() => {
     if (!show) return;
-    let chosen = fixed;
+    let chosen: GuideFilmVariant | undefined = fixed;
     if (!chosen) {
       let zone = "";
       try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? ""; } catch { /* the default */ }
@@ -82,7 +89,7 @@ export default function GuideFilm({
     if (counted.current[key]) return;
     counted.current[key] = true;
     import("@/lib/analytics/track-event")
-      .then(({ trackEvent }) => trackEvent(name, { variant, film, surface }))
+      .then(({ trackEvent }) => trackEvent(name, { variant: eventVariant(variant), film, surface }))
       .catch(() => {});
   };
 

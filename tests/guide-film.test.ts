@@ -5,6 +5,9 @@ import path from "node:path";
 import {
   GUIDE_FILMS,
   NO_FILM_SLUGS,
+  eventVariant,
+  filmCurrent,
+  sampleFilmVariant,
   SAMPLE_FILM_SLUGS,
   WALKTHROUGH_PATHS,
   guideFilmFile,
@@ -33,7 +36,7 @@ test("GuideFilm only points at files that exist, at the length it says, in budge
   for (const code of codes) {
     const film = GUIDE_FILMS[code];
     assert.equal(film.code, code);
-    for (const variant of ["nz", "au"] as const) {
+    for (const variant of film.variants) {
       for (const small of [false, true]) {
         const file = path.join(root, "public", guideFilmFile(code, variant, small));
         assert.ok(fs.existsSync(file), `${file} exists`);
@@ -53,9 +56,10 @@ test("GuideFilm only points at files that exist, at the length it says, in budge
 test("a page gets at most one film, and the home page none of these", () => {
   for (const slug of SAMPLE_FILM_SLUGS) assert.equal(pageFilm(`/${slug}`), "sample");
   for (const slug of NO_FILM_SLUGS) assert.equal(pageFilm(`/${slug}`), null);
-  for (const p of WALKTHROUGH_PATHS) assert.equal(pageFilm(p), "walkthrough");
-  assert.equal(pageFilm("/for-centres/"), "walkthrough");
-  assert.equal(pageFilm("/sample-centre?country=au"), "walkthrough");
+  const before = new Date("2026-12-03T10:00:00+13:00");
+  for (const p of WALKTHROUGH_PATHS) assert.equal(pageFilm(p, before), "walkthrough");
+  assert.equal(pageFilm("/for-centres/", before), "walkthrough");
+  assert.equal(pageFilm("/sample-centre?country=au", before), "walkthrough");
   assert.equal(pageFilm("/observation-methods-early-childhood"), "note");
   assert.equal(pageFilm("/blog/how-to-write-a-learning-story"), "note");
   assert.equal(pageFilm("/"), null);
@@ -68,7 +72,7 @@ test("a page gets at most one film, and the home page none of these", () => {
   }
   assert.deepEqual(slots.map(([, code]) => code).sort(), ["note", "sample", "walkthrough", "walkthrough"]);
   const component = read("components/marketing/GuideFilm.tsx");
-  assert.match(component, /const show = pageFilm\(pathname\) === film;/);
+  assert.match(component, /const show = pageFilm\(pathname\) === film && current;/);
   assert.match(component, /if \(!show\) return null;/);
 });
 
@@ -111,4 +115,26 @@ test("film events carry the surface, and the words are plain", () => {
       assert.ok(!/\$\s?\d/.test(text), `no price: ${text}`);
     }
   }
+});
+
+test("the walkthrough goes quiet when its offer line stops being true", () => {
+  // Its end card says "Free until 31 January" (the offer for centres that start in 2026).
+  assert.equal(filmCurrent("walkthrough", new Date("2026-12-31T23:00:00+13:00")), true);
+  assert.equal(filmCurrent("walkthrough", new Date("2027-01-01T00:00:01+13:00")), false);
+  assert.equal(pageFilm("/for-centres", new Date("2027-01-02T09:00:00+13:00")), null);
+  assert.equal(filmCurrent("sample", new Date("2030-01-01")), true, "the statement film says nothing dated");
+  assert.equal(filmCurrent("note", new Date("2030-01-01")), true);
+  const component = read("components/marketing/GuideFilm.tsx");
+  assert.match(component, /if \(!filmCurrent\(film\)\) setCurrent\(false\);/, "checked again in the browser, after a page built earlier");
+});
+
+test("the statement film speaks the drafter's curriculum, and events keep nz or au", () => {
+  assert.equal(sampleFilmVariant("EYLF"), "au");
+  assert.equal(sampleFilmVariant("TW"), "nz");
+  assert.equal(sampleFilmVariant("VEYLDF"), "vic");
+  assert.equal(sampleFilmVariant("QKLG"), "qld");
+  assert.equal(eventVariant("vic"), "au");
+  assert.equal(eventVariant("qld"), "au");
+  assert.equal(eventVariant("nz"), "nz");
+  assert.match(read("app/[slug]/page.tsx"), /variant=\{sampleFilmVariant\(TRANSITION_DEMOS\[page\.slug\]\.framework\)\}/);
 });

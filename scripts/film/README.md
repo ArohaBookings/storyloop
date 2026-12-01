@@ -14,7 +14,7 @@ say anything the product did not write.
 
 | File | Film | Where it plays |
 | --- | --- | --- |
-| `film-sample.html` | A finished draft first: the statement guides' sample notes, the sample button, the unedited five-outcome draft. 12 s loop. | Under the drafter on the transition statement guides |
+| `film-sample.html` | A finished draft first: the statement guides' sample notes, the sample button, the unedited five-outcome draft. 12 s loop, one file per curriculum (au EYLF, nz Te Whāriki, vic VEYLDF, qld QKLG). | Under the drafter on the transition statement guides |
 | `film-walkthrough.html` | The sample centre as its leader sees it: rooms, the child with no story this month, one story checked line by line, then the centre offer. 50 s. | /for-centres beside the centre band, and /sample-centre |
 
 Both are played by `components/marketing/GuideFilm.tsx` (config in `lib/guide-film.ts`), which also shows the
@@ -27,7 +27,7 @@ node scripts/film/render.mjs --film walkthrough --date 2027-01-02T09:00:00+13:00
 ```
 
 The walkthrough's end card says the centre offer as `centreTrialWordsCapital()` words it on the day of the render
-("Free until 31 January" before 1 January 2027). Render it again on or after 1 January 2027.
+("Free until 31 January" before 1 January 2027). Render it again on or after 1 January 2027 and remove `until` from GUIDE_FILMS.walkthrough in lib/guide-film.ts: until then the film hides itself from that date, so it never shows an offer that has ended.
 
 ## Render it again
 

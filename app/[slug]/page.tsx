@@ -18,6 +18,7 @@ import CentrePriceWords from "@/components/buyer/CentrePriceWords";
 import { buyerPageLive, liveLinks } from "@/lib/buyer-pages";
 import GuideProof from "@/components/marketing/GuideProof";
 import GuideFilm from "@/components/marketing/GuideFilm";
+import { sampleFilmVariant } from "@/lib/guide-film";
 import { heldPageOn } from "@/lib/held-pages";
 import InternationalTry from "@/components/marketing/InternationalTry";
 import TransitionDemo from "@/components/marketing/TransitionDemo";
@@ -607,7 +608,7 @@ export default async function SeoPage({ params }: PageProps) {
                 </DrafterSeen>
               )}
               {/* Under the drafter, below the first screen: the sample notes become the finished draft (lib/guide-film.ts). */}
-              <GuideFilm film="sample" surface="statement" variant={TRANSITION_DEMOS[page.slug].framework === "TW" ? "nz" : "au"} className="mt-10" />
+              <GuideFilm film="sample" surface="statement" variant={sampleFilmVariant(TRANSITION_DEMOS[page.slug].framework)} className="mt-10" />
             </div>
           </section>
         )}
