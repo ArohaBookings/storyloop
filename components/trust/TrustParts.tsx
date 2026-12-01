@@ -18,7 +18,7 @@ export function TrustDocOpened({ doc }: { doc: TrustDoc }) {
 export function TrustCopy({ doc, template }: { doc: TrustDoc; template: string }) {
   const [centre, setCentre] = useState("");
   const [copied, setCopied] = useState(false);
-  const text = centre.trim() ? template.replaceAll("[Centre name]", centre.trim().slice(0, 80)) : template;
+  const text = centre.trim() ? template.replaceAll("[Centre name]", () => centre.trim().slice(0, 80)) : template;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);

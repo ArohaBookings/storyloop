@@ -15,6 +15,8 @@ import type { SAMPLE_CENTRE_VALUES } from "@/lib/analytics/events";
 
 /** Seconds since the page opened, kept in one place for every event on the page. */
 let openedAt = 0;
+/** The first value card counts once per view; reset when the page opens again in the same tab. */
+let valueCounted = false;
 const seconds = () => Math.min(3600, Math.max(0, Math.round((Date.now() - (openedAt || Date.now())) / 1000)));
 
 /** A same-site path that linked here, or nothing. Pure. */
@@ -31,6 +33,7 @@ export function referrerPath(referrer: string, origin: string): string | undefin
 export function SampleCentreOpened({ country }: { country: "nz" | "au" }) {
   useEffect(() => {
     openedAt = Date.now();
+    valueCounted = false;
     if (!oncePerTab(`sl_sample_centre_opened:${country}`)) return;
     const from = referrerPath(document.referrer, window.location.origin);
     trackEvent("sample_centre_opened", from ? { country, from } : { country });
@@ -38,7 +41,6 @@ export function SampleCentreOpened({ country }: { country: "nz" | "au" }) {
   return null;
 }
 
-let valueCounted = false;
 
 /** One step of three: sample_centre_step when half on screen, and the page's first value once. */
 export function SampleStep({ step, value, id, children }: { step: 1 | 2 | 3; value: (typeof SAMPLE_CENTRE_VALUES)[number]; id: string; children: ReactNode }) {
