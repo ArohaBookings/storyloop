@@ -1,0 +1,100 @@
+import { matchSources } from "@/lib/source-lines";
+import { sampleQueue, SAMPLE_CHILDREN, SAMPLE_EDUCATORS, type SampleCountry } from "@/lib/sample-team";
+
+/**
+ * The sample centre (F9, 3 Dec 2026, held page "sample-centre"): an invented
+ * centre a leader opens with no account and explores in a minute, on a phone
+ * or a computer. Built only from the invented team in lib/sample-team.ts
+ * (read, never changed) plus the rooms below. Constants only: no database,
+ * no request, no account, no AI. Every child, educator, note and story here is
+ * made up, and the page says so on every card.
+ *
+ * What a leader should reach inside 60 seconds:
+ *  1. this month's stories by room;
+ *  2. which children have no story this month;
+ *  3. one story with where each line came from (components/app/SourceLines).
+ */
+
+/** The walkthrough film's file in public/film, e.g. "sample-centre-walkthrough.mp4". null: the slot renders nothing. */
+export const WALKTHROUGH_FILM: string | null = null;
+/** Its poster in public/film, shown before play. */
+export const WALKTHROUGH_POSTER: string | null = null;
+
+/** "This month" on the sample: the last 30 days, since the sample's stories are dated from today. */
+export const SAMPLE_MONTH_DAYS = 30;
+
+export type SampleRoom = { key: string; name: string; ages: string; childIds: string[] };
+
+/** Two invented rooms per country. Every sample child is in exactly one. */
+export const SAMPLE_ROOMS: Record<SampleCountry, SampleRoom[]> = {
+  NZ: [
+    { key: "kereru", name: "Kererū room", ages: "3 to 5 years", childIds: ["sample-child-mia", "sample-child-theo", "sample-child-ana"] },
+    { key: "piwakawaka", name: "Pīwakawaka room", ages: "2 to 3 years", childIds: ["sample-child-kai", "sample-child-isla", "sample-child-sione"] },
+  ],
+  AU: [
+    { key: "wattle", name: "Wattle room", ages: "3 to 5 years", childIds: ["sample-child-mia", "sample-child-theo", "sample-child-ana"] },
+    { key: "banksia", name: "Banksia room", ages: "2 to 3 years", childIds: ["sample-child-kai", "sample-child-isla", "sample-child-sione"] },
+  ],
+};
+
+/** The country from the page's ?country= (au or nz). Pure. */
+export function sampleCentreCountry(value: unknown): SampleCountry {
+  return typeof value === "string" && value.toLowerCase() === "au" ? "AU" : "NZ";
+}
+
+export type SampleCentre = ReturnType<typeof buildSampleCentre>;
+
+/** Everything the page shows, worked out from the invented team. Pure. */
+export function buildSampleCentre(now: Date = new Date(), country: SampleCountry = "NZ") {
+  const queue = sampleQueue(now, country);
+  const since = now.getTime() - SAMPLE_MONTH_DAYS * 86_400_000;
+  const thisMonth = queue.filter((item) => Date.parse(item.createdAt) >= since);
+  const idByName = new Map(SAMPLE_CHILDREN.map((child) => [child.name, child.id]));
+  const storyChildIds = new Set(thisMonth.map((item) => idByName.get(item.childName ?? "")).filter((id): id is string => Boolean(id)));
+
+  const rooms = SAMPLE_ROOMS[country].map((room) => {
+    const children = room.childIds.map((id) => SAMPLE_CHILDREN.find((child) => child.id === id)!).filter(Boolean);
+    const stories = thisMonth.filter((item) => room.childIds.includes(idByName.get(item.childName ?? "") ?? ""));
+    return {
+      key: room.key,
+      name: room.name,
+      ages: room.ages,
+      stories: stories.length,
+      children: children.length,
+      withStory: children.filter((child) => storyChildIds.has(child.id)).length,
+      educators: [...new Set(stories.map((item) => item.author))],
+    };
+  });
+
+  const withoutStory = SAMPLE_CHILDREN.filter((child) => !storyChildIds.has(child.id)).map((child) => ({
+    id: child.id,
+    name: child.name,
+    room: SAMPLE_ROOMS[country].find((room) => room.childIds.includes(child.id))?.name ?? "",
+  }));
+
+  // The story to check: the newest one whose lines trace back to its note
+  // (lib/source-lines.ts), so step 3 shows the numbers, not plain text.
+  // A saved story's first line is its title; the sample's stories have none, so each gets a plain one.
+  const titled = (item: (typeof thisMonth)[number]) => `${item.childName ?? "A child"}'s learning story\n\n${item.storyText}`;
+  const traced = (item: (typeof thisMonth)[number]) => {
+    try {
+      const result = matchSources({ note: item.note ?? "", text: titled(item), kind: "story", childName: item.childName ?? undefined });
+      return result.blocks.some((block) => block.type === "para" && block.sentences.some((sentence) => sentence.sources.length > 0));
+    } catch {
+      return false;
+    }
+  };
+  const checked = thisMonth.find((item) => item.note && item.storyText && traced(item)) ?? thisMonth.find((item) => item.note && item.storyText) ?? null;
+
+  return {
+    country,
+    rooms,
+    storiesThisMonth: thisMonth.length,
+    children: SAMPLE_CHILDREN.length,
+    withoutStory,
+    educators: SAMPLE_EDUCATORS.map((educator) => educator.firstName),
+    story: checked
+      ? { id: checked.id, author: checked.author, childName: checked.childName ?? "", note: checked.note ?? "", text: titled(checked), outcomes: checked.outcomes.slice(0, 3) }
+      : null,
+  };
+}
