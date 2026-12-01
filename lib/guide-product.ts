@@ -138,6 +138,18 @@ export const GUIDE_PRODUCT: Record<string, GuideProductEntry> = {
 /** Entries for held re-aims (lib/held-pages.ts): used only once that page's switch is on. */
 export const HELD_GUIDE_PRODUCT: Record<string, GuideProductEntry> = {
   "eylf-planning-cycle": { kind: "note", demo: "AU", label: "Got a note from this week? Put it here." },
+  // 3 Dec 2026 (F12): an NZ leader planning internal evaluation; what the team view gives her, and only that.
+  "ero-internal-evaluation": {
+    kind: "leader",
+    text: "On a centre plan you see the stories your kaiako share in one place, check one with the kaiako's note beside it in about two minutes, and see which tamariki have had few stories lately. Centres are {centre_trial}.",
+    link: { href: "/for-centres", label: "How StoryLoop works for a centre" },
+  },
+  // 3 Dec 2026 (F13): a director choosing software; the one thing to do next is try it with her own team.
+  "choosing-documentation-software": {
+    kind: "leader",
+    text: "Put StoryLoop through the eight questions with your own team: centres are {centre_trial}, with every educator on her own login and unlimited children.",
+    link: { href: "/for-centres", label: "How StoryLoop works for a centre" },
+  },
   // A leader with a visit coming: what a centre plan does for her Quality Area 1 evidence, and only that.
   "assessment-and-rating-evidence": {
     kind: "leader",

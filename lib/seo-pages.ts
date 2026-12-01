@@ -2115,6 +2115,14 @@ if (heldPageOn("assessment-and-rating-evidence")) {
   SEO_PAGES["assessment-and-rating-evidence"] = { ...live, ...ASSESSMENT_AND_RATING_REAIM, sections, faqs: [...ASSESSMENT_AND_RATING_REAIM.faqs, ...sharedFaqs] };
 }
 
+// Two leader and director pages, 3 Dec 2026 (F12, F13; lib/seo-pages-2026-12.ts), each behind its own held switch.
+import { DEC_2026_PAGES } from "./seo-pages-2026-12";
+for (const page of Object.values(DEC_2026_PAGES)) {
+  if (heldPageOn(page.slug as "ero-internal-evaluation" | "choosing-documentation-software")) {
+    SEO_PAGES[page.slug] = { ...page, faqs: [...page.faqs, ...sharedFaqs] };
+  }
+}
+
 // Attach long-form bodies to the pages that have them. Kept separate so the
 // heavy prose lives in its own file and this one stays a readable index.
 import { SEO_DEEP_DIVES } from "./seo-deep-dives";

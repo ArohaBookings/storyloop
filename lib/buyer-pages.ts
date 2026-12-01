@@ -891,10 +891,15 @@ export function buyerPageLive(slug: BuyerSlug): boolean {
 /** The buyer pages this release serves: the sitemap lists these, and only these. */
 export const LIVE_BUYER_PAGE_SLUGS: BuyerSlug[] = BUYER_PAGE_SLUGS.filter(buyerPageLive);
 
+/** Guides (lib/seo-pages-2026-12.ts) that each sit behind their own HELD_PAGE_ON switch. */
+export const HELD_GUIDE_SLUGS = ["ero-internal-evaluation", "choosing-documentation-software"] as const;
+
 /** True for a link to a held buyer page ("/ask-your-centre", "/ask-your-centre#x", ...). Pure. */
 export function isHeldPath(href: string): boolean {
-  if (HELD_BUYER_PAGES_ON) return false;
   const path = href.replace(/^https:\/\/storyloop\.space/, "").split(/[?#]/)[0].replace(/\/$/, "");
+  // The guides held by their own switch (lib/seo-pages-2026-12.ts, 3 Dec 2026): never linked while off.
+  if (HELD_GUIDE_SLUGS.some((slug) => path === `/${slug}` && !heldPageOn(slug))) return true;
+  if (HELD_BUYER_PAGES_ON) return false;
   return HELD_BUYER_SLUGS.some((slug) => path === `/${slug}` && !heldPageOn(slug));
 }
 

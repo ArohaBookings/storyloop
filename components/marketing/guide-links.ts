@@ -47,17 +47,19 @@ export const SLUG_RELATED: Record<string, RelatedKey[]> = {
   "nz-learning-stories": ["nzExamples", "teWhStories", "teWhariki", "teWhPrinciples", "template", "generator"],
   "learning-story-examples-eylf": ["eylfStories", "eylf", "eylfObservations", "preschoolExamples", "nextSteps", "firstStory", "template"],
   "learning-story-examples-nz": ["teWhStories", "teWhariki", "strands", "nextSteps", "template", "firstStory", "examples"],
-  "ero-early-childhood-regulation-2026": ["workload", "aiPolicyNz", "teWhStories", "teWhariki", "safety", "centres", "teWhPrinciples"],
+  "ero-early-childhood-regulation-2026": ["eroEvaluation", "workload", "aiPolicyNz", "teWhStories", "teWhariki", "safety", "centres", "teWhPrinciples"],
   "observation-methods-early-childhood": ["aiObservations", "aiEducators", "whatIs", "eylfObservations", "planning", "template", "examples"],
   "eylf-observation-examples": ["aiObservations", "auExamples", "eylf", "observation", "planning", "eylfStories", "template"],
   "how-long-should-a-learning-story-take": ["workload", "aiEducators", "whatIs", "template", "examples", "generator", "observation"],
   // 12 Nov 2026: the three answer pages, and the guides nearest each one that now lead to it.
   "learning-stories-in-family-languages": ["secondLanguage", "families", "whatIs", "askCentre", "safety", "centres", "examples"],
   "writing-learning-stories-english-second-language": ["familyLanguages", "howLong", "observation", "template", "examples", "generator"],
-  "how-to-check-a-learning-story": ["leaderChecklist", "reflection", "nqs13", "centres", "safety", "accuracy", "planning"],
+  "how-to-check-a-learning-story": ["leaderChecklist", "reflection", "nqs13", "choosingSoftware", "centres", "safety", "accuracy", "planning"],
   "parent-friendly-learning-stories": ["familyLanguages", "families", "askCentre", "examples", "template", "whatIs", "nextSteps"],
-  "for-centres": ["leaderChecklist", "leaderCheck", "workload", "safety", "accuracy", "examples", "nqs13", "reflection"],
+  "for-centres": ["leaderChecklist", "leaderCheck", "workload", "choosingSoftware", "safety", "accuracy", "examples", "nqs13", "reflection"],
   // 13 Nov 2026: the first story for a new child, linked from both examples pages.
+  "ero-internal-evaluation": ["teWhStories", "leaderCheck", "reflection", "centres", "nzExamples", "teWhariki"],
+  "choosing-documentation-software": ["centres", "leaderCheck", "safety", "accuracy", "workload", "examples"],
   "first-learning-story-of-the-year": ["auExamples", "nzExamples", "observation", "nextSteps", "familyLanguages", "whatIs"],
   // 18 Nov 2026: school age care stories, linked from /eylf-v2-changes (which covers MTOP V2.0 too).
   "mtop-learning-stories": ["auExamples", "eylf", "eylfV2", "nextSteps", "reflection", "planning"],

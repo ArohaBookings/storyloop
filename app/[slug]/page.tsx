@@ -58,6 +58,9 @@ const CENTRE_SLUGS = new Set([
   "nqs-standard-1-3-assessment-and-planning",
   "nqs-standards",
   "ero-early-childhood-regulation-2026",
+  // 3 Dec 2026 (F12, F13): leader and director pages, held by their own switches.
+  "ero-internal-evaluation",
+  "choosing-documentation-software",
 ]);
 // Every guide shows a real note and the real draft written from it, right under
 // the hero (see components/marketing/GuideProof). These pages are Australian, so
@@ -84,6 +87,7 @@ const AU_SLUGS = new Set([
 // Every other guide that is not in AU_SLUGS serves both countries, so the
 // visitor's country picks the curriculum for their own draft.
 const NZ_SLUGS = new Set([
+  "ero-internal-evaluation",
   "nz-learning-stories",
   "te-whariki-learning-stories",
   "ero-early-childhood-regulation-2026",
