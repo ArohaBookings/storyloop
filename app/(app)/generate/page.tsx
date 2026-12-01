@@ -36,6 +36,8 @@ import ExportPackPanel from "@/components/app/ExportPackPanel";
 import FamilyTranslationPanel from "@/components/app/FamilyTranslationPanel";
 import LeaderCheck from "@/components/app/LeaderCheck";
 import LeaderCard from "@/components/app/LeaderCard";
+import { isThirdStory } from "@/lib/leader-card";
+import { LEADER_PUSH_ON } from "@/lib/build-switches";
 import FamilyShare from "@/components/app/FamilyShare";
 import StoryReviewAsk from "@/components/app/StoryReviewAsk";
 import AppLimitWall from "@/components/app/AppLimitWall";
@@ -186,6 +188,10 @@ export default function GeneratePage() {
   const [story, setStory] = useState("");
   const [storyTitle, setStoryTitle] = useState("");
   const [storyId, setStoryId] = useState("");
+  // F5 (3 Dec 2026, LEADER_PUSH_ON): the story that took her saved total to
+  // three, which may bring the quiet leader card with no copy (lib/leader-card.ts).
+  const [thirdStoryId, setThirdStoryId] = useState("");
+  const savedThisPage = useRef(new Set<string>());
   const [storyDraft, setStoryDraft] = useState("");
   const [editingStory, setEditingStory] = useState(false);
   const [savingStory, setSavingStory] = useState(false);
@@ -808,6 +814,10 @@ export default function GeneratePage() {
       setStoryTitle(data.storyTitle ?? "");
       setStoryDraft(data.story);
       setStoryId(typeof data.storyId === "string" ? data.storyId : "");
+      if (typeof data.storyId === "string" && data.storyId && accountAtLoad && !savedThisPage.current.has(data.storyId)) {
+        savedThisPage.current.add(data.storyId);
+        if (isThirdStory(accountAtLoad.totalStories, savedThisPage.current.size)) setThirdStoryId(data.storyId);
+      }
       setOutcomes(data.outcomes ?? []);
       setCurriculumLinks(data.curriculumLinks ?? []);
       setNextSteps(data.nextSteps ?? []);
@@ -2328,9 +2338,10 @@ export default function GeneratePage() {
             )}
           </div>
 
-          {/* "Send this to my leader" (lib/leader-card.ts): only after she copies this story, in the page, never over it.
+          {/* "Send this to my leader" (lib/leader-card.ts): only after she copies this story, or (F5, LEADER_PUSH_ON)
+              when this story took her total to three; in the page, never over it, once ever.
               It takes the story's one prompt slot (lib/one-prompt.ts). */}
-          {storyId && packBesideCopy === storyId && !loading && (
+          {storyId && (packBesideCopy === storyId || (LEADER_PUSH_ON && thirdStoryId === storyId)) && !loading && (
             <div className="mb-4 min-w-0" hidden={!mayShowPrompt("leader_card", promptScreen)}>
               <LeaderCard
                 key={storyId}
@@ -2342,6 +2353,7 @@ export default function GeneratePage() {
                 }}
                 onDeclined={() => leaderDeclined(storyId)}
                 onSend={() => jumpTo("leader-check")}
+                trigger={packBesideCopy === storyId ? "copy" : "third_story"}
               />
             </div>
           )}
