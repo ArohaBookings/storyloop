@@ -77,10 +77,12 @@ export default async function EylfOutcomePage({ params }: PageProps) {
             <ul className="mt-3 list-disc space-y-1 pl-6 text-ink-900">
               {outcome.subs.map((sub) => <li key={sub.code}><span className="font-bold tabular-nums text-clay-700">{sub.code}</span> {sub.text}</li>)}
             </ul>
-            <StatementSeasonLine />
           </>
         }
-      />
+      >
+        {/* Under the button, never above it: above, this line pushed the try button off the first screen of a phone. */}
+        <StatementSeasonLine />
+      </GuideHero>
 
       <GuideSection id="sub-outcomes" kicker={`Outcome ${outcome.n}`} title="Each sub-outcome, and what it can look like">
         <p>The left column is the framework&apos;s own wording. The right column is StoryLoop&apos;s everyday example, not framework text.</p>

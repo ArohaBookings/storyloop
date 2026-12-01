@@ -79,12 +79,14 @@ export default function EylfOutcomesPage() {
             <p className="mt-3">Each has sub-outcomes, 20 in all (the framework calls them key components), listed below in the framework&apos;s own words with what each can look like in play.</p>
             {/* Builder X3, 25 Nov 2026 (growth-ops.json search_next.actions 2): the box is GuideProof's, straight after the quick list. */}
             <p className="mt-3">Writing an observation this week? Put your note in the box under the list and StoryLoop links it to the outcomes it actually shows, for you to check.</p>
-            <StatementSeasonLine />
           </>
         }
         image="/images/scenes/team.jpg"
         imageAlt="Three educators planning around a low table with a laptop showing StoryLoop's real example drafts"
-      />
+      >
+        {/* Under the button, never above it: above, this line pushed the try button off the first screen of a phone. */}
+        <StatementSeasonLine />
+      </GuideHero>
 
       {/* The list most searchers came for ("eylf sub outcomes", "eylf outcomes
           and sub outcomes"), before the demo. In the 28 days to 11 Oct 2026

@@ -9,6 +9,10 @@ import { inSummarySeason } from "@/lib/season";
  * to 20 December in Sydney time (inSummarySeason is pure: it reads the date,
  * not a build switch). Server-rendered, so there is no layout shift. Taps are
  * counted through data-track, no new event.
+ *
+ * It sits under the hero's button and date (GuideHero's children), never in
+ * the intro above them: there it pushed "Turn a note into a learning story"
+ * off the first screen of a phone on every outcome page (found the same day).
  */
 export const STATEMENT_SEASON_LINE = "Writing transition statements or end-of-year summaries this month? See a finished one, drafted from notes, with no typing.";
 
@@ -26,7 +30,7 @@ export function statementSeasonOn(now: Date = new Date()): boolean {
 export default function StatementSeasonLine({ now = new Date() }: { now?: Date }) {
   if (!statementSeasonOn(now)) return null;
   return (
-    <p className="mt-4 rounded-xl border border-sage-200 bg-sage-50/70 p-3 text-[15px] leading-relaxed text-ink-800" data-testid="statement-season-line">
+    <p className="mt-4 max-w-3xl rounded-xl border border-sage-200 bg-sage-50/70 p-3 text-[15px] leading-relaxed text-ink-800" data-testid="statement-season-line">
       <Link href="/transition-to-school-statement" className="font-semibold text-clay-800 underline decoration-clay-300 underline-offset-4 hover:text-clay-900" data-track="eylf_statement_season">
         {STATEMENT_SEASON_LINE}
       </Link>
