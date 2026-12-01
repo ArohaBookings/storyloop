@@ -7,6 +7,7 @@ import { trackEvent } from "@/lib/analytics/track-event";
 import { oncePerTab, useSeen } from "@/lib/use-seen";
 import type { SAMPLE_CENTRE_VALUES } from "@/lib/analytics/events";
 import { sourcesLegend } from "@/components/app/SourceLines";
+import GuideFilm from "@/components/marketing/GuideFilm";
 
 /**
  * The sample centre's moving parts (F9). Counts only, never a name: opened,
@@ -77,30 +78,14 @@ export function SampleStartButton({ step, className = "" }: { step: 1 | 2 | 3; c
 }
 
 /**
- * The walkthrough film's slot (the conductor records it after the build).
- * Renders nothing until lib/sample-centre.ts WALKTHROUGH_FILM names a file in
- * public/film. Then: poster first, nothing fetched until play, muted captions
- * in the film itself.
+ * The walkthrough film's slot. Renders nothing until lib/sample-centre.ts
+ * WALKTHROUGH_FILM names a file in public/film. Then it is the shared film
+ * frame (components/marketing/GuideFilm): the still first, nothing fetched
+ * until play, the small file on a phone, the country's own rooms.
  */
-export function WalkthroughFilm({ file, poster }: { file: string | null; poster: string | null }) {
-  if (!file || !/^[a-z0-9-]+\.mp4$/.test(file)) return null;
-  const posterPath = poster && /^[a-z0-9-]+\.(jpg|png|webp)$/.test(poster) ? `/film/${poster}` : undefined;
-  return (
-    <figure className="mx-auto w-full max-w-xl" data-testid="sample-centre-film">
-      <video
-        className="w-full rounded-2xl border border-clay-100 bg-ink-900 shadow-soft"
-        controls
-        playsInline
-        preload="none"
-        poster={posterPath}
-        onPlay={() => trackEvent("film_play", { film: "walkthrough", surface: "centre" })}
-        onEnded={() => trackEvent("film_complete", { film: "walkthrough", surface: "centre" })}
-      >
-        <source src={`/film/${file}`} type="video/mp4" />
-      </video>
-      <figcaption className="mt-2 text-center text-xs text-ink-500">A two-minute walk through this sample centre.</figcaption>
-    </figure>
-  );
+export function WalkthroughFilm({ file, country }: { file: string | null; country: "nz" | "au" }) {
+  if (!file) return null;
+  return <GuideFilm film="walkthrough" surface="centre" variant={country} />;
 }
 
 /** The legend for "where each line came from", read from the client module that owns the words. */

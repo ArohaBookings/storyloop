@@ -15,10 +15,21 @@ import { sampleQueue, SAMPLE_CHILDREN, SAMPLE_EDUCATORS, type SampleCountry } fr
  *  3. one story with where each line came from (components/app/SourceLines).
  */
 
-/** The walkthrough film's file in public/film, e.g. "sample-centre-walkthrough.mp4". null: the slot renders nothing. */
-export const WALKTHROUGH_FILM: string | null = null;
+/**
+ * The walkthrough film's file in public/film (scripts/film/film-walkthrough.html, 3 Dec 2026).
+ * The New Zealand file is named here; the Australian one is the same name with "-au"
+ * (walkthroughFiles below). null: the slot renders nothing.
+ */
+export const WALKTHROUGH_FILM: string | null = "storyloop-walkthrough-nz.mp4";
 /** Its poster in public/film, shown before play. */
-export const WALKTHROUGH_POSTER: string | null = null;
+export const WALKTHROUGH_POSTER: string | null = "storyloop-walkthrough-nz-poster.jpg";
+
+/** The walkthrough's film and poster for this country, or null when no film is named. Pure. */
+export function walkthroughFiles(country: SampleCountry, film: string | null = WALKTHROUGH_FILM, poster: string | null = WALKTHROUGH_POSTER) {
+  if (!film || !/^[a-z0-9-]+-nz\.mp4$/.test(film)) return null;
+  const local = (name: string) => (country === "AU" ? name.replace(/-nz(?=[.-])/, "-au") : name);
+  return { film: local(film), poster: poster && /^[a-z0-9-]+-nz-poster\.(jpg|png|webp)$/.test(poster) ? local(poster) : null };
+}
 
 /** "This month" on the sample: the last 30 days, since the sample's stories are dated from today. */
 export const SAMPLE_MONTH_DAYS = 30;

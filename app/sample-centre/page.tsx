@@ -10,7 +10,7 @@ import CentreTrialWords from "@/components/centre/CentreTrialWords";
 import { SampleCentreOpened, SampleStartButton, SampleStep, SourcesLegendLine, WalkthroughFilm } from "@/components/sample-centre/SampleCentreParts";
 import { heldPageOn } from "@/lib/held-pages";
 import { centreTrialWordsCapital } from "@/lib/centre-offer";
-import { buildSampleCentre, sampleCentreCountry, SAMPLE_MONTH_DAYS, WALKTHROUGH_FILM, WALKTHROUGH_POSTER } from "@/lib/sample-centre";
+import { buildSampleCentre, sampleCentreCountry, SAMPLE_MONTH_DAYS, walkthroughFiles } from "@/lib/sample-centre";
 
 /**
  * /sample-centre (F9, 3 Dec 2026, held page "sample-centre"): an invented
@@ -187,7 +187,7 @@ export default async function SampleCentrePage({ searchParams }: { searchParams:
           </div>
 
           <div className="mt-10">
-            <WalkthroughFilm file={WALKTHROUGH_FILM} poster={WALKTHROUGH_POSTER} />
+            <WalkthroughFilm file={walkthroughFiles(country)?.film ?? null} country={country === "AU" ? "au" : "nz"} />
           </div>
         </div>
       </main>

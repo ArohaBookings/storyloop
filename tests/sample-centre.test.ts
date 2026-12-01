@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import fs, { readFileSync } from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { buildSampleCentre, sampleCentreCountry, SAMPLE_ROOMS, WALKTHROUGH_FILM } from "../lib/sample-centre";
+import { buildSampleCentre, sampleCentreCountry, SAMPLE_ROOMS, WALKTHROUGH_FILM, walkthroughFiles } from "../lib/sample-centre";
 import { SAMPLE_CHILDREN } from "../lib/sample-team";
 import { referrerPath, WalkthroughFilm } from "../components/sample-centre/SampleCentreParts";
 import { HELD_PAGE_ON } from "../lib/held-pages";
@@ -58,14 +59,18 @@ test("made up and constants only: no database, no request, no account", () => {
   assert.equal(HELD_PAGE_ON["sample-centre"], true);
 });
 
-test("the walkthrough film slot renders nothing until a file is named", () => {
-  assert.equal(WALKTHROUGH_FILM, null);
-  assert.equal(renderToStaticMarkup(React.createElement(WalkthroughFilm, { file: null, poster: null })), "");
-  assert.equal(renderToStaticMarkup(React.createElement(WalkthroughFilm, { file: "../x.mp4", poster: null })), "", "only a plain file name in public/film");
-  const html = renderToStaticMarkup(React.createElement(WalkthroughFilm, { file: "sample-centre-walkthrough.mp4", poster: "sample-centre-walkthrough.jpg" }));
-  assert.match(html, /preload="none"/);
-  assert.match(html, /src="\/film\/sample-centre-walkthrough.mp4"/);
-  assert.match(html, /poster="\/film\/sample-centre-walkthrough.jpg"/);
+test("the walkthrough film is named, exists for both countries, and the slot renders nothing without one", () => {
+  assert.equal(WALKTHROUGH_FILM, "storyloop-walkthrough-nz.mp4");
+  const nz = walkthroughFiles("NZ");
+  const au = walkthroughFiles("AU");
+  assert.deepEqual(nz, { film: "storyloop-walkthrough-nz.mp4", poster: "storyloop-walkthrough-nz-poster.jpg" });
+  assert.deepEqual(au, { film: "storyloop-walkthrough-au.mp4", poster: "storyloop-walkthrough-au-poster.jpg" });
+  for (const name of [nz!.film, nz!.poster!, au!.film, au!.poster!]) {
+    assert.ok(fs.existsSync(path.join(__dirname, "..", "public", "film", name)), `${name} is in public/film`);
+  }
+  assert.equal(walkthroughFiles("NZ", null), null, "no film named: no slot");
+  assert.equal(walkthroughFiles("NZ", "../x.mp4"), null, "only a plain file name in public/film");
+  assert.equal(renderToStaticMarkup(React.createElement(WalkthroughFilm, { file: null, country: "nz" })), "");
 });
 
 test("the opened event's from is a same-site path or nothing", () => {
@@ -83,4 +88,11 @@ test("the links in follow the held switch: /for-centres button, the leader buyer
   assert.match(readFileSync("app/sitemap.ts", "utf8"), /\.\.\.\(heldPageOn\("sample-centre"\) \? \["sample-centre"\] : \[\]\)/);
   // llms.txt is a static file: it names the page exactly when the switch is on.
   assert.equal(readFileSync("public/llms.txt", "utf8").includes("https://storyloop.space/sample-centre"), on);
+});
+
+test("the page has its own share card, held with the page", () => {
+  const card = readFileSync(path.join(__dirname, "..", "app", "sample-centre", "opengraph-image.tsx"), "utf8");
+  assert.match(card, /if \(!heldPageOn\("sample-centre"\)\) notFound\(\);/);
+  assert.match(card, /title: "A sample centre\. Look around as its leader\."/);
+  assert.doesNotMatch(card, /\$\d|NZ\$|A\$/, "no price on the card");
 });

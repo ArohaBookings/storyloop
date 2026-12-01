@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { draftOpening, proofExample } from "@/lib/guide-proof";
 import StoryDemo from "@/components/landing/StoryDemo";
 import DrafterSeen from "@/components/marketing/DrafterSeen";
+import GuideFilm from "@/components/marketing/GuideFilm";
 
 /**
  * A real note and the start of the real draft StoryLoop wrote from it, placed
@@ -75,6 +76,9 @@ export default function GuideProof({
             </Link>
           </figure>
         </div>
+
+        {/* The same idea moving, for a reader who has come this far: nothing loads until it is played (lib/guide-film.ts). */}
+        <GuideFilm film="note" surface="guide" variant={framework === "NZ" ? "nz" : "au"} className="mt-10" />
 
         {withTry && (
         <div id="try" className="mt-12 scroll-mt-24">
