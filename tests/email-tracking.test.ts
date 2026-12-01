@@ -67,3 +67,8 @@ test("WELCOME_OPENS_ON: /privacy section 10 says so exactly while the switch is 
   assert.match(privacy, /It is never used to show you personalised ads\." \+ \(WELCOME_OPENS_ON \? ` \$\{WELCOME_OPENS_SENTENCE\}` : ""\) \},/);
   assert.ok(!/—/.test(privacy.match(/const WELCOME_OPENS_SENTENCE =[\s\S]*?;\n/)![0]));
 });
+
+test("WELCOME_OPENS_ON: /privacy section 2 names the welcome email beside the tips and offers emails only while the switch is on", () => {
+  const privacy = readFileSync("app/privacy/page.tsx", "utf8");
+  assert.ok(privacy.includes('In our tips and offers emails" + (WELCOME_OPENS_ON ? " and our welcome email" : "") + " (not billing or account emails), we record'));
+});
