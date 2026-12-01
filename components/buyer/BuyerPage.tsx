@@ -18,6 +18,7 @@ import { answerBlocks } from "@/lib/answer-blocks";
 import { BUYER_PAGES, buyerPageLive, liveLinks, type BuyerPage as BuyerPageDefinition, type BuyerSlug } from "@/lib/buyer-pages";
 import { draftSection, heroNoteProof, outcomeNoteProof, realExample } from "@/lib/buyer-proof";
 import { fillOfferText } from "@/lib/offer-wording";
+import { heldPageOn } from "@/lib/held-pages";
 import { ORGANIZATION_REF } from "@/lib/site-identity";
 
 const SITE_URL = "https://storyloop.space";
@@ -251,6 +252,15 @@ export default function BuyerPage({ slug }: { slug: BuyerSlug }) {
               </div>
               <div className={`${policy ? "mt-4 sm:mt-8" : "min-w-0"} ${printable.size ? "print:hidden" : ""}`}>
                 <Action page={page} />
+                {/* A leader deciding can look first (the sample centre, F9, 3 Dec 2026); follows its held switch. */}
+                {page.sampleCentre && heldPageOn("sample-centre") && (
+                  <p className="mt-3 text-sm leading-relaxed text-ink-600 print:hidden" data-testid="buyer-sample-centre">
+                    Want to look first?{" "}
+                    <Link href="/sample-centre" className="font-semibold text-clay-700 underline decoration-clay-300 underline-offset-2" data-track="buyer_sample_centre">
+                      See a sample centre, no account
+                    </Link>
+                  </p>
+                )}
               </div>
             </div>
           </div>

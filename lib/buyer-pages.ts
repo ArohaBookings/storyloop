@@ -93,6 +93,12 @@ export type BuyerPage = {
    * Without it nothing but the page's own action prints.
    */
   printSections?: string[];
+  /**
+   * One plain line under the page's action: "See a sample centre, no account"
+   * (/sample-centre, 3 Dec 2026), on the pages where a leader is deciding.
+   * Follows the sample centre's held switch: off, no line.
+   */
+  sampleCentre?: true;
   reviewedAt: string;
 };
 
@@ -297,6 +303,7 @@ const PAGES = {
     h1: "Educational leader checklist: the role, and what to check each week.",
     lead: "The quickest check is one real story. Ask an educator to send you one.",
     action: { kind: "leader_ask" },
+    sampleCentre: true,
     sections: [
       {
         id: "the-role",
@@ -419,6 +426,7 @@ const PAGES = {
     h1: "Get documentation out of your team's evenings.",
     lead: "Each educator jots a note after play. StoryLoop drafts the learning story with Te Whāriki or EYLF links, and she checks every word, in the day.",
     action: { kind: "centre" },
+    sampleCentre: true,
     sections: [
       {
         id: "survey",
@@ -651,6 +659,7 @@ const PAGES = {
     // The three themes, as ACECQA names them (checked against ACECQA's own documents, 19 Nov 2026).
     lead: "For a Standard to be rated Exceeding, an assessor must see three themes in practice: embedded in service operations, informed by critical reflection, and shaped by meaningful engagement with families and/or the community.",
     action: { kind: "centre" },
+    sampleCentre: true,
     sections: [
       {
         id: "visit",
@@ -770,6 +779,7 @@ const PAGES = {
     h1: "Your QIP for Quality Area 1, with two worked examples.",
     lead: "A good Quality Area 1 entry names one thing to improve, the steps, how you will know it worked and by when. The evidence that it worked is in your team's learning stories.",
     action: { kind: "centre" },
+    sampleCentre: true,
     sections: [
       {
         id: "what-the-qip-is",

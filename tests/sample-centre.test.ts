@@ -73,3 +73,14 @@ test("the opened event's from is a same-site path or nothing", () => {
   assert.equal(referrerPath("https://elsewhere.example/page", "https://storyloop.space"), undefined);
   assert.equal(referrerPath("", "https://storyloop.space"), undefined);
 });
+
+test("the links in follow the held switch: /for-centres button, the leader buyer pages, the sitemap and llms.txt", () => {
+  const on = HELD_PAGE_ON["sample-centre"];
+  const guide = readFileSync("app/[slug]/page.tsx", "utf8");
+  assert.match(guide, /\{heldPageOn\("sample-centre"\) && \(\s*<Link href="\/sample-centre"[^>]*>\s*See a sample centre, no account/);
+  const buyer = readFileSync("components/buyer/BuyerPage.tsx", "utf8");
+  assert.match(buyer, /\{page\.sampleCentre && heldPageOn\("sample-centre"\) && \(/);
+  assert.match(readFileSync("app/sitemap.ts", "utf8"), /\.\.\.\(heldPageOn\("sample-centre"\) \? \["sample-centre"\] : \[\]\)/);
+  // llms.txt is a static file: it names the page exactly when the switch is on.
+  assert.equal(readFileSync("public/llms.txt", "utf8").includes("https://storyloop.space/sample-centre"), on);
+});

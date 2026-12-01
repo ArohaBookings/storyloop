@@ -5,6 +5,7 @@ import { TE_WHARIKI_STRANDS } from "@/lib/te-whariki-strands";
 import { listPublishedPosts } from "@/lib/blog";
 import { BUYER_PAGES, LIVE_BUYER_PAGE_SLUGS } from "@/lib/buyer-pages";
 import { CHECK_MY_STORY_PUBLIC } from "@/lib/check-my-story-limits";
+import { heldPageOn } from "@/lib/held-pages";
 
 const SITE_URL = "https://storyloop.space";
 
@@ -29,6 +30,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Pages for the people who buy (lib/buyer-pages.ts, 18 Nov 2026): only the ones this
     // release serves; a page held out of it (HELD_BUYER_PAGES_ON) is not listed.
     ...LIVE_BUYER_PAGE_SLUGS,
+    // The sample centre a leader opens with no account (F9, 3 Dec 2026): listed only while its held switch is on.
+    ...(heldPageOn("sample-centre") ? ["sample-centre"] : []),
   ];
 
   const reviewedAt = (slug: string) => SEO_PAGES[slug]?.reviewedAt ?? (BUYER_PAGES as Record<string, { reviewedAt: string } | undefined>)[slug]?.reviewedAt;

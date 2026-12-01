@@ -319,7 +319,10 @@ test("the re-aimed product pages open on the product, and the cost and checklist
   assert.equal(intro.split(/(?<=\.)\s/).length, 1, "one line on the job");
   assert.match(intro, /StoryLoop drafts the learning story/);
   const branch = renderer.match(/page\.slug === "for-centres" \? \(([\s\S]*?)\) : page\.slug === "learning-story-software-cost-for-centres"/)?.[1] ?? "";
-  assert.equal(branch.match(/<Link\b/g)?.length, 1, "one button");
+  // One start button; beside it, since 3 Dec 2026, only the sample centre (secondary, behind its held switch).
+  assert.equal(branch.match(/<Link\b/g)?.length, 2, "one start button and the sample centre");
+  assert.equal(branch.match(/className="btn-primary/g)?.length, 1, "one primary button");
+  assert.match(branch, /\{heldPageOn\("sample-centre"\) && \(\s*<Link href="\/sample-centre" className="btn-secondary/);
   assert.match(branch, /<CentreTrialWords initial=\{centreTrialWordsCapital\(new Date\(\)\)\} capital \/>, no card\./);
   assert.match(branch, /<CentrePriceWords \/>, unlimited children\./);
   const price = source("components/buyer/CentrePriceWords.tsx");
@@ -439,4 +442,12 @@ test("review 2, R2-08: a sample note is called an example, never an educator's n
   const chip = readFileSync("components/buyer/ProofChip.tsx", "utf8");
   assert.match(chip, />An example note</);
   assert.doesNotMatch(chip, /An educator&apos;s note|An educator's note/);
+});
+
+test("the sample centre line sits on the pages where a leader is deciding, and only there", async () => {
+  const { BUYER_PAGES: pages } = await import("../lib/buyer-pages");
+  for (const page of Object.values(pages)) {
+    const deciding = page.action.kind === "centre" || page.action.kind === "leader_ask";
+    assert.equal(page.sampleCentre === true, deciding, page.slug);
+  }
 });

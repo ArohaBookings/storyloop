@@ -16,6 +16,7 @@ import CentrePriceTable from "@/components/buyer/CentrePriceTable";
 import FamilyArrival from "@/components/buyer/FamilyArrival";
 import CentrePriceWords from "@/components/buyer/CentrePriceWords";
 import { buyerPageLive, liveLinks } from "@/lib/buyer-pages";
+import { heldPageOn } from "@/lib/held-pages";
 import GuideProof from "@/components/marketing/GuideProof";
 import InternationalTry from "@/components/marketing/InternationalTry";
 import TransitionDemo from "@/components/marketing/TransitionDemo";
@@ -442,17 +443,25 @@ export default async function SeoPage({ params }: PageProps) {
                 // The centre landing's first phone screen (scope decision, 19 Nov 2026): one line on
                 // the job, one button, the free period as it stands that day with no card, and the
                 // flat price in her currency. The founding offer and the rest follow below.
-                <span className="flex flex-col gap-1">
-                  <Link href="/signup?plan=centre_starter" className="btn-primary justify-center" data-track="guide_hero_centre_month">
-                    Start your centre free
-                  </Link>
-                  <span className="text-center text-sm text-ink-600" data-testid="guide-centre-trial">
-                    <CentreTrialWords initial={centreTrialWordsCapital(new Date())} capital />, no card.
+                <>
+                  <span className="flex flex-col gap-1">
+                    <Link href="/signup?plan=centre_starter" className="btn-primary justify-center" data-track="guide_hero_centre_month">
+                      Start your centre free
+                    </Link>
+                    <span className="text-center text-sm text-ink-600" data-testid="guide-centre-trial">
+                      <CentreTrialWords initial={centreTrialWordsCapital(new Date())} capital />, no card.
+                    </span>
+                    <span className="text-center text-sm text-ink-600" data-testid="guide-centre-price">
+                      <CentrePriceWords />, unlimited children.
+                    </span>
                   </span>
-                  <span className="text-center text-sm text-ink-600" data-testid="guide-centre-price">
-                    <CentrePriceWords />, unlimited children.
-                  </span>
-                </span>
+                  {/* The sample centre (F9, 3 Dec 2026): a leader looks before she signs up. Follows its held switch. */}
+                  {heldPageOn("sample-centre") && (
+                    <Link href="/sample-centre" className="btn-secondary justify-center sm:self-start" data-track="for_centres_sample_centre" data-testid="for-centres-sample-centre">
+                      See a sample centre, no account
+                    </Link>
+                  )}
+                </>
               ) : page.slug === "learning-story-software-cost-for-centres" ? (
                 // The start button is under the price table, on the first screen (CentrePriceTable).
                 <Link href="#founding" className="btn-secondary justify-center">
