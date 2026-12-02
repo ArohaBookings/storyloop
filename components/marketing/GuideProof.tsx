@@ -69,7 +69,7 @@ export default function GuideProof({
             </div>
             <Link
               href={`/examples#${example.slug}`}
-              className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-clay-700 underline decoration-clay-300 underline-offset-4 hover:text-clay-900"
+              className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-clay-700 underline decoration-clay-300 underline-offset-4 hover:text-clay-900"
               data-track="guide_proof_full_draft"
             >
               Read the full draft <ArrowRight className="h-3.5 w-3.5" />
