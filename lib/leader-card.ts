@@ -136,6 +136,13 @@ export function leaderServerAnswer(ok: boolean, body: unknown): LeaderServerAnsw
 }
 
 /**
+ * R6 (third pass): a card painted with its story whose check never landed (offline right after the save,
+ * a server error) sends check once more after this long, so the once-ever offer is kept, then gives up
+ * quietly. No database constraint: the route counts, then keeps, as before.
+ */
+export const LEADER_CHECK_RETRY_MS = 4000;
+
+/**
  * The page's "eligible" state, tagged with the writing it was asked for (rule D, R2 third pass).
  * `writing` counts the stories started on this page. The page only stores the value; these rules
  * decide everything. LC2-2: a yes that went unused (another prompt had the screen) used to be kept

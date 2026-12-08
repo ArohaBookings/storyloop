@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { UserCheck, X } from "lucide-react";
 import { trackEvent } from "@/lib/analytics/track-event";
-import { leaderCardHeading, leaderServerAnswer, type LeaderCardMode, type LeaderCardTrigger } from "@/lib/leader-card";
+import { LEADER_CHECK_RETRY_MS, leaderCardHeading, leaderServerAnswer, type LeaderCardMode, type LeaderCardTrigger } from "@/lib/leader-card";
 
 /**
  * "Send this to my leader" (lib/leader-card.ts): mounted under a story after
@@ -90,19 +90,27 @@ export default function LeaderCard({
       }
       shown.current?.();
       trackEvent("leader_prompt_shown", { story_id: storyId, trigger: why });
-      fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check", storyId, trigger: why }), keepalive: true })
-        .then(async (response) => leaderServerAnswer(response.ok, await response.json().catch(() => null)))
-        .catch(() => "error" as const)
-        .then((answer) => {
-          // R3: only a RULE "no" takes a painted card away. An error, a refused request, a lapsed
-          // sign-in or the rate limit leaves it where it is: hiding it would move her story.
-          if (answer !== "no") return;
-          // R5: leader_prompt_shown already went, so the weekly numbers count this one back out.
-          trackEvent("leader_prompt_withdrawn", { story_id: storyId, trigger: why });
-          if (!mounted.current) return;
-          setShow(false);
-          declined.current?.();
-        });
+      const check = () =>
+        fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check", storyId, trigger: why }), keepalive: true })
+          .then(async (response) => leaderServerAnswer(response.ok, await response.json().catch(() => null)))
+          .catch(() => "error" as const);
+      void check().then((answer) => {
+        if (answer === "error") {
+          // R6: the once-ever offer may not have been kept (offline right after the save). Send check once
+          // more a few seconds later, then give up quietly. Its answer changes nothing on screen: a no there is
+          // most likely this card's own first check, kept after all, and the card must not move her story.
+          window.setTimeout(() => void check(), LEADER_CHECK_RETRY_MS);
+          return;
+        }
+        // R3: only a RULE "no" takes a painted card away. An error, a refused request, a lapsed
+        // sign-in or the rate limit leaves it where it is: hiding it would move her story.
+        if (answer !== "no") return;
+        // R5: leader_prompt_shown already went, so the weekly numbers count this one back out.
+        trackEvent("leader_prompt_withdrawn", { story_id: storyId, trigger: why });
+        if (!mounted.current) return;
+        setShow(false);
+        declined.current?.();
+      });
       return;
     }
     if (!canShow) return;

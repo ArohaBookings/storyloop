@@ -530,6 +530,23 @@ test("R5: leader_prompt_withdrawn, through the event allow-list, with the story'
   const pre = card.slice(card.indexOf('if (mode === "with_story") {'), card.indexOf("if (!canShow) return;\n    asked.current"));
   const rule = pre.indexOf('if (answer !== "no") return;');
   const event = pre.indexOf('trackEvent("leader_prompt_withdrawn", { story_id: storyId, trigger: why });');
-  assert.ok(rule > 0 && event > rule && event < pre.indexOf("setShow(false);\n          declined"), "only on a rule no, after the shown event, before the card goes");
+  assert.ok(rule > 0 && event > rule && pre.slice(event).search(/if \(!mounted\.current\) return;\s*setShow\(false\);\s*declined/) > 0, "only on a rule no, after the shown event, before the card goes");
   assert.equal((card.match(/trackEvent\("leader_prompt_withdrawn"/g) ?? []).length, 1, "sent nowhere else: not for the copy card, not on an error");
+});
+
+// ---- Third pass, 9 Dec 2026 (R6, LC2-5): a check that never landed is sent once more, then given up quietly.
+// No database constraint or migration: the route counts, then keeps, as before. ----
+import { LEADER_CHECK_RETRY_MS } from "../lib/leader-card";
+
+test("R6: a painted card's check that never landed is retried once, and the retry never moves the story", () => {
+  assert.ok(LEADER_CHECK_RETRY_MS >= 2000 && LEADER_CHECK_RETRY_MS <= 10000, "a few seconds later");
+  const card = readFileSync("components/app/LeaderCard.tsx", "utf8");
+  const pre = card.slice(card.indexOf('if (mode === "with_story") {'), card.indexOf("if (!canShow) return;\n    asked.current"));
+  assert.match(pre, /const check = \(\) =>\n\s*fetch\("\/api\/leader-card", \{[^\n]*keepalive: true \}\)/, "one check request, kept alive, used twice at most");
+  assert.match(pre, /if \(answer === "error"\) \{[\s\S]*?window\.setTimeout\(\(\) => void check\(\), LEADER_CHECK_RETRY_MS\);\s*return;\s*\}/, "only after an error, once, and nothing is read from the retry");
+  assert.equal((pre.match(/check\(\)/g) ?? []).length, 2, "the first check and one retry, no loop");
+  assert.equal((card.match(/setTimeout/g) ?? []).length, 1);
+  const route = readFileSync("app/api/leader-card/route.ts", "utf8");
+  assert.equal((route.match(/\.insert\(/g) ?? []).length, 2, "no new write: No thanks and the offer, as before");
+  assert.ok(route.indexOf("offeredBefore: offered.count ?? 0") < route.indexOf("event_type: LEADER_CARD_OFFERED_EVENT"), "a retry after a kept offer is answered by the once-ever rule, and keeps nothing");
 });
