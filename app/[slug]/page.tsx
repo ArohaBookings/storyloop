@@ -606,7 +606,7 @@ export default async function SeoPage({ params }: PageProps) {
             <SampleCentreLine surface="pricing" className="relative -mt-[76px] mb-8 text-center" />
             {/* B2 (9 Dec 2026): an educator who wants her centre to pay sends her leader the case (follows that page's switch). */}
             {heldPageOn("show-your-leader") && (
-              <p className="relative -mt-6 mb-8 text-center text-sm leading-relaxed text-ink-600" data-testid="pricing-show-leader-line">
+              <p className="relative mb-8 text-center text-sm leading-relaxed text-ink-600" data-testid="pricing-show-leader-line">
                 Want your whole centre on it?{" "}
                 <Link href="/show-your-leader" className="inline-flex min-h-[44px] items-center font-semibold text-clay-700 underline decoration-clay-300 underline-offset-4 hover:text-clay-900" data-track="pricing_show_leader">
                   Show your leader
