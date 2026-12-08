@@ -594,8 +594,10 @@ export default async function SeoPage({ params }: PageProps) {
             who wants it after they know the price. */}
         {page.slug === "pricing" && <Pricing />}
         {/* 8 Dec 2026: a leader can look at a whole centre before she starts (follows its held switch).
-            Here, not inside components/landing/Pricing.tsx, so the home page is untouched (Leo, 9 Dec). */}
-        {page.slug === "pricing" && <SampleCentreLine surface="pricing" className="mx-auto max-w-2xl px-4 py-4 text-center" />}
+            Here, not inside components/landing/Pricing.tsx, so the home page is untouched (Leo, 9 Dec).
+            Pulled up into the pricing section's bottom padding (96px), just under "All prices GST inclusive",
+            so it reads with the centre box, not as a stray link: -76px up, 44px tall, 32px back = no shift below. */}
+        {page.slug === "pricing" && <SampleCentreLine surface="pricing" className="relative mx-auto -mt-[76px] mb-8 max-w-2xl px-4 text-center" />}
 
         {/* A finished example first: these readers searched for one (TransitionExample has the numbers). */}
         {/* On the guides that open on the drafter, the example is at the top already (GuideHeroDrafter). */}
