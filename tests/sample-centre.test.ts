@@ -91,6 +91,16 @@ test("the links in follow the held switch: /for-centres button, the leader buyer
   assert.equal(readFileSync("public/llms.txt", "utf8").includes("https://storyloop.space/sample-centre"), on);
 });
 
+test("RP2-4: the llms.txt line describes the made-up page, not what a real leader sees", () => {
+  // A real centre's no-story list covers nine working days, and line sources show only when the educator
+  // ticks them (components/app/SendToLeader.tsx), so engines must not quote these as a real leader's view.
+  const llms = readFileSync("public/llms.txt", "utf8");
+  if (HELD_PAGE_ON["sample-centre"]) {
+    assert.ok(llms.includes("\n- A sample centre, no account: a made-up centre to look around as its leader (this month's stories counted, children with no story this month, where each line of a story came from): https://storyloop.space/sample-centre\n"));
+  }
+  assert.ok(!llms.includes("what a centre leader sees"));
+});
+
 test("the page has its own share card, held with the page", () => {
   const card = readFileSync(path.join(__dirname, "..", "app", "sample-centre", "opengraph-image.tsx"), "utf8");
   assert.match(card, /if \(!heldPageOn\("sample-centre"\)\) notFound\(\);/);
