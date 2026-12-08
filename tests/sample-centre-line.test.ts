@@ -8,6 +8,8 @@ import { HELD_PAGE_ON } from "../lib/held-pages";
 import { PLAN_DEFINITIONS } from "../lib/plans";
 import { sampleCentreQuestions } from "../lib/sample-centre";
 import { rivalNames } from "../lib/blog-topics";
+import { TEAM_MONTH_ON } from "../lib/build-switches";
+import { DEFAULT_QUIET_THRESHOLD } from "../lib/quiet-radar";
 
 (globalThis as unknown as { React: typeof React }).React = React;
 
@@ -80,4 +82,18 @@ test("RRM-1: rooms belong to the made-up example; nothing promises rooms in a re
     const text = readFileSync(file, "utf8").split("\n").filter((line) => !/^\s*(\*|\/\/)/.test(line)).join("\n");
     assert.ok(!/stories by room|every room/i.test(text), `${file} still says "stories by room"`);
   }
+});
+
+test("P3: the sample centre's descriptions describe the made-up page, and the no-story line is true of a real centre", () => {
+  const page = readFileSync("app/sample-centre/page.tsx", "utf8");
+  assert.ok(page.includes(`"Look around a made-up centre with no account: this month's stories counted, which children have no story this month, and where each line of one story came from."`));
+  assert.ok(page.includes(`description: "A made-up centre to look around: this month's stories counted, who has no story this month, and where each line of one story came from."`));
+  assert.ok(!/see what a leader sees|What a leader sees, in a made-up centre/.test(page), "not what every real leader sees");
+  // A real centre has no monthly no-story list (lib/build-switches.ts TEAM_MONTH_ON is false). What it has is the
+  // quiet child radar on Child profiles (app/(app)/children/page.tsx), across the team only when someone shares
+  // (lib/centre-team.ts leaderTeamScopes: reviewAuthorIds), flagging no captured moment in DEFAULT_QUIET_THRESHOLD working days.
+  assert.equal(TEAM_MONTH_ON, false);
+  assert.equal(DEFAULT_QUIET_THRESHOLD, 8);
+  assert.ok(page.includes("So nobody goes unnoticed. In your own centre, once educators share their stories with you, Child profiles names any child with no captured moment in eight working days, across your stories and theirs."));
+  assert.ok(!page.includes("In your centre this list comes from your own children."));
 });

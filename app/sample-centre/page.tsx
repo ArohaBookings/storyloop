@@ -33,12 +33,12 @@ const SITE_URL = "https://storyloop.space";
 export const metadata: Metadata = {
   title: { absolute: "A sample childcare centre on StoryLoop, no account needed" },
   description:
-    "Open a made-up centre and see what a leader sees: this month's stories counted, which children have no story this month, and where each line of a story came from.",
+    "Look around a made-up centre with no account: this month's stories counted, which children have no story this month, and where each line of one story came from.",
   alternates: { canonical: "/sample-centre" },
   robots: { index: true, follow: true },
   openGraph: {
     title: "A sample centre on StoryLoop",
-    description: "What a leader sees, in a made-up centre: this month's stories counted, who has no story this month, and where each line came from.",
+    description: "A made-up centre to look around: this month's stories counted, who has no story this month, and where each line of one story came from.",
     url: "https://storyloop.space/sample-centre",
     type: "website",
   },
@@ -168,7 +168,7 @@ export default async function SampleCentrePage({ searchParams }: { searchParams:
                 <h2 id="no-story-title" className="font-display text-2xl font-bold text-ink-900">Children with no story this month</h2>
                 <SampleLabel />
               </div>
-              <p className="mt-1 text-sm text-ink-600">So nobody goes unnoticed. In your centre this list comes from your own children.</p>
+              <p className="mt-1 text-sm text-ink-600">So nobody goes unnoticed. In your own centre, once educators share their stories with you, Child profiles names any child with no captured moment in eight working days, across your stories and theirs.</p>
               <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {centre.withoutStory.map((child) => (
                   <li key={child.id} className="card flex items-center justify-between gap-3 p-4" data-testid="sample-no-story">
