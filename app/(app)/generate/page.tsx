@@ -36,7 +36,7 @@ import ExportPackPanel from "@/components/app/ExportPackPanel";
 import FamilyTranslationPanel from "@/components/app/FamilyTranslationPanel";
 import LeaderCheck from "@/components/app/LeaderCheck";
 import LeaderCard from "@/components/app/LeaderCard";
-import { leaderCardDue, leaderCardWithStory, leaderEligibilityAsk, leaderServerAnswer, type LeaderCardTrigger, type LeaderEligibility } from "@/lib/leader-card";
+import { leaderAnswerOnPage, leaderCardDue, leaderCardMount, leaderCardWithStory, leaderEligibilityAsk, leaderServerAnswer, type LeaderCardTrigger, type LeaderEligibility } from "@/lib/leader-card";
 import { LEADER_PUSH_ON, WORDS_KEPT_ON } from "@/lib/build-switches";
 import WordsKept from "@/components/app/WordsKept";
 import FamilyShare from "@/components/app/FamilyShare";
@@ -1070,7 +1070,7 @@ export default function GeneratePage() {
   // once the leader card has declined this story.
   const [reviewCopies, setReviewCopies] = useState(0);
   const noteReviewCopy = () => {
-    const verdict = reviewCopyCounts(promptScreen, leaderAnswers.current.get(storyId) ?? "unknown");
+    const verdict = reviewCopyCounts(promptScreen, leaderAnswerOnPage(leaderAnswers.current, storyId));
     if (verdict === "count") setReviewCopies((n) => n + 1);
     reviewCopyWaiting.current = verdict === "wait" ? storyId : "";
   };
@@ -1081,6 +1081,11 @@ export default function GeneratePage() {
     reviewCopyWaiting.current = "";
     if (reviewCopyCounts({ ...promptScreen, storyId: id }, "declined") === "count") setReviewCopies((n) => n + 1);
   };
+  // R1 (third pass, 9 Dec 2026): how the leader card mounts under the story on screen (lib/leader-card.ts
+  // leaderCardMount). A saved-story card paints with its story or never; once the card has answered for a
+  // story (or one was shown on this page) a fresh mount is silent, so her story put back after the wall
+  // never gets it again. leaderDue is kept: it holds the card that is on screen in place.
+  const leaderMount = leaderCardMount({ storyId, copied: packBesideCopy === storyId, due: leaderDue, answer: leaderAnswerOnPage(leaderAnswers.current, storyId) });
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(story);
@@ -2376,9 +2381,10 @@ export default function GeneratePage() {
           {/* "Send this to my leader" (lib/leader-card.ts): only after she copies this story, or (F5, LEADER_PUSH_ON)
               when this story was saved from her third on with the screen free; in the page, never over it, once ever.
               It takes the story's one prompt slot (lib/one-prompt.ts). A saved-story card comes pre-approved (RR-1):
-              the server said yes while the story was written, so it paints with the story. While the card
-              renders nothing (asking, or the server said no) the wrapper is empty and takes no space (RR-3). */}
-          {storyId && (packBesideCopy === storyId || (LEADER_PUSH_ON && leaderDue.id === storyId)) && !loading && (
+              the server said yes while the story was written, so it paints with the story, or never (R1: a remount
+              is silent). While the card renders nothing (asking, silent, or the server said no) the wrapper is
+              empty and takes no space (RR-3). */}
+          {leaderMount && !loading && (
             <div className="mb-4 min-w-0 empty:hidden" hidden={!mayShowPrompt("leader_card", promptScreen)}>
               <LeaderCard
                 key={storyId}
@@ -2391,8 +2397,8 @@ export default function GeneratePage() {
                 }}
                 onDeclined={() => leaderDeclined(storyId)}
                 onSend={() => jumpTo("leader-check")}
-                trigger={packBesideCopy === storyId ? "copy" : leaderDue.trigger}
-                preApproved={LEADER_PUSH_ON && leaderDue.id === storyId}
+                trigger={leaderMount.trigger}
+                mode={leaderMount.mode}
               />
             </div>
           )}

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { UserCheck, X } from "lucide-react";
 import { trackEvent } from "@/lib/analytics/track-event";
-import { leaderCardHeading, leaderServerAnswer, type LeaderCardTrigger } from "@/lib/leader-card";
+import { leaderCardHeading, leaderServerAnswer, type LeaderCardMode, type LeaderCardTrigger } from "@/lib/leader-card";
 
 /**
  * "Send this to my leader" (lib/leader-card.ts): mounted under a story after
@@ -21,16 +21,21 @@ import { leaderCardHeading, leaderServerAnswer, type LeaderCardTrigger } from "@
  * story, or a later one); never a word of the story. trigger is fixed when the
  * server is asked, so a copy after a saved-story card does not relabel it.
  *
- * preApproved (RR-1, 9 Dec 2026): the page already asked "eligible" while the
- * story was being written and the server said yes. The card is then in the page
+ * mode (lib/leader-card.ts leaderCardMount; RR-1 second pass, R1 third pass):
+ * "with_story": the page already asked "eligible" while the story was being
+ * written and the server said yes. The card is then in the page
  * from its first paint, together with the story, so nothing moves under her. It
  * takes the slot and records leader_prompt_shown at once, then sends "check" in
  * the background (keepalive) so the once-ever offer is kept on the server. If
  * one of the card's rules answers no (another tab took the offer), the card
  * hides and the page is told it was declined; on anything else (a failed or
  * refused request, a lapsed sign-in, the rate limit, a server error) the card
- * stays: hiding it would move the story (R3, third pass). Without preApproved (the copy card) it asks
- * first and shows only on a yes, as before.
+ * stays: hiding it would move the story (R3, third pass). If the screen is not
+ * free in its first frame it never shows for that story (rule A): it is never put
+ * in later. "ask" (the copy card): it asks first and shows only on a yes, as
+ * before. "silent": it already answered for this story, or a card was shown on
+ * this page: nothing is asked and nothing is painted, so a card that left with
+ * its story never comes back when the story is put back (after the wall).
  */
 export default function LeaderCard({
   storyId,
@@ -39,17 +44,17 @@ export default function LeaderCard({
   onShown,
   onDeclined,
   trigger = "copy",
-  preApproved = false,
+  mode = "ask",
 }: {
   storyId: string;
   trigger?: LeaderCardTrigger;
-  preApproved?: boolean;
+  mode?: LeaderCardMode;
   onSend: () => void;
   canShow?: boolean;
   onShown?: () => void;
   onDeclined?: () => void;
 }) {
-  const [show, setShow] = useState(preApproved);
+  const [show, setShow] = useState(mode === "with_story");
   const asked = useRef("");
   const [askedWith, setAskedWith] = useState<LeaderCardTrigger>(trigger);
   // Read when the answer arrives, without asking again when it changes.
@@ -66,11 +71,22 @@ export default function LeaderCard({
   }, []);
 
   useEffect(() => {
-    if (!storyId || !canShow || asked.current === storyId) return;
-    asked.current = storyId;
+    if (!storyId || asked.current === storyId) return;
     const why = trigger;
-    setAskedWith(why);
-    if (preApproved) {
+    if (mode === "silent") {
+      // R1: it already answered for this story (or a card was shown on this page): never ask, never paint.
+      asked.current = storyId;
+      return;
+    }
+    if (mode === "with_story") {
+      asked.current = storyId;
+      setAskedWith(why);
+      if (!canShow) {
+        // Rule A: a saved-story card that is not in its story's first paint is never put in later.
+        setShow(false);
+        declined.current?.();
+        return;
+      }
       shown.current?.();
       trackEvent("leader_prompt_shown", { story_id: storyId, trigger: why });
       fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check", storyId, trigger: why }), keepalive: true })
@@ -85,6 +101,9 @@ export default function LeaderCard({
         });
       return;
     }
+    if (!canShow) return;
+    asked.current = storyId;
+    setAskedWith(why);
     fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check", storyId, trigger: why }) })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
@@ -100,7 +119,7 @@ export default function LeaderCard({
       .catch(() => {
         if (mounted.current) declined.current?.();
       });
-    // trigger and preApproved are read when asking, never a reason to ask again.
+    // trigger and mode are read when first asked, never a reason to ask again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storyId, canShow]);
 

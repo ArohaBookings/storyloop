@@ -97,7 +97,10 @@ test("the server answers from her own account and keeps No thanks with her id on
 
 test("the card takes the story's one prompt slot: it does not even ask while another card holds it", () => {
   const card = readFileSync(new URL("../components/app/LeaderCard.tsx", import.meta.url), "utf8");
-  assert.match(card, /if \(!storyId \|\| !canShow \|\| asked\.current === storyId\) return;/);
+  // Pin changed 9 Dec 2026 (R1, third pass): the guard no longer waits on canShow for every mode (a saved-story card
+  // decides in its first frame); the copy card still waits for the slot before it asks.
+  assert.match(card, /if \(!storyId \|\| asked\.current === storyId\) return;/);
+  assert.match(card, /if \(!canShow\) return;\n\s*asked\.current = storyId;\n\s*setAskedWith\(why\);\n\s*fetch\("\/api\/leader-card"/, "the copy card does not even ask while another card holds the slot");
   assert.match(card, /shown\.current\?\.\(\);/);
   assert.match(card, /if \(!show \|\| !canShow\) return null;/, "and it stays out of sight if another card took the slot first");
   // Send: the card leaves first, then the page moves, so the leader check lands with its heading on screen.
@@ -178,7 +181,8 @@ test("LEADER_PUSH_ON off: no third-story card, no Billing line, the copy card as
   assert.equal(showsLeaderCard({ ...writer, pushOn: false }), true, "the copy card does not read the switch");
   assert.equal(billingCentreLine({ role: "educator", inCentre: false, centrePlan: false, newestStoryId: "s1", pushOn: false }), null);
   const page = readFileSync("app/(app)/generate/page.tsx", "utf8");
-  assert.match(page, /\{storyId && \(packBesideCopy === storyId \|\| \(LEADER_PUSH_ON && leaderDue\.id === storyId\)\) && !loading && \(/);
+  // Pin changed 9 Dec 2026 (R1, third pass): the mount is decided by leaderCardMount, which reads the switch (tested below).
+  assert.match(page, /\{leaderMount && !loading && \(/);
   assert.match(readFileSync("app/(app)/billing/page.tsx", "utf8"), /if \(LEADER_PUSH_ON\) \{\n\s*fetch\("\/api\/leader-card"/);
 });
 
@@ -229,7 +233,7 @@ test("repair: the page asks only on a free screen, and stops once the server has
   const page = readFileSync("app/(app)/generate/page.tsx", "utf8");
   assert.match(page, /leaderCardDue\(accountAtLoad\.totalStories, savedThisPage\.current\.size, shouldShowUpgradePrompt \|\| showFirstStoryUpgradePrompt \|\| nextStory === "offered"\)/);
   assert.match(page, /if \(newlySaved && accountAtLoad && !leaderAnswered\.current\) \{/);
-  assert.match(page, /trigger=\{packBesideCopy === storyId \? "copy" : leaderDue\.trigger\}/);
+  assert.match(page, /trigger=\{leaderMount\.trigger\}/, "pin changed 9 Dec 2026 (R1): copy or the saved story's trigger, decided in leaderCardMount");
   assert.equal((page.match(/leaderAnswered\.current = true;/g) ?? []).length, 2, "shown and declined both end the asking on this page");
   assert.doesNotMatch(page, /isThirdStory|thirdStoryId/);
 });
@@ -294,8 +298,9 @@ test("RR-1: at the save the card is due only with a yes already in hand; missing
 
 test("RR-1: a pre-approved card is in the page from its first paint, then keeps the offer with check in the background", () => {
   const card = readFileSync("components/app/LeaderCard.tsx", "utf8");
-  assert.match(card, /const \[show, setShow\] = useState\(preApproved\);/, "shown from the first render, in the same paint as the story");
-  const pre = card.slice(card.indexOf("if (preApproved) {"), card.indexOf("return;\n    }", card.indexOf("if (preApproved) {")));
+  // Pins changed 9 Dec 2026 (R1, third pass): preApproved became mode "with_story".
+  assert.match(card, /const \[show, setShow\] = useState\(mode === "with_story"\);/, "shown from the first render, in the same paint as the story");
+  const pre = card.slice(card.indexOf('if (mode === "with_story") {'), card.indexOf("return;\n    }\n    if (!canShow) return;", card.indexOf('if (mode === "with_story") {')));
   assert.ok(pre.length > 0, "the pre-approved branch exists");
   const claim = pre.indexOf("shown.current?.();");
   const event = pre.indexOf('trackEvent("leader_prompt_shown", { story_id: storyId, trigger: why });');
@@ -305,7 +310,7 @@ test("RR-1: a pre-approved card is in the page from its first paint, then keeps 
   assert.match(pre, /\.then\(async \(response\) => leaderServerAnswer\(response\.ok, await response\.json\(\)\.catch\(\(\) => null\)\)\)\s*\.catch\(\(\) => "error" as const\)/, "the answer is read with response.ok, and a failed request is an error");
   assert.match(pre, /if \(answer !== "no" \|\| !mounted\.current\) return;\s*setShow\(false\);/, "a rule no from the server hides it and tells the page; nothing else does");
   // The copy card is unchanged: it asks first (no keepalive, no pre-approval) and shows only on a yes.
-  const copy = card.slice(card.indexOf("return;\n    }", card.indexOf("if (preApproved) {")));
+  const copy = card.slice(card.indexOf("return;\n    }\n    if (!canShow) return;", card.indexOf('if (mode === "with_story") {')));
   assert.match(copy, /body: JSON\.stringify\(\{ action: "check", storyId, trigger: why \}\) \}\)\n\s*\.then\(\(response\) => \(response\.ok \? response\.json\(\) : null\)\)/);
   assert.equal((card.match(/keepalive: true/g) ?? []).length, 1, "keepalive only on the pre-approved check");
 });
@@ -319,7 +324,7 @@ test("RR-1: the page asks 'eligible' in its own effect on the loading state, and
   assert.match(page, /leaderEligible\.current = answer === "error" \? "unknown" : answer;/, "a failed or refused request may be asked again on a later save");
   assert.match(page, /\}, \[loading, accountAtLoad\]\);/);
   assert.match(page, /const withStory = leaderCardWithStory\(due, leaderEligible\.current\);\n\s*if \(withStory\) setLeaderDue\(\{ id: newlySaved, trigger: withStory \}\);/);
-  assert.match(page, /preApproved=\{LEADER_PUSH_ON && leaderDue\.id === storyId\}/);
+  assert.match(page, /mode=\{leaderMount\.mode\}/, "pin changed 9 Dec 2026 (R1): pre-approval only on the story's first mount, decided in leaderCardMount");
   // The generate handler builds its request and handles the story as before: the effect is not inside it.
   const handler = page.slice(page.indexOf("setLoading(true);"), page.indexOf("setLoading(false);"));
   assert.doesNotMatch(handler, /action: "eligible"/);
@@ -329,7 +334,7 @@ test("RR-4: an answer that arrives after the card has unmounted changes nothing"
   const card = readFileSync("components/app/LeaderCard.tsx", "utf8");
   assert.match(card, /const mounted = useRef\(true\);\n\s*useEffect\(\(\) => \{\n\s*mounted\.current = true;\n\s*return \(\) => \{ mounted\.current = false; \};\n\s*\}, \[\]\);/);
   // The copy card's answer: nothing at all after unmount, before setShow, onShown or the shown event.
-  const copy = card.slice(card.indexOf("return;\n    }", card.indexOf("if (preApproved) {")));
+  const copy = card.slice(card.indexOf("return;\n    }\n    if (!canShow) return;", card.indexOf('if (mode === "with_story") {')));
   const guard = copy.indexOf("if (!mounted.current) return;");
   assert.ok(guard > 0 && guard < copy.indexOf("setShow(true);") && guard < copy.indexOf("shown.current?.();") && guard < copy.indexOf('trackEvent("leader_prompt_shown"'), "the guard comes first");
   assert.match(copy, /\.catch\(\(\) => \{\n\s*if \(mounted\.current\) declined\.current\?\.\(\);/);
@@ -374,4 +379,77 @@ test("R3: the route marks only a rule no as final; every failure answers a plain
   assert.match(route, /catch \(error\) \{[\s\S]*?return hide\(\);/, "nor is anything thrown");
   assert.doesNotMatch(route, /final: true/, "the rule-no body comes from lib/leader-card.ts only");
   assert.deepEqual(LEADER_RULE_NO, { show: false, final: true });
+});
+
+// ---- Third pass, 9 Dec 2026 (R1, LC2-1): a saved-story card is on screen from the first paint of its story or
+// not at all, and it never comes back for a story that left the screen and returned (the free-limit wall puts
+// her story back after Generate or Regenerate). ----
+import * as React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import LeaderCard from "../components/app/LeaderCard";
+import { leaderAnswerOnPage, leaderCardMount, type LeaderCardMode } from "../lib/leader-card";
+import { claimPrompt, mayShowPrompt, reviewCopyCounts, type LeaderAnswer, type PromptSlot } from "../lib/one-prompt";
+(globalThis as unknown as { React: typeof React }).React = React; // the components use the classic JSX runtime
+
+const N = "11111111-1111-4111-8111-111111111111";
+const M = "22222222-2222-4222-8222-222222222222";
+const firstRender = (mode: LeaderCardMode, canShow = true) =>
+  renderToStaticMarkup(React.createElement(LeaderCard, { storyId: N, trigger: "third_story", mode, canShow, onSend: () => {} }));
+
+test("R1: the card's first render: with_story is in it, ask and silent are not", () => {
+  assert.match(firstRender("with_story"), /data-testid="leader-card"/, "in the same paint as the story");
+  assert.equal(firstRender("ask"), "", "the copy card asks first");
+  assert.equal(firstRender("silent"), "", "a silent card paints nothing");
+  assert.equal(firstRender("with_story", false), "", "and never over another prompt");
+  assert.match(readFileSync("components/app/LeaderCard.tsx", "utf8"), /if \(mode === "silent"\) \{[^}]*asked\.current = storyId;\s*return;\s*\}/, "a silent card never asks");
+  assert.match(readFileSync("components/app/LeaderCard.tsx", "utf8"), /if \(!canShow\) \{\s*\/\/[^\n]*\n\s*setShow\(false\);\s*declined\.current\?\.\(\);\s*return;\s*\}/, "a saved-story card that cannot be in the first paint never comes later");
+});
+
+test("R1: how the card mounts: with the story only on its first mount, silent after any answer", () => {
+  const due = { id: N, trigger: "third_story" as const };
+  const at = (extra: Partial<Parameters<typeof leaderCardMount>[0]> = {}) => leaderCardMount({ storyId: N, copied: false, due, answer: "unknown", pushOn: true, ...extra });
+  assert.deepEqual(at(), { trigger: "third_story", mode: "with_story" }, "her saved story's first paint");
+  assert.deepEqual(at({ answer: "shown" }), { trigger: "third_story", mode: "silent" }, "the card was shown for it: a remount paints nothing");
+  assert.deepEqual(at({ answer: "declined" }), { trigger: "third_story", mode: "silent" }, "declined: a remount asks nothing");
+  assert.equal(at({ storyId: M }), null, "another story: no card");
+  assert.equal(at({ storyId: "" }), null);
+  assert.deepEqual(at({ storyId: M, copied: true }), { trigger: "copy", mode: "ask" }, "a copy asks first, as live today");
+  assert.deepEqual(at({ copied: true, answer: "shown" }), { trigger: "copy", mode: "silent" }, "a copy of a story the card already showed on: nothing");
+  assert.deepEqual(at({ copied: true }), { trigger: "copy", mode: "ask" }, "never with_story once a copy is involved (only the copy may ask, then show)");
+  // Switch off: the copy card only, always asking, exactly as before (rule E).
+  assert.equal(at({ pushOn: false }), null);
+  assert.deepEqual(at({ pushOn: false, copied: true, answer: "shown" }), { trigger: "copy", mode: "ask" });
+});
+
+test("R1: once a card was shown on this page, every other story counts as declined (switch on only)", () => {
+  const answers = new Map<string, LeaderAnswer>([[N, "shown"]]);
+  assert.equal(leaderAnswerOnPage(answers, N, true), "shown");
+  assert.equal(leaderAnswerOnPage(answers, M, true), "declined", "no card can show for it: a copy may count toward the review ask");
+  assert.equal(leaderAnswerOnPage(answers, M, false), "unknown", "switch off: as before");
+  assert.equal(leaderAnswerOnPage(new Map(), M, true), "unknown");
+  assert.equal(leaderAnswerOnPage(new Map([[N, "declined"]]), M, true), "unknown", "a no for one story says nothing about another");
+  assert.deepEqual(leaderCardMount({ storyId: M, copied: true, due: { id: N, trigger: "third_story" }, answer: leaderAnswerOnPage(answers, M, true), pushOn: true }), { trigger: "copy", mode: "silent" }, "rule B: no copy card asks again on this page");
+  assert.equal(reviewCopyCounts({ wanted: {}, storyId: M, slot: { storyId: N, prompt: "leader_card" } }, leaderAnswerOnPage(answers, M, true)), "count", "and the review ask is not left waiting for it");
+});
+
+test("R1 (LC2-1 replayed): No thanks or ignored, then Generate or Regenerate refused by the wall, then Not now: no card, no second shown", () => {
+  for (const tapped of ["no_thanks", "ignored"]) {
+    const answers = new Map<string, LeaderAnswer>();
+    let slot: PromptSlot = null;
+    const due = { id: N, trigger: "third_story" as const };
+    // Her third story of the month is saved with this writing's yes: first mount, with the story.
+    const first = leaderCardMount({ storyId: N, copied: false, due, answer: leaderAnswerOnPage(answers, N, true), pushOn: true });
+    assert.equal(first?.mode, "with_story");
+    assert.match(firstRender(first!.mode), /data-testid="leader-card"/);
+    answers.set(N, "shown"); // onShown, in the card's first effect
+    slot = claimPrompt(slot, N, "leader_card");
+    // (No thanks: the card's own state hides it.) Generate or Regenerate: loading unmounts it; the wall refuses
+    // and puts story N back; the wall holds the screen, then "Not now" frees it.
+    assert.equal(mayShowPrompt("leader_card", { wanted: { wall: true }, storyId: N, slot }), false);
+    const canShow = mayShowPrompt("leader_card", { wanted: { wall: false }, storyId: N, slot });
+    const again = leaderCardMount({ storyId: N, copied: false, due, answer: leaderAnswerOnPage(answers, N, true), pushOn: true });
+    assert.equal(again?.mode, "silent", `${tapped}: the remount is silent`);
+    assert.equal(firstRender(again!.mode, canShow), "", `${tapped}: nothing paints above her story`);
+    assert.equal(reviewCopyCounts({ wanted: {}, storyId: N, slot }, leaderAnswerOnPage(answers, N, true)), "skip", "the slot stays the leader card's: the review ask does not take it");
+  }
 });

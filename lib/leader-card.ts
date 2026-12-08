@@ -133,6 +133,51 @@ export function leaderServerAnswer(ok: boolean, body: unknown): LeaderServerAnsw
   return answer.show === LEADER_RULE_NO.show && answer.final === LEADER_RULE_NO.final ? "no" : "error";
 }
 
+/** What the leader card has said for one story on this page (lib/one-prompt.ts LeaderAnswer). */
+type CardAnswer = "unknown" | "shown" | "declined";
+
+/**
+ * What the card has said for this story, for the page's bookkeeping (the review ask, R1 third pass).
+ * With the switch on, once a card has been shown on this page no card shows again (rule B), so a story
+ * the card was never asked about counts as declined: a copy of it may count toward the review ask at
+ * once, as it did a round trip later before. With the switch off: exactly as before. Pure.
+ */
+export function leaderAnswerOnPage(answers: ReadonlyMap<string, CardAnswer>, storyId: string, pushOn: boolean = LEADER_PUSH_ON): CardAnswer {
+  const own = answers.get(storyId);
+  if (own) return own;
+  return pushOn && [...answers.values()].includes("shown") ? "declined" : "unknown";
+}
+
+/**
+ * How the card is mounted under the story on screen (rule A, R1 third pass), or null for no card.
+ *  - "with_story": a saved-story card on its story's first paint, with the server's yes in hand. It is
+ *    in the page from its first frame, or (if the screen is not free in that frame) never.
+ *  - "ask": the copy card: asks the server first and shows only on a yes, as it does live today.
+ *  - "silent": the card has already answered for this story (shown, No thanks or declined), or a card
+ *    was shown on this page: it renders nothing and asks nothing. So a remount (her story put back
+ *    after the free-limit wall turned down Generate or Regenerate) never paints, and never asks and
+ *    paints a round trip later.
+ * The card's own state keeps a card that is already on screen there; only a fresh mount reads the mode.
+ * With the switch off: the copy card only, always "ask", exactly as before. Pure.
+ */
+export type LeaderCardMode = "with_story" | "ask" | "silent";
+
+export function leaderCardMount(input: {
+  storyId: string;
+  copied: boolean;
+  due: { id: string; trigger: LeaderCardTrigger };
+  answer: CardAnswer;
+  pushOn?: boolean;
+}): { trigger: LeaderCardTrigger; mode: LeaderCardMode } | null {
+  if (!input.storyId) return null;
+  if (!(input.pushOn ?? LEADER_PUSH_ON)) return input.copied ? { trigger: "copy", mode: "ask" } : null;
+  const saved = input.due.id === input.storyId;
+  if (!input.copied && !saved) return null;
+  const trigger: LeaderCardTrigger = input.copied ? "copy" : input.due.trigger;
+  if (input.answer !== "unknown") return { trigger, mode: "silent" };
+  return { trigger, mode: input.copied ? "ask" : "with_story" };
+}
+
 export type LeaderCardFacts = {
   /** The story she copied is one of her own saved stories. */
   storyIsHers: boolean;

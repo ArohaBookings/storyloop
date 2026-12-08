@@ -124,7 +124,9 @@ test("the story page and Story history ask this one place before they show any o
     assert.ok(page.includes(`mayShowPrompt("${prompt}", promptScreen)`), `${prompt} goes through lib/one-prompt.ts on /generate`);
   }
   assert.match(page, /const promptScreen = \{ wanted: promptsWanted, storyId, slot: promptSlot \};/);
-  assert.match(page, /reviewCopyCounts\(promptScreen, leaderAnswers\.current\.get\(storyId\) \?\? "unknown"\)/, "a copy counts toward the ask only through the rule");
+  // Pin changed 9 Dec 2026 (R1, third pass): the leader card's answer is read through leaderAnswerOnPage (lib/leader-card.ts),
+  // which with the switch on counts a story as declined once a card was shown on the page (no card can show for it).
+  assert.match(page, /reviewCopyCounts\(promptScreen, leaderAnswerOnPage\(leaderAnswers\.current, storyId\)\)/, "a copy counts toward the ask only through the rule");
   assert.match(page, /onCopied=\{noteReviewCopy\}/, "copy pack copies too");
   assert.equal(/priceReminderMayShow|promptsWanted\)/.test(page), false, "no prompt decides for itself");
 
