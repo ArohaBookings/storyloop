@@ -5,11 +5,17 @@ import { consumeRateLimit } from "@/lib/rate-limit";
 import { getMembership } from "@/lib/centres";
 import { isCentrePlan } from "@/lib/centre-offer";
 import { workRoleFacts } from "@/lib/work-role-server";
-import { billingCentreLine, LEADER_CARD_DISMISSED_EVENT, LEADER_CARD_OFFERED_EVENT, readLeaderCardRequest, showsLeaderCard } from "@/lib/leader-card";
+import { billingCentreLine, LEADER_CARD_DISMISSED_EVENT, LEADER_CARD_OFFERED_EVENT, LEADER_RULE_NO, readLeaderCardRequest, showsLeaderCard } from "@/lib/leader-card";
 
 const NO_STORE = { "Cache-Control": "no-store" };
-/** A fresh "no card" answer each time: a response body can be read only once. */
+/**
+ * A fresh "no card" answer each time: a response body can be read only once. hide() is for a
+ * failure (a read or insert that failed, an unknown role, the rate limit): no card, but NOT a rule
+ * "no", so a card already on her screen stays (R3, 9 Dec 2026). ruleNo() is only for one of the
+ * card's own rules saying no (lib/leader-card.ts LEADER_RULE_NO, leaderServerAnswer).
+ */
 const hide = () => NextResponse.json({ show: false }, { headers: NO_STORE });
+const ruleNo = () => NextResponse.json(LEADER_RULE_NO, { headers: NO_STORE });
 
 /**
  * "Send this to my leader" (lib/leader-card.ts). After a copy, or when a story
@@ -99,7 +105,7 @@ export async function POST(request: NextRequest) {
       offeredBefore: offered.count ?? 0,
       trigger: ask.trigger,
     });
-    if (!show) return hide();
+    if (!show) return ruleNo();
     // "eligible" answers here, before anything is written: it never uses up the offer.
     if (eligible) return NextResponse.json({ show: true }, { headers: NO_STORE });
     // Once (lib/leader-card.ts): kept before answering, so no later copy, page or device offers it again.

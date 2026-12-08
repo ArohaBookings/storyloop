@@ -36,7 +36,7 @@ import ExportPackPanel from "@/components/app/ExportPackPanel";
 import FamilyTranslationPanel from "@/components/app/FamilyTranslationPanel";
 import LeaderCheck from "@/components/app/LeaderCheck";
 import LeaderCard from "@/components/app/LeaderCard";
-import { leaderCardDue, leaderCardWithStory, leaderEligibilityAsk, type LeaderCardTrigger, type LeaderEligibility } from "@/lib/leader-card";
+import { leaderCardDue, leaderCardWithStory, leaderEligibilityAsk, leaderServerAnswer, type LeaderCardTrigger, type LeaderEligibility } from "@/lib/leader-card";
 import { LEADER_PUSH_ON, WORDS_KEPT_ON } from "@/lib/build-switches";
 import WordsKept from "@/components/app/WordsKept";
 import FamilyShare from "@/components/app/FamilyShare";
@@ -270,19 +270,18 @@ export default function GeneratePage() {
   // RR-1: while a story is being written, ask once whether she could have the leader card ("eligible"
   // records nothing; lib/leader-card.ts leaderEligibilityAsk). The story is never held for it: at the
   // save the card comes only with a yes already in hand, else it waits for her next save. A request
-  // that fails goes back to "not asked", so a later save may ask again.
+  // that fails, or any answer that is not a rule "no" (R3), goes back to "not asked", so a later save may ask again.
   useEffect(() => {
     if (!loading || !LEADER_PUSH_ON) return;
     const trigger = leaderEligibilityAsk({ totalAtLoad: accountAtLoad?.totalStories ?? null, savedThisPage: savedThisPage.current.size, answered: leaderAnswered.current, eligibility: leaderEligible.current });
     if (!trigger) return;
     leaderEligible.current = "asking";
     fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "eligible", trigger }) })
-      .then((response) => response.json())
-      .then((data) => {
-        leaderEligible.current = data?.show === true ? "yes" : "no";
-      })
-      .catch(() => {
-        leaderEligible.current = "unknown";
+      .then(async (response) => leaderServerAnswer(response.ok, await response.json().catch(() => null)))
+      .catch(() => "error" as const)
+      .then((answer) => {
+        // R3: "no" only when one of the card's rules said no; any error goes back to "not asked".
+        leaderEligible.current = answer === "error" ? "unknown" : answer;
       });
   }, [loading, accountAtLoad]);
   const [placeholder, setPlaceholder] = useState(PLACEHOLDERS[0]);

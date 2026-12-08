@@ -86,7 +86,8 @@ export function leaderCardDue(totalAtLoad: number, savedThisPage: number, screen
  * one. So the story is never delayed and never moves.
  *
  * "unknown": not asked on this page (or the request failed, so the next save may
- * ask again); "asking": sent, no answer yet; "yes" / "no": the server's answer.
+ * ask again); "asking": sent, no answer yet; "yes": the server said yes; "no": one
+ * of the card's rules said no (an error is not a no: leaderServerAnswer below).
  */
 export type LeaderEligibility = "unknown" | "asking" | "yes" | "no";
 
@@ -104,6 +105,32 @@ export function leaderEligibilityAsk(input: { totalAtLoad: number | null; savedT
 /** At the save: the card comes with this story only when it is due AND the server already said yes. Pure. */
 export function leaderCardWithStory(due: LeaderCardTrigger | null, eligibility: LeaderEligibility): LeaderCardTrigger | null {
   return due && eligibility === "yes" ? due : null;
+}
+
+/**
+ * Third pass (9 Dec 2026). The rules the owner set for this path, in one place:
+ *  A. a saved-story card is on screen from the first paint of its story or not at all; never put in
+ *     later, never back for a story that left the screen and returned;
+ *  B. offered once ever: after No thanks, or once shown, nothing paints it again;
+ *  C. a card on screen is taken away only by the server's RULE saying no, never by an error;
+ *  D. the "eligible" answer used for a story was asked for THAT story's writing;
+ *  E. nothing changes for anyone not eligible, and with LEADER_PUSH_ON off none of this runs.
+ */
+
+/**
+ * The server's answer, read the same way everywhere (rule C, R3). "yes": show; "no": a RULE said no
+ * (the route marks it with final: true, LEADER_RULE_NO); "error": anything else (a refused or failed
+ * request, a lapsed sign-in, the rate limit, a read or insert that failed). An error is not an answer. Pure.
+ */
+export type LeaderServerAnswer = "yes" | "no" | "error";
+/** The body the route sends only when one of the card's rules says no (never for an error). */
+export const LEADER_RULE_NO = { show: false, final: true } as const;
+
+export function leaderServerAnswer(ok: boolean, body: unknown): LeaderServerAnswer {
+  if (!ok || !body || typeof body !== "object") return "error";
+  const answer = body as Record<string, unknown>;
+  if (answer.show === true) return "yes";
+  return answer.show === LEADER_RULE_NO.show && answer.final === LEADER_RULE_NO.final ? "no" : "error";
 }
 
 export type LeaderCardFacts = {

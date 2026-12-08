@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { UserCheck, X } from "lucide-react";
 import { trackEvent } from "@/lib/analytics/track-event";
-import { leaderCardHeading, type LeaderCardTrigger } from "@/lib/leader-card";
+import { leaderCardHeading, leaderServerAnswer, type LeaderCardTrigger } from "@/lib/leader-card";
 
 /**
  * "Send this to my leader" (lib/leader-card.ts): mounted under a story after
@@ -26,9 +26,10 @@ import { leaderCardHeading, type LeaderCardTrigger } from "@/lib/leader-card";
  * from its first paint, together with the story, so nothing moves under her. It
  * takes the slot and records leader_prompt_shown at once, then sends "check" in
  * the background (keepalive) so the once-ever offer is kept on the server. If
- * the server answers no (another tab took the offer), the card hides and the
- * page is told it was declined; if the request itself fails, the card stays
- * (hiding it would move the story). Without preApproved (the copy card) it asks
+ * one of the card's rules answers no (another tab took the offer), the card
+ * hides and the page is told it was declined; on anything else (a failed or
+ * refused request, a lapsed sign-in, the rate limit, a server error) the card
+ * stays: hiding it would move the story (R3, third pass). Without preApproved (the copy card) it asks
  * first and shows only on a yes, as before.
  */
 export default function LeaderCard({
@@ -73,13 +74,15 @@ export default function LeaderCard({
       shown.current?.();
       trackEvent("leader_prompt_shown", { story_id: storyId, trigger: why });
       fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check", storyId, trigger: why }), keepalive: true })
-        .then((response) => response.json())
-        .then((data) => {
-          if (data?.show === true || !mounted.current) return;
+        .then(async (response) => leaderServerAnswer(response.ok, await response.json().catch(() => null)))
+        .catch(() => "error" as const)
+        .then((answer) => {
+          // R3: only a RULE "no" takes a painted card away. An error, a refused request, a lapsed
+          // sign-in or the rate limit leaves it where it is: hiding it would move her story.
+          if (answer !== "no" || !mounted.current) return;
           setShow(false);
           declined.current?.();
-        })
-        .catch(() => {});
+        });
       return;
     }
     fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check", storyId, trigger: why }) })

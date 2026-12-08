@@ -301,8 +301,9 @@ test("RR-1: a pre-approved card is in the page from its first paint, then keeps 
   const event = pre.indexOf('trackEvent("leader_prompt_shown", { story_id: storyId, trigger: why });');
   const check = pre.indexOf('JSON.stringify({ action: "check", storyId, trigger: why }), keepalive: true');
   assert.ok(claim >= 0 && claim < event && event < check, "takes the slot, records the shown event, then sends check (keepalive)");
-  assert.match(pre, /if \(data\?\.show === true \|\| !mounted\.current\) return;\s*setShow\(false\);\s*declined\.current\?\.\(\);/, "a no from the server hides it and tells the page");
-  assert.match(pre, /\.catch\(\(\) => \{\}\);/, "a failed request leaves the card where it is: hiding it would move the story");
+  // Pins changed 9 Dec 2026 (R3, third pass): only a RULE "no" hides it; any error leaves it (it used to hide on anything but show true).
+  assert.match(pre, /\.then\(async \(response\) => leaderServerAnswer\(response\.ok, await response\.json\(\)\.catch\(\(\) => null\)\)\)\s*\.catch\(\(\) => "error" as const\)/, "the answer is read with response.ok, and a failed request is an error");
+  assert.match(pre, /if \(answer !== "no" \|\| !mounted\.current\) return;\s*setShow\(false\);/, "a rule no from the server hides it and tells the page; nothing else does");
   // The copy card is unchanged: it asks first (no keepalive, no pre-approval) and shows only on a yes.
   const copy = card.slice(card.indexOf("return;\n    }", card.indexOf("if (preApproved) {")));
   assert.match(copy, /body: JSON\.stringify\(\{ action: "check", storyId, trigger: why \}\) \}\)\n\s*\.then\(\(response\) => \(response\.ok \? response\.json\(\) : null\)\)/);
@@ -313,8 +314,9 @@ test("RR-1: the page asks 'eligible' in its own effect on the loading state, and
   const page = readFileSync("app/(app)/generate/page.tsx", "utf8");
   assert.match(page, /useEffect\(\(\) => \{\n\s*if \(!loading \|\| !LEADER_PUSH_ON\) return;\n\s*const trigger = leaderEligibilityAsk\(\{ totalAtLoad: accountAtLoad\?\.totalStories \?\? null, savedThisPage: savedThisPage\.current\.size, answered: leaderAnswered\.current, eligibility: leaderEligible\.current \}\);/);
   assert.match(page, /JSON\.stringify\(\{ action: "eligible", trigger \}\)/);
-  assert.match(page, /leaderEligible\.current = data\?\.show === true \? "yes" : "no";/);
-  assert.match(page, /\.catch\(\(\) => \{\n\s*leaderEligible\.current = "unknown";/, "a failed request may be asked again on a later save");
+  // Pins changed 9 Dec 2026 (R3, third pass): an error answer is not a "no" (it used to be kept as no for the page).
+  assert.match(page, /\.then\(async \(response\) => leaderServerAnswer\(response\.ok, await response\.json\(\)\.catch\(\(\) => null\)\)\)\n\s*\.catch\(\(\) => "error" as const\)/);
+  assert.match(page, /leaderEligible\.current = answer === "error" \? "unknown" : answer;/, "a failed or refused request may be asked again on a later save");
   assert.match(page, /\}, \[loading, accountAtLoad\]\);/);
   assert.match(page, /const withStory = leaderCardWithStory\(due, leaderEligible\.current\);\n\s*if \(withStory\) setLeaderDue\(\{ id: newlySaved, trigger: withStory \}\);/);
   assert.match(page, /preApproved=\{LEADER_PUSH_ON && leaderDue\.id === storyId\}/);
@@ -331,8 +333,8 @@ test("RR-4: an answer that arrives after the card has unmounted changes nothing"
   const guard = copy.indexOf("if (!mounted.current) return;");
   assert.ok(guard > 0 && guard < copy.indexOf("setShow(true);") && guard < copy.indexOf("shown.current?.();") && guard < copy.indexOf('trackEvent("leader_prompt_shown"'), "the guard comes first");
   assert.match(copy, /\.catch\(\(\) => \{\n\s*if \(mounted\.current\) declined\.current\?\.\(\);/);
-  // The pre-approved check: a late no does not touch an unmounted card.
-  assert.match(card, /if \(data\?\.show === true \|\| !mounted\.current\) return;/);
+  // The pre-approved check: a late no does not touch an unmounted card (pin moved with R3's answer reader).
+  assert.match(card, /if \(answer !== "no" \|\| !mounted\.current\) return;/);
   // Every setShow(true) and onShown in the file sits behind the guard or in the first render.
   assert.equal((card.match(/setShow\(true\)/g) ?? []).length, 1);
 });
@@ -342,4 +344,34 @@ test("RR-3: while the card renders nothing, its wrapper adds no gap above the st
   assert.match(page, /<div className="mb-4 min-w-0 empty:hidden" hidden=\{!mayShowPrompt\("leader_card", promptScreen\)\}>\n\s*<LeaderCard/, "empty:hidden: an empty wrapper is display none, so its mb-4 is gone");
   // The card renders null when it does not show, so the wrapper really is empty then.
   assert.match(readFileSync("components/app/LeaderCard.tsx", "utf8"), /if \(!show \|\| !canShow\) return null;/);
+});
+
+// ---- Third pass, 9 Dec 2026 (R3, LC2-3 and V2-1): an error is not an answer. Only one of the card's own
+// rules saying no may take a painted card away, or be kept as "no" for the page. ----
+import { LEADER_RULE_NO, leaderServerAnswer } from "../lib/leader-card";
+
+test("R3: the server's answer is read one way: yes, a rule no, or an error", () => {
+  assert.equal(leaderServerAnswer(true, { show: true }), "yes");
+  assert.equal(leaderServerAnswer(true, { ...LEADER_RULE_NO }), "no", "a rule said no");
+  assert.equal(leaderServerAnswer(true, { show: false }), "error", "a read or insert failed, the role is unknown, or the rate limit: not a rule no");
+  assert.equal(leaderServerAnswer(false, { error: "Sign in first." }), "error", "a lapsed sign-in (401)");
+  assert.equal(leaderServerAnswer(false, { error: "Not a request this answers." }), "error", "400");
+  assert.equal(leaderServerAnswer(false, { ...LEADER_RULE_NO }), "error", "a refused request is never a rule no, whatever its body");
+  assert.equal(leaderServerAnswer(false, { show: true }), "error");
+  assert.equal(leaderServerAnswer(true, null), "error", "a body that is not JSON (an HTML error page)");
+  assert.equal(leaderServerAnswer(true, "no"), "error");
+  assert.equal(leaderServerAnswer(true, { show: false, final: "true" }), "error");
+});
+
+test("R3: the route marks only a rule no as final; every failure answers a plain no card", () => {
+  const route = readFileSync("app/api/leader-card/route.ts", "utf8");
+  assert.match(route, /const ruleNo = \(\) => NextResponse\.json\(LEADER_RULE_NO, \{ headers: NO_STORE \}\);/);
+  assert.equal((route.match(/ruleNo\(\)/g) ?? []).length, 2, "defined once, used once");
+  assert.match(route, /if \(!show\) return ruleNo\(\);/, "used only where showsLeaderCard said no");
+  assert.match(route, /if \(!allowed\) return hide\(\);/, "the rate limit is not a rule no");
+  assert.match(route, /role === "unknown"\) return hide\(\);/, "a read error or an unknown role is not a rule no");
+  assert.match(route, /if \(keepError\) \{[\s\S]*?return hide\(\);/, "an insert that failed is not a rule no");
+  assert.match(route, /catch \(error\) \{[\s\S]*?return hide\(\);/, "nor is anything thrown");
+  assert.doesNotMatch(route, /final: true/, "the rule-no body comes from lib/leader-card.ts only");
+  assert.deepEqual(LEADER_RULE_NO, { show: false, final: true });
 });
