@@ -94,8 +94,9 @@ export default function ShowYourLeaderPage() {
           their page first.
         </p>
         <p>
-          Your leader reads the story with your note beside it, can see where each line came from, and answers: it looks good, or
-          suggest a change. They need no account. The link lasts 14 days and you can cancel it.
+          Your leader reads the story with your note beside it and answers: it looks good, or suggest a change. Once you have seen
+          their page, you can tick <strong>Show my leader where each line came from</strong>, and they see the part of your note
+          behind each line. They need no account. The link lasts 14 days and you can cancel it.
         </p>
         <p>
           New to StoryLoop? <Link href="/signup" className="font-semibold text-clay-700 underline">Start free</Link> and write one story first:

@@ -20,7 +20,10 @@ test("the message is in her voice, carries the centre offer in the repo's words,
     assert.match(message, /^\{greeting\} \[your leader's name\],/);
     assert.match(message, /I check every line/);
     assert.match(message, /children's own words stay exactly as I wrote them/);
-    assert.match(message, /where each line came from in my note/);
+    // P1 (10 Dec 2026): a leader sees where each line came from only when the educator ticks "Show my leader where
+    // each line came from" as she sends (components/app/SendToLeader.tsx SOURCES_WORDS, off by default), so she offers it.
+    assert.match(message, /and I can show you where each line came from in my note\./);
+    assert.ok(!message.includes("you can see where each line came from"), "never as if every leader sees it");
     assert.match(message, /about two minutes/);
     for (const path of ["sample-centre", "data-sheet", "ai-policy", "for-centres"]) assert.ok(message.includes(`storyloop.space/${path}`), path);
   }
@@ -94,4 +97,13 @@ test("RP2-1: no public page says a leader always sees an educator's story count,
     "Beyond what an educator sends or shares, the most leadership sees is activity, counts and recency, which is what a director actually needs to support a team.",
   ]) assert.ok(forCentres.includes(words), words);
   assert.ok(JSON.stringify(SEO_PAGES["choosing-documentation-software"]).includes("the leader sees the stories her team chooses to share, and beyond those no more than how many stories each educator writes and when."));
+});
+
+test("P1: /show-your-leader ties where each line came from to the tick she makes when she sends", () => {
+  const page = readFileSync("app/show-your-leader/page.tsx", "utf8");
+  const sends = readFileSync("components/app/SendToLeader.tsx", "utf8");
+  assert.match(sends, /export const SOURCES_WORDS = "Show my leader where each line came from";/, "the tick's words, as the page names them");
+  assert.match(sends, /const \[sources, setSources\] = useState\(false\);/, "off by default");
+  assert.match(page, /Once you have seen\s+their page, you can tick <strong>Show my leader where each line came from<\/strong>, and they see the part of your note\s+behind each line\./);
+  assert.ok(!/can see where each line came from, and answers/.test(page), "the unconditional claim is gone");
 });

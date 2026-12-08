@@ -22,7 +22,7 @@ export function showLeaderMessage({ offerLine, sampleCentre }: { offerLine: stri
   return [
     "{greeting} [your leader's name],",
     "",
-    "I've been writing my learning stories with StoryLoop. I jot a short note after play, it drafts the story from my note, and I check every line before I save it. The children's own words stay exactly as I wrote them, and you can see where each line came from in my note.",
+    "I've been writing my learning stories with StoryLoop. I jot a short note after play, it drafts the story from my note, and I check every line before I save it. The children's own words stay exactly as I wrote them, and I can show you where each line came from in my note.",
     "",
     "Could I send you one of my stories to read? It takes about two minutes, my note is beside it, and you don't need an account.",
     "",
