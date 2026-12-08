@@ -366,7 +366,7 @@ const PAGES = {
         id: "unnoticed",
         heading: "Seeing which children have gone unnoticed",
         paragraphs: [
-          "In StoryLoop, each educator on Educator Pro or a centre plan sees which of her children have had no captured moment in 8 working days. As a leader on a centre plan you see who on the team is writing and when each educator last wrote. You read a story when an educator shares it or sends it to you to check.",
+          "In StoryLoop, each educator on Educator Pro or a centre plan sees which of her children have had no captured moment in 8 working days. As a leader on a centre plan you read a story when an educator shares it or sends it to you to check. Beyond those, the most you see is how many stories each educator writes and when.",
         ],
       },
       {
@@ -722,7 +722,7 @@ const PAGES = {
         id: "how-storyloop-helps",
         heading: "How StoryLoop helps a team",
         paragraphs: [
-          "Every draft keeps the child's words exactly, names the learning, links each outcome with a reason, suggests where to next and adds a line for the family. Educators check and sign off every line. On a centre plan you see who on the team is writing and when, and you read any story an educator sends you to check. It will not make you Exceeding: the practice is yours. It makes the writing quicker, and every story shows the same parts: the child's words, the learning, the reason for each link, where to next and the family.",
+          "Every draft keeps the child's words exactly, names the learning, links each outcome with a reason, suggests where to next and adds a line for the family. Educators check and sign off every line. On a centre plan you read any story an educator shares or sends you to check, and beyond those the most you see is how many stories each educator writes and when. It will not make you Exceeding: the practice is yours. It makes the writing quicker, and every story shows the same parts: the child's words, the learning, the reason for each link, where to next and the family.",
         ],
         link: { href: "/for-centres", label: "StoryLoop for a whole centre" },
       },

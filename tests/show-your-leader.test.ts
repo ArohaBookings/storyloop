@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import test from "node:test";
 import { rivalNames } from "../lib/blog-topics";
 import { HELD_ROUTE_SLUGS, isHeldPath, liveLinks } from "../lib/buyer-pages";
@@ -77,18 +77,81 @@ test("RPS-1: /show-your-leader has its own share card, held with the page, and t
   assert.match(readFileSync("app/show-your-leader/page.tsx", "utf8"), /twitter: \{\s*card: "summary_large_image",\s*title: "[^"]+",\s*description: "[^"]+",/);
 });
 
+/**
+ * Every public copy source (P2, 10 Dec 2026): pages, their components and the lib copy they read, and llms.txt.
+ * Left out: the signed-in app (app/(app), components/app), admin, API routes, emails and non-copy lib folders,
+ * and lib/notifications.ts (shown only inside the app). Comment lines and comment blocks are dropped. Lower case.
+ */
+const NOT_PUBLIC = new Set(["app/(app)", "app/(admin)", "app/api", "components/app", "components/admin", "lib/ai", "lib/auth", "lib/email", "lib/supabase", "lib/analytics", "lib/notifications.ts"]);
+function publicCopyFiles(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const path = `${dir}/${name}`;
+    if (NOT_PUBLIC.has(path)) continue;
+    if (statSync(path).isDirectory()) publicCopyFiles(path, out);
+    else if (/\.tsx?$/.test(name)) out.push(path);
+  }
+  return out;
+}
+function copyLines(file: string): string[] {
+  const lines: string[] = [];
+  let inBlock = false;
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    const trimmed = line.trim();
+    if (inBlock) { if (trimmed.includes("*/")) inBlock = false; continue; }
+    if (/^(\{?\/\*)/.test(trimmed)) { if (!trimmed.includes("*/")) inBlock = true; continue; }
+    if (/^(\*|\/\/)/.test(trimmed)) continue;
+    lines.push(line.toLowerCase());
+  }
+  return lines;
+}
+const PUBLIC_COPY_FILES = [...publicCopyFiles("app"), ...publicCopyFiles("components"), ...publicCopyFiles("lib"), "public/llms.txt"];
+/** A leader sees every educator's activity, said without the ceiling (lib/centre-roster-privacy.ts tickJoinedIds hides some). */
+const EVERYONE_ACTIVITY_CLAIMS = [
+  /\bsees? who\b/,
+  /\bshows? (leadership|leaders?|you|the leader|management) who\b/,
+  /\bshares? who is (writing|documenting)\b/,
+  /\bwho on the team is writing\b/,
+  /\bsees? that (an educator|you|they|she) (is|are) (documenting|writing)\b/,
+  /\balways sees?\b/,
+  /\bsees? activity\b/,
+  /\bwho is documenting\b/,
+  /your leader can see how many stories/,
+  /invited educator|who invites you|educator you invite/,
+];
+/**
+ * Known and left on purpose: the home page's pricing block, which this release may not touch (Leo, 9 Dec:
+ * the home page must not change). Listed for Leo in FIX-PUBLIC-4-DONE.md. Nothing else may match.
+ */
+const KNOWN_OUT_OF_BOUNDS = [{ file: "components/landing/Pricing.tsx", words: "a centre plan shows leadership who is writing and when, never what they wrote, unless that" }];
+
+function everyoneActivityHits(files: readonly string[] = PUBLIC_COPY_FILES): string[] {
+  const hits: string[] = [];
+  for (const file of files) {
+    copyLines(file).forEach((line) => {
+      if (KNOWN_OUT_OF_BOUNDS.some((known) => known.file === file && line.includes(known.words))) return;
+      for (const claim of EVERYONE_ACTIVITY_CLAIMS) if (claim.test(line)) hits.push(`${file}: ${line.trim().slice(0, 120)} (${claim})`);
+    });
+  }
+  return hits;
+}
+
 test("RP2-1: no public page says a leader always sees an educator's story count, nor that inviting her is enough", () => {
   // lib/centre-roster-privacy.ts tickJoinedIds hides the counts of any member with a ticked "add me" on a check
   // claimed in her centre until she turns sharing on: the one added by the tick AND the one the leader invited
   // after the tick could not add her (a copied link: lib/leader-offer-server.ts joinFromLeaderOffer). So every
   // sentence gives the most a leader sees; none says "invited" educators always show counts (9 Dec, tester).
+  // P2 (10 Dec 2026): case-insensitive, and over every public copy source, not a list of seven.
+  assert.ok(PUBLIC_COPY_FILES.length > 300, `${PUBLIC_COPY_FILES.length} public copy files`);
+  for (const file of ["app/data-sheet/page.tsx", "app/join/page.tsx", "lib/seo-pages.ts", "lib/buyer-pages.ts", "lib/feature-catalogue.ts", "components/policy/PolicyGenerator.tsx", "app/sample-centre/page.tsx", "public/llms.txt"]) {
+    assert.ok(PUBLIC_COPY_FILES.includes(file), file);
+  }
+  for (const file of ["app/(app)/centre/page.tsx", "components/app/TeamCard.tsx", "lib/notifications.ts"]) assert.ok(!PUBLIC_COPY_FILES.includes(file), `${file} is signed-in`);
+  assert.deepEqual(everyoneActivityHits(), []);
   const files = ["lib/show-your-leader.ts", "lib/pgc-evidence.ts", "lib/seo-pages-2026-12.ts", "lib/seo-pages.ts", "lib/seo-deep-dives.ts", "components/centre/CentreProofLine.tsx", "app/sample-centre/page.tsx"];
-  const text = files.map((file) => readFileSync(file, "utf8").split("\n").filter((line) => !/^\s*(\*|\/\/|\{?\/\*)/.test(line)).join("\n")).join("\n");
-  assert.ok(!text.includes("your leader can see how many stories"), "the educator pages");
-  assert.ok(!text.includes("Leadership always sees activity"), "the /for-centres deep dive");
-  assert.ok(!text.includes("A leader sees who on the team is writing"), "/for-centres, what a leader gets");
-  for (const claim of ["who invites you", "invited educator", "educator you invite", "each educator you invite"]) assert.ok(!text.includes(claim), claim);
-  assert.equal(text.split("Apart from what you send or share, the most a leader sees is how many stories you write and when.").length - 1, 2, "/show-your-leader and /professional-growth-cycle-evidence");
+  const text = files.flatMap(copyLines).join("\n");
+  assert.ok(!text.includes("leadership always sees activity"), "the /for-centres deep dive");
+  assert.ok(!text.includes("a leader sees who on the team is writing"), "/for-centres, what a leader gets");
+  assert.equal(text.split("apart from what you send or share, the most a leader sees is how many stories you write and when.").length - 1, 2, "/show-your-leader and /professional-growth-cycle-evidence");
   const forCentres = JSON.stringify(SEO_PAGES["for-centres"]);
   for (const words of [
     "A leader reads a story when an educator shares it or sends it to be checked, and beyond that sees no more than who is writing and when each last wrote.",
@@ -97,6 +160,22 @@ test("RP2-1: no public page says a leader always sees an educator's story count,
     "Beyond what an educator sends or shares, the most leadership sees is activity, counts and recency, which is what a director actually needs to support a team.",
   ]) assert.ok(forCentres.includes(words), words);
   assert.ok(JSON.stringify(SEO_PAGES["choosing-documentation-software"]).includes("the leader sees the stories her team chooses to share, and beyond those no more than how many stories each educator writes and when."));
+});
+
+test("P2: each rewritten sentence gives the most a leader sees, in its own voice", () => {
+  const read = (file: string) => readFileSync(file, "utf8");
+  assert.ok(read("app/data-sheet/page.tsx").includes(`"Apart from what an educator sends or shares, the most a centre leader sees is how many stories she writes and when."`));
+  const seo = read("lib/seo-pages.ts");
+  assert.ok(seo.includes("On StoryLoop centre plans, leadership reads only what an educator sends or shares, and sharing is off until she turns it on. Beyond that, the most leadership sees is how many stories she writes and when."));
+  assert.ok(seo.includes("On StoryLoop, only what an educator sends to be checked or shares by turning sharing on, which she can turn off at any time. Beyond that, the most centre leadership sees is how many stories she writes and when."));
+  const buyer = read("lib/buyer-pages.ts");
+  assert.ok(buyer.includes("As a leader on a centre plan you read a story when an educator shares it or sends it to you to check. Beyond those, the most you see is how many stories each educator writes and when."));
+  assert.ok(buyer.includes("On a centre plan you read any story an educator shares or sends you to check, and beyond those the most you see is how many stories each educator writes and when."));
+  assert.match(read("components/policy/PolicyGenerator.tsx"), /On a centre plan a leader reads only what an\s+educator sends or shares\. Beyond that, the most she sees is how many stories each educator writes and when\./);
+  assert.ok(read("lib/feature-catalogue.ts").includes("Invite your team and manage seats. Drafts stay private unless an educator shares them. Apart from what she sends or shares, the most you see is how many stories she writes and when."));
+  const join = read("app/join/page.tsx");
+  assert.match(join, /Apart from what you send or share, the most your centre sees is how many stories you write and when\./);
+  assert.match(join, /Apart from what you send or share, the most your leader\s+sees is how many stories you write and when\./);
 });
 
 test("P1: /show-your-leader ties where each line came from to the tick she makes when she sends", () => {

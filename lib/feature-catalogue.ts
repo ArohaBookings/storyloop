@@ -100,7 +100,7 @@ export const FEATURE_CATALOGUE: CatalogueGroup[] = [
     image: "/images/scenes/team.jpg",
     imageAlt: "Three educators planning together around a low table with a laptop showing StoryLoop",
     items: [
-      { key: "adminOversight", name: "Team seats and oversight", body: "Invite your team, manage seats, and see who is documenting. Drafts stay private unless an educator shares them." },
+      { key: "adminOversight", name: "Team seats and oversight", body: "Invite your team and manage seats. Drafts stay private unless an educator shares them. Apart from what she sends or shares, the most you see is how many stories she writes and when." },
       { key: "centreQualityCalibration", name: "Centre quality calibration", body: "Shared guidance so stories are consistent across rooms without an approval queue." },
       { key: "planningBoard", name: "Planning board", body: "Emerging interests from recent stories, turned into a weekly planning conversation." },
       { key: "roomPlanningBrief", name: "Room planning brief", body: "What to notice, set up, ask families and discuss next, from the room's recent stories." },

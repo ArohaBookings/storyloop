@@ -201,7 +201,7 @@ export const SEO_PAGES: Record<string, SeoPage> = {
       {
         title: "Check what the centre can see",
         body:
-          "Worth asking of any tool: does buying it give management the right to read everything staff write? On StoryLoop centre plans, leadership sees that an educator is documenting and when, and sees the writing itself only for educators who turn sharing on. Documentation is professional work about real children, and a purchase order is not consent.",
+          "Worth asking of any tool: does buying it give management the right to read everything staff write? On StoryLoop centre plans, leadership reads only what an educator sends or shares, and sharing is off until she turns it on. Beyond that, the most leadership sees is how many stories she writes and when. Documentation is professional work about real children, and a purchase order is not consent.",
       },
     ],
     faqs: [
@@ -228,7 +228,7 @@ export const SEO_PAGES: Record<string, SeoPage> = {
       {
         question: "Can management read what educators write?",
         answer:
-          "On StoryLoop, only if the educator turns sharing on. Centre leadership always sees activity, meaning how much someone is writing and when, and sees the content only with that educator's consent, which they can withdraw at any time.",
+          "On StoryLoop, only what an educator sends to be checked or shares by turning sharing on, which she can turn off at any time. Beyond that, the most centre leadership sees is how many stories she writes and when.",
       },
       {
         question: "Is there a free way to try it before committing a centre budget?",

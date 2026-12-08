@@ -250,8 +250,8 @@ export default function PolicyGenerator() {
           </p>
           <p className="mt-1.5 text-sm leading-relaxed text-ink-600">
             StoryLoop was built around these principles: drafts stay private to the educator, nothing is invented, a
-            child&apos;s words are kept exactly, and nothing is shared without review. Centre plans let leadership see who is
-            documenting without reading anyone&apos;s drafts unless they choose to share.
+            child&apos;s words are kept exactly, and nothing is shared without review. On a centre plan a leader reads only what an
+            educator sends or shares. Beyond that, the most she sees is how many stories each educator writes and when.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Link href="/signup" className="btn-primary text-sm" onClick={() => track("cta_click", { cta: "ai_policy_signup", country })}>
