@@ -6,8 +6,8 @@ import { trackEvent } from "@/lib/analytics/track-event";
 import { leaderCardHeading, type LeaderCardTrigger } from "@/lib/leader-card";
 
 /**
- * "Send this to my leader" (lib/leader-card.ts): mounted under a story only
- * after she copies it. It asks the server once whether to show (the server
+ * "Send this to my leader" (lib/leader-card.ts): mounted under a story after
+ * she copies it, or (LEADER_PUSH_ON) when it was saved from her third on. It asks the server once whether to show (the server
  * offers it once ever), and shows quietly in the page, never over it. "Send it
  * to my leader" opens the story's own leader check (the caller's onSend); "No
  * thanks" hides it for good.
@@ -17,9 +17,9 @@ import { leaderCardHeading, type LeaderCardTrigger } from "@/lib/leader-card";
  * page it took the slot; onDeclined tells it the server said no (or could not
  * be asked) for this story, so a copy may count toward the review ask.
  * Events (3 Dec 2026, F5): leader_prompt_shown and leader_prompt_tap, funnel
- * steps with the story's id and what brought the card (a copy, or her third
- * saved story); never a word of the story. trigger is fixed when the server is
- * asked, so a copy after the third-story card does not relabel it.
+ * steps with the story's id and what brought the card (a copy, her third saved
+ * story, or a later one); never a word of the story. trigger is fixed when the
+ * server is asked, so a copy after a saved-story card does not relabel it.
  */
 export default function LeaderCard({
   storyId,

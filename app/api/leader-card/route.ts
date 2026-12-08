@@ -12,8 +12,8 @@ const NO_STORE = { "Cache-Control": "no-store" };
 const hide = () => NextResponse.json({ show: false }, { headers: NO_STORE });
 
 /**
- * "Send this to my leader" (lib/leader-card.ts). After a copy, or when her
- * third story is saved (F5, 3 Dec 2026, LEADER_PUSH_ON), the story page asks
+ * "Send this to my leader" (lib/leader-card.ts). After a copy, or when a story
+ * from her third on is saved (F5, 3 Dec 2026, LEADER_PUSH_ON; 9 Dec repair), the story page asks
  * whether to show the card; a "show" is kept here (it is offered once
  * ever) and so is "No thanks". Every answer is worked out on the server from
  * her own account, and any failure answers "no card": a card that should not

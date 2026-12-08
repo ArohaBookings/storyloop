@@ -561,7 +561,7 @@ export const EVENTS = {
   },
   // Lane B, in the app and the sample centre.
   leader_prompt_shown: {
-    where: "/generate: the quiet 'send to your leader' card shown, after a copy or when her third story is saved (F5, LEADER_PUSH_ON). Once ever per account",
+    where: "/generate: the quiet 'send to your leader' card shown, after a copy or when a story from her third on is saved with the screen free (F5, LEADER_PUSH_ON; 9 Dec repair). Once ever per account",
     consent: "any",
     isNew: true,
     keys: { story_id: ID, trigger: oneOf(...LEADER_PROMPT_TRIGGERS) },
