@@ -57,6 +57,8 @@ test("every switch of this build is in one file, and turning every true there to
     "sample-centre": true,
     "ero-internal-evaluation": true,
     "choosing-documentation-software": true,
+    // 8 Dec 2026 (the 10 Dec release, P5): the page an educator sends her leader, on.
+    "show-your-leader": true,
   });
   const names = Object.keys(switches.EVERY_SWITCH);
   assert.equal(names.length, Object.keys(switches.BUILD_SWITCHES).length + Object.keys(switches.HELD_PAGE_ON).length);

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BookOpenCheck, Mic, MessageCircleHeart, QrCode, UsersRound, Wand2, Camera } from "lucide-react";
 import { GuideCta, GuideFaq, GuideFigure, GuideHero, GuidePage, GuideSection, RELATED, RelatedGuides } from "@/components/marketing/Guide";
 import { ACCURACY_REPORT as R } from "@/lib/accuracy-report";
+import { heldPageOn } from "@/lib/held-pages";
 
 export const metadata: Metadata = {
   title: { absolute: "Learning stories without the late nights | StoryLoop" },
@@ -46,7 +47,22 @@ const FAQS = [
   },
   {
     q: "How much does it cost?",
-    a: "Free forever for 3 stories a month, no card. Educator is NZ$21 or A$19 a month for unlimited stories, after a 7-day free trial. Educator Pro is NZ$33 or A$29 a month. If your centre pays, one Centre plan covers up to 10 or 25 educators.",
+    a: (
+      <>
+        Free forever for 3 stories a month, no card. Educator is NZ$21 or A$19 a month for unlimited stories, after a 7-day free trial. Educator Pro is
+        NZ$33 or A$29 a month. If your centre pays, one Centre plan covers up to 10 or 25 educators.
+        {/* 8 Dec 2026: the page she sends her leader (held page "show-your-leader"). */}
+        {heldPageOn("show-your-leader") && (
+          <>
+            {" "}
+            <Link href="/show-your-leader" className="font-semibold text-clay-700 underline" data-track="for_educators_show_leader">
+              Show your leader, in two minutes
+            </Link>
+            .
+          </>
+        )}
+      </>
+    ),
   },
 ];
 

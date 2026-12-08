@@ -32,6 +32,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...LIVE_BUYER_PAGE_SLUGS,
     // The sample centre a leader opens with no account (F9, 3 Dec 2026): listed only while its held switch is on.
     ...(heldPageOn("sample-centre") ? ["sample-centre"] : []),
+    // 8 Dec 2026: the page an educator sends her leader (held page "show-your-leader").
+    ...(heldPageOn("show-your-leader") ? ["show-your-leader"] : []),
   ];
 
   const reviewedAt = (slug: string) => SEO_PAGES[slug]?.reviewedAt ?? (BUYER_PAGES as Record<string, { reviewedAt: string } | undefined>)[slug]?.reviewedAt;

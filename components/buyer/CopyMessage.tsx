@@ -20,6 +20,8 @@ export default function CopyMessage({
   copyLabel,
   editable = false,
   emailSubject,
+  emailLabel = "Email it to the centre",
+  rows,
   hint,
 }: {
   /** The message, with {greeting} where the greeting goes. */
@@ -32,6 +34,10 @@ export default function CopyMessage({
   editable?: boolean;
   /** Set to offer "Email it" as well. */
   emailSubject?: string;
+  /** The email button's words (8 Dec 2026: /show-your-leader emails her leader, not the centre). */
+  emailLabel?: string;
+  /** Lines shown before it scrolls (a longer message on /show-your-leader). */
+  rows?: number;
   hint?: string;
 }) {
   const [greeting, setGreeting] = useState("Hi");
@@ -80,7 +86,7 @@ export default function CopyMessage({
         value={text}
         readOnly={!editable}
         onChange={(event) => { setText(event.target.value); setTouched(true); }}
-        rows={editable ? 6 : 5}
+        rows={rows ?? (editable ? 6 : 5)}
         className="input resize-none text-[15px] leading-relaxed sm:text-sm"
         data-testid="buyer-message"
       />
@@ -96,7 +102,7 @@ export default function CopyMessage({
             className="btn-secondary w-full justify-center py-3.5 text-base sm:w-auto"
             data-track={`${action}_email`}
           >
-            <Mail className="h-4 w-4" /> Email it to the centre
+            <Mail className="h-4 w-4" /> {emailLabel}
           </a>
         )}
       </div>

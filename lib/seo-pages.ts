@@ -732,6 +732,8 @@ export const SEO_PAGES: Record<string, SeoPage> = {
         title: "Educator: NZ$21 or A$19 a month",
         body:
           "Unlimited stories for one educator, voice notes and saved history. Starts with a 7-day free trial; cancel in Billing before it ends and you pay nothing.",
+        // 8 Dec 2026: the educator who would rather her centre had it (held page "show-your-leader"; liveLinks drops it while off).
+        links: [{ label: "Show your leader StoryLoop, in two minutes", href: "/show-your-leader" }],
       },
       {
         title: "Educator Pro: NZ$33 or A$29 a month",

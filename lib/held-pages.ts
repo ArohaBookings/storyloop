@@ -28,6 +28,11 @@
  *   team's stories, NZ leaders (lib/seo-pages-2026-12.ts).
  * - "choosing-documentation-software" (F13, lane A): a director's checklist
  *   for choosing documentation software, no product named.
+ * The 10 December 2026 release (storyloop-ops/reports/week-2026-12-08):
+ * - "show-your-leader" (P5): /show-your-leader, the two-minute case an
+ *   educator forwards to her leader (lib/show-your-leader.ts). Off: 404, not in
+ *   the sitemap, and no page links to it (lib/buyer-pages.ts isHeldPath);
+ *   llms.txt is static and names it while it is on.
  * A page reads its switch with heldPageOn() from this file, never from
  * lib/build-switches.ts directly, so it needs no SWITCH_READERS entry.
  */

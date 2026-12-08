@@ -144,6 +144,9 @@ export const HELD_PAGE_ON = {
   "sample-centre": true,
   "ero-internal-evaluation": true,
   "choosing-documentation-software": true,
+  // The 10 December 2026 release (week-2026-12-08 meeting, section 8): the page an
+  // educator sends her leader today (P5). On.
+  "show-your-leader": true,
 } as const satisfies Record<string, boolean>;
 
 /** The behaviour switches (five from 25 Nov, five from 3 Dec), for tests and the admin view. */
