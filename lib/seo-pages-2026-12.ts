@@ -29,7 +29,7 @@ export const DEC_2026_PAGES: Record<string, SeoPage> = {
     heading: "ERO internal evaluation, using the stories your team already writes.",
     intro:
       "Internal evaluation is how a service looks at what it does, asks how well it is working for tamariki, and decides what to change. ERO describes it as a cycle of noticing, investigating, collaborative sense-making, prioritising to take action, and monitoring and evaluating impact. The best evidence for most questions is already in your team's learning stories: what tamariki did and said, and how kaiako responded.",
-    reviewedAt: "2026-12-02",
+    reviewedAt: "2026-12-09",
     sections: [
       {
         title: "1. Noticing",
@@ -97,7 +97,7 @@ export const DEC_2026_PAGES: Record<string, SeoPage> = {
     heading: "Childcare documentation software: eight questions to ask first.",
     intro:
       "Good childcare documentation software keeps children's information somewhere you can name, keeps each child's own words, lets a leader check a story quickly, and lets you take everything with you if you leave. These are the eight questions to ask any provider before you sign up, and what to look for in the answer. Under each one is how StoryLoop answers it today.",
-    reviewedAt: "2026-12-02",
+    reviewedAt: "2026-12-09",
     sections: [
       {
         title: "1. Where is children's information stored?",
