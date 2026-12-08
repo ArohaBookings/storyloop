@@ -18,7 +18,7 @@ const SOURCE = "components/centre/CentreProofLine.tsx";
 const text = (html: string) => html.replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, "").replace(/&#x27;|&apos;/g, "'").replace(/\s+/g, " ").trim();
 
 test("the proof reads the report's numbers and date, and says what /accuracy says", () => {
-  const html = renderToStaticMarkup(React.createElement(CentreProofLine));
+  const html = renderToStaticMarkup(React.createElement(CentreProofLine, { trialWords: centreTrialWords(new Date()) }));
   const words = text(html);
   const R = ACCURACY_REPORT;
   assert.ok(words.includes(`${R.drafts - R.wordsInChildMouth} of ${R.drafts} drafts`), words);
@@ -43,13 +43,19 @@ test("no number is typed into the component", () => {
 });
 
 test("three next steps, the free period only from the shared wording, and nothing new promised", () => {
-  const html = renderToStaticMarkup(React.createElement(CentreProofLine));
+  const html = renderToStaticMarkup(React.createElement(CentreProofLine, { trialWords: centreTrialWords(new Date()) }));
   const steps = html.slice(html.indexOf('data-testid="centre-next-steps"'));
   assert.equal((steps.match(/<li>/g) ?? []).length, 3);
   assert.ok(text(steps).includes(`It is ${centreTrialWords(new Date())}, no card.`));
   const source = readFileSync(SOURCE, "utf8");
-  assert.match(source, /It is <CentreTrialWords \/>, no card\./);
+  assert.match(source, /It is <CentreTrialWords initial=\{trialWords\} \/>, no card\./);
+  // The server works the words out, so a page built in December hydrates cleanly in January.
+  for (const page of ["app/[slug]/page.tsx", "app/sample-centre/page.tsx"]) {
+    assert.match(readFileSync(page, "utf8"), /<CentreProofLine trialWords=\{centreTrialWords\(new Date\(\)\)\}/, page);
+  }
   assert.ok(!/31 January|30 days|free month/.test(source.replace(/\/\*[\s\S]*?\*\//g, "")), "never a typed length");
+  // Line 3 speaks of the educators she invites: a member added by a check's tick has her counts hidden until she shares.
+  assert.ok(text(steps).includes("For each educator you invite, you see how many stories she writes and when."));
   const words = text(html);
   assert.ok(!/refund|money back|set ?up for you|we set|guarantee|certif|accredit/i.test(words), "no new promise");
   assert.ok(!words.includes("—"), "no em dash");

@@ -33,7 +33,11 @@ export function centreProofSentence(report: { date: string; notes: number; draft
   return `In our latest accuracy test (${accuracyDate(report.date)}), ${kept} of ${report.drafts} drafts from ${report.notes} notes kept every child's quote word for word.`;
 }
 
-export default function CentreProofLine({ className = "" }: { className?: string }) {
+/**
+ * `trialWords` is the free period worked out on the server (centreTrialWords), so the first paint and
+ * hydration agree on a page built ahead of time; CentreTrialWords updates it in the browser after load.
+ */
+export default function CentreProofLine({ trialWords, className = "" }: { trialWords: string; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   useSeen(box, { onSeen: () => trackEvent("centre_proof_seen", { page: window.location.pathname }) });
   const link = "font-semibold text-clay-700 underline decoration-clay-300 underline-offset-4 hover:text-clay-900";
@@ -49,12 +53,14 @@ export default function CentreProofLine({ className = "" }: { className?: string
         {/* lib/centre-start-client.ts paidPlanDestination -> app/api/centres/start-free (trial_end from
             startFreeTrialEnd, missing_payment_method: "cancel"); app/(app)/centre/page.tsx "Set up your centre" asks
             for the name when none came with her. */}
-        <li>Make your login and name your centre. It is <CentreTrialWords />, no card.</li>
+        <li>Make your login and name your centre. It is <CentreTrialWords initial={trialWords} />, no card.</li>
         {/* app/(app)/centre/page.tsx "Invite your team": paste email addresses, Send invites; lib/centre-invites.ts emails each. */}
         <li>Invite your educators by email from My centre. Each one gets their own login.</li>
-        {/* app/(app)/centre/page.tsx "You see counts and recency for everyone. You see the writing itself only for
-            educators marked as sharing"; components/app/TeamReviewQueue.tsx shows "{author}'s note" with each shared story. */}
-        <li>You see who is writing and when. You read the stories each educator chooses to share, with the note each came from.</li>
+        {/* app/(app)/centre/page.tsx: each invited member's row shows "{n} stories in 30 days · last wrote ..." and "You see
+            the writing itself only for educators marked as sharing"; components/app/TeamReviewQueue.tsx shows "{author}'s
+            note" with each shared story. Only members added by a leader-check tick have their counts hidden
+            (lib/centre-roster-privacy.ts), so the line speaks of the educators she invites. */}
+        <li>For each educator you invite, you see how many stories she writes and when. You read the ones she chooses to share, with the note each came from.</li>
       </ol>
     </div>
   );

@@ -29,7 +29,7 @@ import type { TransitionFramework, TransitionMode } from "@/lib/ai/transition-dr
 import PrintableCard from "@/components/marketing/PrintableCard";
 import CentreMonthBand from "@/components/marketing/CentreMonthBand";
 import CentreTrialWords from "@/components/centre/CentreTrialWords";
-import { centreTrialWordsCapital } from "@/lib/centre-offer";
+import { centreTrialWords, centreTrialWordsCapital } from "@/lib/centre-offer";
 import { RelatedGuides } from "@/components/marketing/Guide";
 import { SLUG_PRINTABLES, relatedFor } from "@/components/marketing/guide-links";
 import { INTERNATIONAL_SLUG_FRAMEWORK } from "@/lib/seo-pages-international";
@@ -463,7 +463,7 @@ export default async function SeoPage({ params }: PageProps) {
                       <CentrePriceWords />, unlimited children.
                     </span>
                     {/* B2 (9 Dec 2026): what a leader needs before she presses it: one proof from /accuracy and what happens next. */}
-                    <CentreProofLine className="mt-2 max-w-md" />
+                    <CentreProofLine trialWords={centreTrialWords(new Date())} className="mt-2 max-w-md" />
                   </span>
                   {/* The sample centre (F9, 3 Dec 2026): a leader looks before she signs up. Follows its held switch. */}
                   {heldPageOn("sample-centre") && (
