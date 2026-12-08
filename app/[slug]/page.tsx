@@ -452,7 +452,8 @@ export default async function SeoPage({ params }: PageProps) {
                 // the job, one button, the free period as it stands that day with no card, and the
                 // flat price in her currency. The founding offer and the rest follow below.
                 <>
-                  <span className="flex flex-col gap-1">
+                  {/* A div, not a span (RPC-3, 9 Dec 2026): it holds the proof block's div, p and ol. Same flex column, same look. */}
+                  <div className="flex flex-col gap-1">
                     <Link href="/signup?plan=centre_starter" className="btn-primary justify-center" data-track="guide_hero_centre_month">
                       Start your centre free
                     </Link>
@@ -464,7 +465,7 @@ export default async function SeoPage({ params }: PageProps) {
                     </span>
                     {/* B2 (9 Dec 2026): what a leader needs before she presses it: one proof from /accuracy and what happens next. */}
                     <CentreProofLine trialWords={centreTrialWords(new Date())} className="mt-2 max-w-md" />
-                  </span>
+                  </div>
                   {/* The sample centre (F9, 3 Dec 2026): a leader looks before she signs up. Follows its held switch. */}
                   {heldPageOn("sample-centre") && (
                     <Link href="/sample-centre" className="btn-secondary justify-center sm:self-start" data-track="for_centres_sample_centre" data-testid="for-centres-sample-centre">

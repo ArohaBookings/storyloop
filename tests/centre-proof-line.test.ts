@@ -90,3 +90,11 @@ test("centre_proof_seen carries the page path only, once per view", () => {
   assert.deepEqual(Object.keys(EVENTS.centre_proof_seen.keys), ["page"]);
   assert.match(readFileSync(SOURCE, "utf8"), /useSeen\(box, \{ onSeen: \(\) => trackEvent\("centre_proof_seen", \{ page: window\.location\.pathname \}\) \}\)/);
 });
+
+test("RPC-3: on /for-centres the proof block (div, p, ol) sits in a div, never inside a span", () => {
+  const route = readFileSync("app/[slug]/page.tsx", "utf8");
+  const at = route.indexOf("<CentreProofLine");
+  const opened = route.lastIndexOf('<div className="flex flex-col gap-1">', at);
+  assert.ok(opened > 0 && opened > route.lastIndexOf('<span className="flex flex-col gap-1">', at), "the column that holds it is a div");
+  assert.match(route.slice(at), /^<CentreProofLine[^\n]*\/>\s*<\/div>/);
+});
