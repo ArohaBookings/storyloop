@@ -132,7 +132,8 @@ test("the centre and pricing guides carry the day's words, and their search text
   assert.ok(centres.sections.some((section) => hasOfferToken(section.title) && hasOfferToken(section.body)));
   assert.equal(
     centres.description,
-    "Your team writes learning stories in the day from a short note, linked to Te Whāriki or the EYLF. One flat price, no per-child fee, and no card to start.",
+    // 8 Dec 2026: re-aimed at "learning story software for childcare centres"; still no free period named.
+    "Learning story software for childcare centres in NZ and Australia: each story drafted from the educator's note, every line traceable. Start free, no card.",
   );
   assert.doesNotMatch(`${centres.title} ${centres.description} ${centres.intro}`, /\d+ days|free until/i);
   const pricing = SEO_PAGES["pricing"];
