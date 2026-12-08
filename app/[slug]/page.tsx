@@ -593,6 +593,9 @@ export default async function SeoPage({ params }: PageProps) {
             before seeing a number. The explanation is still below, for anyone
             who wants it after they know the price. */}
         {page.slug === "pricing" && <Pricing />}
+        {/* 8 Dec 2026: a leader can look at a whole centre before she starts (follows its held switch).
+            Here, not inside components/landing/Pricing.tsx, so the home page is untouched (Leo, 9 Dec). */}
+        {page.slug === "pricing" && <SampleCentreLine surface="pricing" className="mx-auto max-w-2xl px-4 py-4 text-center" />}
 
         {/* A finished example first: these readers searched for one (TransitionExample has the numbers). */}
         {/* On the guides that open on the drafter, the example is at the top already (GuideHeroDrafter). */}

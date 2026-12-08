@@ -37,7 +37,9 @@ test("every leader page that lacked it now carries the line", () => {
   }
   assert.match(readFileSync("app/ai-policy/page.tsx", "utf8"), /<SampleCentreLine surface="ai_policy"/);
   assert.match(readFileSync("app/data-sheet/page.tsx", "utf8"), /<SampleCentreLine surface="data_sheet"/);
-  assert.match(readFileSync("components/landing/Pricing.tsx", "utf8"), /\{!compact && <div[\s\S]*<SampleCentreLine surface="pricing"[\s\S]*<\/div>\}/);
+  // /pricing carries it from the route, never from components/landing (the home page must not change, Leo 9 Dec).
+  assert.match(guide, /\{page\.slug === "pricing" && <SampleCentreLine surface="pricing"/);
+  assert.ok(!readFileSync("components/landing/Pricing.tsx", "utf8").includes("SampleCentreLine"));
 });
 
 test("the sample centre has a visible breadcrumb under /for-centres and a BreadcrumbList", () => {
