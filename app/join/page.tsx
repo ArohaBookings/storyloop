@@ -90,7 +90,7 @@ function JoinInner() {
           <h1 className="font-display text-2xl font-bold text-ink-900">You have joined {centreName}.</h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-600">
             {centreName} covers your plan: unlimited stories, with nothing for you to pay. Your drafts stay private to
-            you. Apart from what you send or share, the most your centre sees is how many stories you write and when.
+            you. Your centre can see that you are writing and when, and nothing more, unless you choose to share.
           </p>
           <Link href="/generate" className="btn-primary mt-5 inline-flex">Write a story</Link>
         </div>
@@ -109,8 +109,8 @@ function JoinInner() {
           </div>
           <p className="mt-4 flex items-start gap-1.5 text-xs leading-relaxed text-ink-500">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-none text-sage-600" />
-            Joining a centre never hands over your writing. Apart from what you send or share, the most your leader
-            sees is how many stories you write and when.
+            Joining a centre never hands over your writing. Leadership sees that you are documenting, not what
+            you documented, until you turn sharing on yourself.
           </p>
         </div>
       )}
