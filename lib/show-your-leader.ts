@@ -52,6 +52,6 @@ export const SHOW_YOUR_LEADER_FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Will my leader see everything I write?",
-    a: "No. You choose which story to send. On a centre plan, sharing is off until you turn it on, but a leader who invites you can see how many stories you write and when.",
+    a: "No. You choose which story to send. On a centre plan, sharing is off until you turn it on. Apart from what you send or share, the most a leader sees is how many stories you write and when.",
   },
 ];

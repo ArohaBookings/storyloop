@@ -1224,7 +1224,7 @@ export const SEO_PAGES: Record<string, SeoPage> = {
       {
         title: "What a leader gets",
         body:
-          "A leader sees which invited educators are writing and when each last wrote, and reads a story when an educator shares it or sends it to be checked. Each educator gets tools for her own documentation: an evidence pack counting each child's coverage, next steps revisited, reflection and family voice, gaps first; a quiet child radar naming children in her notes with no captured moment in 8 working days; a reliever brief for her room on one page. These count children and gaps, never people.",
+          "A leader reads a story when an educator shares it or sends it to be checked, and beyond that sees no more than who is writing and when each last wrote. Each educator gets tools for her own documentation: an evidence pack counting each child's coverage, next steps revisited, reflection and family voice, gaps first; a quiet child radar naming children in her notes with no captured moment in 8 working days; a reliever brief for her room on one page. These count children and gaps, never people.",
       },
       {
         title: "For your educational leader",
@@ -1264,7 +1264,7 @@ export const SEO_PAGES: Record<string, SeoPage> = {
       {
         title: "Educators keep their drafts",
         body:
-          "Sharing is off by default and only the educator can turn it on. A leader sees whether each invited educator is writing and when they last wrote, never the words of a story they were not given. That keeps your team writing honestly, and it is the difference between support and surveillance.",
+          "Sharing is off by default and only the educator can turn it on. Beyond what an educator sends or shares, the most a leader sees is whether they are writing and when they last wrote, never the words of a story they were not given. That keeps your team writing honestly, and it is the difference between support and surveillance.",
       },
     ],
     faqs: [
@@ -1286,7 +1286,7 @@ export const SEO_PAGES: Record<string, SeoPage> = {
       {
         question: "Can a leader see everything an educator writes?",
         answer:
-          "No. A leader sees activity for each invited educator: how many stories they have written and when they last wrote. A leader reads a story only when the educator has switched sharing on or has sent that one story to be checked. The evidence pack, the radar and the reliever brief count children, not staff.",
+          "No. Beyond what an educator sends or shares, the most a leader sees is activity: how many stories they have written and when they last wrote. A leader reads a story only when the educator has switched sharing on or has sent that one story to be checked. The evidence pack, the radar and the reliever brief count children, not staff.",
       },
       {
         question: "Will it make our next review visit calmer?",

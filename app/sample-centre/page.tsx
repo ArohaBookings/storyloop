@@ -98,7 +98,7 @@ export default async function SampleCentrePage({ searchParams }: { searchParams:
             A sample centre. Look around as its leader.
           </h1>
           <p className="mt-3 max-w-3xl text-base leading-relaxed text-ink-600 sm:text-lg">
-            Everything here is made up: the centre, its rooms, {centre.educators.join(", ")} and the children. In your own centre you see how many stories each educator you invite writes, and when. You read the stories she shares, each with the note it came from.{" "}
+            Everything here is made up: the centre, its rooms, {centre.educators.join(", ")} and the children. In your own centre you read the stories an educator shares, with the note each came from. Beyond those, the most you see is how many stories she writes, and when.{" "}
             <Link href={other.href} className="font-semibold text-clay-700 underline underline-offset-2">{other.label}</Link>
           </p>
 

@@ -54,8 +54,10 @@ test("three next steps, the free period only from the shared wording, and nothin
     assert.match(readFileSync(page, "utf8"), /<CentreProofLine trialWords=\{centreTrialWords\(new Date\(\)\)\}/, page);
   }
   assert.ok(!/31 January|30 days|free month/.test(source.replace(/\/\*[\s\S]*?\*\//g, "")), "never a typed length");
-  // Line 3 speaks of the educators she invites: a member added by a check's tick has her counts hidden until she shares.
-  assert.ok(text(steps).includes("For each educator you invite, you see how many stories she writes and when."));
+  // Line 3 gives the most she sees: a member with a ticked "add me" on a check claimed in this centre (added by the
+  // tick, or invited after it) has her counts hidden until she shares (lib/centre-roster-privacy.ts tickJoinedIds).
+  assert.ok(text(steps).includes("You read the stories each educator chooses to share, with the note each came from. Beyond those, the most you see is how many stories she writes and when."));
+  assert.ok(!/you invite, you see|educator you invite/.test(text(steps)), "never that inviting her is enough to see her counts");
   const words = text(html);
   assert.ok(!/refund|money back|set ?up for you|we set|guarantee|certif|accredit/i.test(words), "no new promise");
   assert.ok(!words.includes("—"), "no em dash");

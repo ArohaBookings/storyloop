@@ -58,9 +58,10 @@ export default function CentreProofLine({ trialWords, className = "" }: { trialW
         <li>Invite your educators by email from My centre. Each one gets their own login.</li>
         {/* app/(app)/centre/page.tsx: each invited member's row shows "{n} stories in 30 days · last wrote ..." and "You see
             the writing itself only for educators marked as sharing"; components/app/TeamReviewQueue.tsx shows "{author}'s
-            note" with each shared story. Only members added by a leader-check tick have their counts hidden
-            (lib/centre-roster-privacy.ts), so the line speaks of the educators she invites. */}
-        <li>For each educator you invite, you see how many stories she writes and when. You read the ones she chooses to share, with the note each came from.</li>
+            note" with each shared story. A member with a ticked "add me" on a check claimed in this centre (added by the
+            tick, or invited after it) shows no counts until she shares (lib/centre-roster-privacy.ts tickJoinedIds), so
+            the line says the most a leader sees, never that she always sees counts. */}
+        <li>You read the stories each educator chooses to share, with the note each came from. Beyond those, the most you see is how many stories she writes and when.</li>
       </ol>
     </div>
   );
