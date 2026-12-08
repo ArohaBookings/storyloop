@@ -33,7 +33,7 @@ export default function EroEvaluationExample() {
       <p className="mt-2 border-t border-sage-100 pt-2 text-xs leading-relaxed text-ink-500">
         From our made-up sample centre: no real centre, child or kaiako.{" "}
         {heldPageOn("sample-centre") && (
-          <Link href="/sample-centre" className="inline-flex min-h-[44px] items-center font-semibold text-clay-700 underline decoration-clay-300 underline-offset-2 sm:min-h-0" data-track="ero_example_sample_centre">
+          <Link href="/sample-centre" className="flex min-h-[44px] items-center font-semibold sm:inline-flex text-clay-700 underline decoration-clay-300 underline-offset-2 sm:min-h-0" data-track="ero_example_sample_centre">
             Open the sample centre
           </Link>
         )}
