@@ -1,5 +1,18 @@
 import type { NextConfig } from "next";
+import { HTML_LIMITED_BOT_UA_RE } from "next/dist/shared/lib/router/utils/html-bots";
 import { STATEMENTS_PAY_TODAY } from "./lib/build-switches";
+
+// AI crawlers and fetchers that read HTML without running JavaScript (RPS-6, 9 Dec 2026). On a page
+// rendered per request (/sample-centre), Next streams the title, description, robots and canonical
+// into the body for any agent not on its HTML-limited list, so these got no title in the head.
+// Setting htmlLimitedBots REPLACES Next's default list, so the value is that default (read from the
+// installed Next, so an upgrade keeps its own list) plus these. Googlebot runs JavaScript and stays off.
+export const AI_HTML_LIMITED_BOTS = [
+  "GPTBot", "ChatGPT-User", "OAI-SearchBot",
+  "ClaudeBot", "Claude-User", "Claude-SearchBot",
+  "PerplexityBot", "Perplexity-User",
+  "meta-externalagent", "meta-externalfetcher", "meta-webindexer",
+];
 
 const nextConfig: NextConfig = {
   images: {
@@ -8,6 +21,7 @@ const nextConfig: NextConfig = {
     ],
   },
   reactStrictMode: true,
+  htmlLimitedBots: new RegExp(`${HTML_LIMITED_BOT_UA_RE.source}|${AI_HTML_LIMITED_BOTS.join("|")}`, "i"),
   poweredByHeader: false,
   // Links in the 29 Sep 2026 Facebook posts lost the space after them, so the
   // next word became part of the address and the page was a 404 (found 19 Oct
