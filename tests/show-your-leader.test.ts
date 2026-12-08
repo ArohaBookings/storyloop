@@ -62,3 +62,11 @@ test("RRM-2: the 'see everything' answer says a centre leader sees her story cou
   // app/(app)/centre/page.tsx: each member's row shows "{n} stories in 30 days · last wrote ...".
   assert.equal(faq?.a, "No. You choose which story to send. On a centre plan, sharing is off until you turn it on, but your leader can see how many stories you write and when.");
 });
+
+test("RPS-1: /show-your-leader has its own share card, held with the page, and twitter words", () => {
+  const card = readFileSync("app/show-your-leader/opengraph-image.tsx", "utf8");
+  assert.match(card, /if \(!heldPageOn\("show-your-leader"\)\) notFound\(\);/);
+  assert.match(card, /title: "Show your leader, in two minutes\."/);
+  assert.doesNotMatch(card, /\$\d|NZ\$|A\$/, "no price on the card");
+  assert.match(readFileSync("app/show-your-leader/page.tsx", "utf8"), /twitter: \{\s*card: "summary_large_image",\s*title: "[^"]+",\s*description: "[^"]+",/);
+});

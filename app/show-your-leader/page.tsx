@@ -32,6 +32,11 @@ export function generateMetadata(): Metadata {
       url: `${SITE_URL}/show-your-leader`,
       type: "website",
     },
+    twitter: {
+      card: "summary_large_image",
+      title: "Show your leader StoryLoop, in two minutes",
+      description: "A message in your own words, the links your leader will ask for, and how to send one of your own stories.",
+    },
   };
 }
 

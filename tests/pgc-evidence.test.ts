@@ -191,3 +191,11 @@ test("every question is answered in one standalone paragraph, and the FAQ schema
   assert.match(page, /"@type": "FAQPage"/);
   assert.match(page, /<GuideFaq items=\{PGC_FAQS\} \/>/);
 });
+
+test("RPS-1: the page has its own share card, held with the page, and twitter words", () => {
+  const card = readFileSync("app/professional-growth-cycle-evidence/opengraph-image.tsx", "utf8");
+  assert.match(card, /if \(!heldPageOn\(PGC_SLUG\)\) notFound\(\);/);
+  assert.match(card, /title: `\$\{PGC_H1_LEAD\} \$\{PGC_H1_REST\}`/);
+  assert.doesNotMatch(card, /\$\d|NZ\$|A\$/, "no price on the card");
+  assert.match(readFileSync("app/professional-growth-cycle-evidence/page.tsx", "utf8"), /twitter: \{ card: "summary_large_image", title: PGC_TITLE, description: PGC_DESCRIPTION \}/);
+});

@@ -41,6 +41,7 @@ export function generateMetadata(): Metadata {
     alternates: { canonical: PGC_PATH },
     robots: { index: true, follow: true },
     openGraph: { title: PGC_TITLE, description: PGC_DESCRIPTION, url: `${SITE_URL}${PGC_PATH}`, type: "article" },
+    twitter: { card: "summary_large_image", title: PGC_TITLE, description: PGC_DESCRIPTION },
   };
 }
 
