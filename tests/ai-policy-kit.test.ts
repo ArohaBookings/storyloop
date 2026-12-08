@@ -170,3 +170,24 @@ test("the kit's events carry listed keys only, and nothing typed in the form", (
   assert.match(source, /const event = \{ doc: doc\.kind, country: country === "AU" \? "au" : "nz" \} as const;/);
   assert.ok(!/fetch\(/.test(source), "the generator sends nothing anywhere");
 });
+
+test("RRM-3: the notice tells families an approved tool does not train on the service's documentation, as section 3 says", () => {
+  each((input) => {
+    const section3 = generateAiPolicy(input).sections.find((s) => s.heading === "3. Approved tools")!.paragraphs.join(" ");
+    const { educator } = input.country === "NZ" ? { educator: "kaiako" } : { educator: "educator" };
+    assert.ok(section3.includes(`keeps drafts private to the ${educator}, does not use our documentation to train its models`), `${input.country}/${input.familyNotice}: section 3`);
+    assert.ok(notice(input).includes(`• A tool goes on our approved list only after we have checked that it keeps drafts private to the ${educator} and does not use our documentation to train its models.`), `${input.country}/${input.familyNotice}: notice`);
+  });
+});
+
+test("RRM-7: opt-in and opt-out notices say how to say yes or no; the inform notice adds nothing", () => {
+  for (const country of COUNTRIES) {
+    const optIn = notice({ ...base, country, familyNotice: "opt_in" });
+    const optOut = notice({ ...base, country, familyNotice: "opt_out" });
+    const inform = notice({ ...base, country, familyNotice: "inform" });
+    assert.ok(optIn.includes(`${familyCommitment({ ...base, country, familyNotice: "opt_in" })}\nTo say yes or no, tell any of our team.`), `${country} opt in`);
+    assert.ok(optOut.includes(`${familyCommitment({ ...base, country, familyNotice: "opt_out" })}\nIf you would rather we did not, tell any of our team.`), `${country} opt out`);
+    assert.ok(!/tell any of our team/.test(inform), `${country} inform`);
+    assert.ok(!/tell any of our team/.test(optIn.replace("To say yes or no, tell any of our team.", "")), "said once");
+  }
+});

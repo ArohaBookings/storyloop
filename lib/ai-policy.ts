@@ -286,6 +286,17 @@ function toolList(input: PolicyInput) {
   return input.approvedTools.length ? input.approvedTools.join(", ") : "(List the tools your service approves here)";
 }
 
+/**
+ * RRM-7 (9 Dec 2026): how a whānau or family says yes or no. Section 6 of the policy says the service
+ * records and honours the choice but not how to make it, so the notice says so in its own words.
+ * Nothing is added when the service only informs.
+ */
+const FAMILY_REPLY: Record<FamilyNoticeApproach, string[]> = {
+  inform: [],
+  opt_out: ["If you would rather we did not, tell any of our team."],
+  opt_in: ["To say yes or no, tell any of our team."],
+};
+
 export function generateFamilyNotice(raw: Partial<PolicyInput>): KitDocument {
   const input = normalizePolicyInput(raw);
   const { curriculum, children, Children, child, families, educators, educator } = countryWords(input.country);
@@ -308,11 +319,13 @@ export function generateFamilyNotice(raw: Partial<PolicyInput>): KitDocument {
           `• Your ${child}'s own words are kept exactly as they said them.`,
           `• ${Children}'s names, photos, health or developmental information and family circumstances never go into a general AI tool that is not on our approved list.`,
           `• The tools we have approved: ${toolList(input)}.`,
+          // RRM-3 (9 Dec 2026): section 3 of the policy, in the service's voice. Section 3 carries it for every answer.
+          `• A tool goes on our approved list only after we have checked that it keeps drafts private to the ${educator} and does not use our documentation to train its models.`,
         ],
       },
       {
         heading: "Our commitment to you",
-        paragraphs: [familyCommitment(input)],
+        paragraphs: [familyCommitment(input), ...FAMILY_REPLY[input.familyNotice]],
       },
       {
         heading: "Questions",
