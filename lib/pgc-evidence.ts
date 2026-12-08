@@ -146,7 +146,7 @@ export const PGC_FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Can my leader see the stories I write in StoryLoop?",
-    a: "Only the ones you send. Under a saved story, Send this story to your leader gives them that one story with your note beside it. On a centre plan, sharing is off until you turn it on.",
+    a: "Only the ones you send or share. Under a saved story, Send this story to your leader gives them that one story with your note beside it. On a centre plan, sharing your stories is off until you turn it on, but your leader can see how many stories you write and when.",
   },
   {
     q: "Does StoryLoop write the story for me?",
