@@ -105,7 +105,8 @@ test("the card takes the story's one prompt slot: it does not even ask while ano
   // Pin changed 9 Dec 2026 (R1, third pass): the guard no longer waits on canShow for every mode (a saved-story card
   // decides in its first frame); the copy card still waits for the slot before it asks.
   assert.match(card, /if \(!storyId \|\| asked\.current === storyId\) return;/);
-  assert.match(card, /if \(!canShow\) return;\n\s*asked\.current = storyId;\n\s*setAskedWith\(why\);\n\s*fetch\("\/api\/leader-card"/, "the copy card does not even ask while another card holds the slot");
+  // Pin changed 9 Dec 2026 (R7, fourth pass): the copy card tells the page its check is out just before it sends it.
+  assert.match(card, /if \(!canShow\) return;\n\s*asked\.current = storyId;\n\s*setAskedWith\(why\);\n\s*\/\/[^\n]*\n\s*checking\.current\?\.\(true\);\n\s*fetch\("\/api\/leader-card"/, "the copy card does not even ask while another card holds the slot");
   assert.match(card, /shown\.current\?\.\(\);/);
   assert.match(card, /if \(!show \|\| !canShow\) return null;/, "and it stays out of sight if another card took the slot first");
   // Send: the card leaves first, then the page moves, so the leader check lands with its heading on screen.
@@ -327,7 +328,8 @@ test("RR-1: the page asks 'eligible' in its own effect on the loading state, and
   const page = readFileSync("app/(app)/generate/page.tsx", "utf8");
   // Pins changed 9 Dec 2026 (R2, third pass): each ask is tagged with its writing (D).
   assert.match(page, /useEffect\(\(\) => \{\n\s*if \(loading\) leaderWriting\.current \+= 1;\n\s*\}, \[loading\]\);/, "one writing per story started, counted on loading only");
-  assert.match(page, /useEffect\(\(\) => \{\n\s*if \(!loading \|\| !LEADER_PUSH_ON\) return;\n\s*const writing = leaderWriting\.current;\n\s*const trigger = leaderEligibilityAsk\(\{ totalAtLoad: accountAtLoad\?\.totalStories \?\? null, savedThisPage: savedThisPage\.current\.size, answered: leaderAnswered\.current, eligibility: leaderEligible\.current\.state \}\);\n\s*const \{ next, ask \} = leaderAskOnWrite\(leaderEligible\.current, writing, trigger\);/);
+  // Pin changed 9 Dec 2026 (R7, fourth pass): no eligible read while a copy card's check is out.
+  assert.match(page, /useEffect\(\(\) => \{\n\s*if \(!loading \|\| !LEADER_PUSH_ON\) return;\n\s*const writing = leaderWriting\.current;\n\s*const trigger = leaderEligibilityAsk\(\{ totalAtLoad: accountAtLoad\?\.totalStories \?\? null, savedThisPage: savedThisPage\.current\.size, answered: leaderAnswered\.current, copyChecking: leaderCopyChecks\.current > 0, eligibility: leaderEligible\.current\.state \}\);\n\s*const \{ next, ask \} = leaderAskOnWrite\(leaderEligible\.current, writing, trigger\);/);
   assert.match(page, /JSON\.stringify\(\{ action: "eligible", trigger: ask \}\)/);
   // Pins changed 9 Dec 2026 (R3, third pass): an error answer is not a "no" (it used to be kept as no for the page).
   assert.match(page, /\.then\(async \(response\) => leaderServerAnswer\(response\.ok, await response\.json\(\)\.catch\(\(\) => null\)\)\)\n\s*\.catch\(\(\) => "error" as const\)/);
@@ -553,4 +555,40 @@ test("R6: a painted card's check that never landed is retried once, and the retr
   const route = readFileSync("app/api/leader-card/route.ts", "utf8");
   assert.equal((route.match(/\.insert\(/g) ?? []).length, 2, "no new write: No thanks and the offer, as before");
   assert.ok(route.indexOf("offeredBefore: offered.count ?? 0") < route.indexOf("event_type: LEADER_CARD_OFFERED_EVENT"), "a retry after a kept offer is answered by the once-ever rule, and keeps nothing");
+});
+
+// ---- Fourth pass, 9 Dec 2026 (R7, V1): one tab. She taps Copy (the copy card sends check), then Regenerate before it
+// returns. The copy card leaves the page; its late yes still keeps the offer. An eligible read sent beside that check said
+// yes, the new story painted with the card, its check got a rule no and the card was withdrawn, moving her story. Now no
+// eligible read is sent while a copy check is out, so that writing brings no card. ----
+test("R7: no eligible read while a copy card's check is out; the next writing asks as before", () => {
+  const base = { totalAtLoad: 5, savedThisPage: 0, answered: false, eligibility: "unknown" as const, pushOn: true };
+  assert.equal(leaderEligibilityAsk({ ...base, copyChecking: true }), null, "the check may be keeping the offer right now");
+  assert.equal(leaderEligibilityAsk({ ...base, copyChecking: false }), "later_story", "once it has settled, the next writing asks");
+  assert.equal(leaderEligibilityAsk(base), "later_story", "no copy check: as before");
+  assert.equal(leaderEligibilityAsk({ ...base, copyChecking: false, pushOn: false }), null, "switch off: never asked (E)");
+  // V1 replayed: Copy then Regenerate at once. The writing asks nothing, so its save brings no card and nothing is withdrawn.
+  const writing = leaderAskOnWrite(LEADER_ASK_START, 1, leaderEligibilityAsk({ ...base, copyChecking: true }));
+  assert.equal(writing.ask, null, "nothing sent");
+  assert.equal(leaderAskAtSave(writing.next, 1, leaderCardDue(5, 1, false, true)).withStory, null, "the regenerated story paints with no card");
+  // Its late yes kept the offer: the next writing asks and the server's rule says no, for the page.
+  const next = leaderAskOnWrite(leaderAskAtSave(writing.next, 1, "later_story").next, 2, leaderEligibilityAsk({ ...base, savedThisPage: 1 }));
+  assert.equal(next.ask, "later_story");
+  assert.equal(showsLeaderCard({ ...writer, stories: 7, trigger: "later_story", pushOn: true, offeredBefore: 1 }), false);
+  assert.equal(leaderAskAtSave(leaderAskAnswered(next.next, 2, "no"), 2, "later_story").withStory, null, "and never a card that a rule then takes back");
+});
+
+test("R7: the copy card says when its check is out and when it settles, even after it has left the page", () => {
+  const card = readFileSync("components/app/LeaderCard.tsx", "utf8");
+  const copy = card.slice(card.indexOf("if (!canShow) return;\n    asked.current"));
+  const out = copy.indexOf("checking.current?.(true);");
+  const send = copy.indexOf('fetch("/api/leader-card"');
+  const settled = copy.indexOf(".finally(() => checking.current?.(false))");
+  const guard = copy.indexOf("if (!mounted.current) return;");
+  assert.ok(out > 0 && out < send, "out before it is sent");
+  assert.ok(settled > send && settled < guard, "settled before the unmount guard, so a late answer still counts it back");
+  assert.equal((card.match(/checking\.current\?\.\(/g) ?? []).length, 2, "the copy check only (the saved-story card's check keeps an offer that is already on screen)");
+  const page = readFileSync("app/(app)/generate/page.tsx", "utf8");
+  assert.match(page, /const leaderCopyChecks = useRef\(0\);/);
+  assert.match(page, /onChecking=\{\(busy\) => \{ leaderCopyChecks\.current \+= busy \? 1 : -1; \}\}/);
 });

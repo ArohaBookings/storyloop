@@ -44,6 +44,7 @@ export default function LeaderCard({
   canShow = true,
   onShown,
   onDeclined,
+  onChecking,
   trigger = "copy",
   mode = "ask",
 }: {
@@ -54,6 +55,8 @@ export default function LeaderCard({
   canShow?: boolean;
   onShown?: () => void;
   onDeclined?: () => void;
+  /** R7 (fourth pass): true when the copy card sends its check, false when it settles, even after unmount. */
+  onChecking?: (busy: boolean) => void;
 }) {
   const [show, setShow] = useState(mode === "with_story");
   const asked = useRef("");
@@ -63,6 +66,8 @@ export default function LeaderCard({
   useEffect(() => { shown.current = onShown; }, [onShown]);
   const declined = useRef(onDeclined);
   useEffect(() => { declined.current = onDeclined; }, [onDeclined]);
+  const checking = useRef(onChecking);
+  useEffect(() => { checking.current = onChecking; }, [onChecking]);
   // RR-4: an answer that arrives after the card has left the page (a new story, Generate again)
   // changes nothing: no state, no onShown, no leader_prompt_shown.
   const mounted = useRef(true);
@@ -116,8 +121,11 @@ export default function LeaderCard({
     if (!canShow) return;
     asked.current = storyId;
     setAskedWith(why);
+    // R7: the page asks no "eligible" while this check is out (it may be keeping the once-ever offer).
+    checking.current?.(true);
     fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check", storyId, trigger: why }) })
       .then((response) => (response.ok ? response.json() : null))
+      .finally(() => checking.current?.(false))
       .then((data) => {
         if (!mounted.current) return;
         if (data?.show !== true) {

@@ -97,10 +97,14 @@ export type LeaderEligibility = "unknown" | "asking" | "yes" | "no";
  * answer yet on this page, no rule "no" from the server on this page, and her
  * total after this story at three or more (the same rule as leaderCardDue, with
  * this story counted). Third pass (R2, 9 Dec 2026): a "yes" from an earlier
- * writing is never reused, so each writing asks for itself (leaderAskOnWrite). Pure.
+ * writing is never reused, so each writing asks for itself (leaderAskOnWrite).
+ * Fourth pass (R7, 9 Dec 2026): not while a copy card's check is still on its way. That check may be
+ * keeping the once-ever offer right now; an eligible read sent beside it can say yes before the offer is
+ * kept, the next story paints with the card, its own check gets a rule no and the card is withdrawn,
+ * moving her story. So a writing started while a copy check is out brings no card. Pure.
  */
-export function leaderEligibilityAsk(input: { totalAtLoad: number | null; savedThisPage: number; answered: boolean; eligibility: LeaderEligibility; pushOn?: boolean }): LeaderCardTrigger | null {
-  if (input.totalAtLoad === null || input.answered || input.eligibility === "no") return null;
+export function leaderEligibilityAsk(input: { totalAtLoad: number | null; savedThisPage: number; answered: boolean; eligibility: LeaderEligibility; copyChecking?: boolean; pushOn?: boolean }): LeaderCardTrigger | null {
+  if (input.totalAtLoad === null || input.answered || input.copyChecking || input.eligibility === "no") return null;
   return leaderCardDue(input.totalAtLoad, input.savedThisPage + 1, false, input.pushOn ?? LEADER_PUSH_ON);
 }
 

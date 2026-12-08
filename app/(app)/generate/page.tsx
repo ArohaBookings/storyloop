@@ -201,6 +201,8 @@ export default function GeneratePage() {
   // R2 (third pass): tagged with the writing it was asked for; leaderWriting counts the stories started here.
   const leaderEligible = useRef<LeaderAsk>(LEADER_ASK_START);
   const leaderWriting = useRef(0);
+  // R7 (fourth pass): copy-card checks still on their way, counted even after the card has left the page.
+  const leaderCopyChecks = useRef(0);
   // F6 (WORDS_KEPT_ON): the note a story was written from, kept with its id, so
   // "Your words kept" compares with what was sent, not a note edited since.
   const [storyNote, setStoryNote] = useState<{ id: string; note: string }>({ id: "", note: "" });
@@ -281,7 +283,7 @@ export default function GeneratePage() {
   useEffect(() => {
     if (!loading || !LEADER_PUSH_ON) return;
     const writing = leaderWriting.current;
-    const trigger = leaderEligibilityAsk({ totalAtLoad: accountAtLoad?.totalStories ?? null, savedThisPage: savedThisPage.current.size, answered: leaderAnswered.current, eligibility: leaderEligible.current.state });
+    const trigger = leaderEligibilityAsk({ totalAtLoad: accountAtLoad?.totalStories ?? null, savedThisPage: savedThisPage.current.size, answered: leaderAnswered.current, copyChecking: leaderCopyChecks.current > 0, eligibility: leaderEligible.current.state });
     const { next, ask } = leaderAskOnWrite(leaderEligible.current, writing, trigger);
     leaderEligible.current = next;
     if (!ask) return;
@@ -2409,6 +2411,7 @@ export default function GeneratePage() {
                   claimSlot("leader_card", storyId);
                 }}
                 onDeclined={() => leaderDeclined(storyId)}
+                onChecking={(busy) => { leaderCopyChecks.current += busy ? 1 : -1; }}
                 onSend={() => jumpTo("leader-check")}
                 trigger={leaderMount.trigger}
                 mode={leaderMount.mode}
