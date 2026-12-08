@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import SampleCentreLine from "@/components/centre/SampleCentreLine";
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
 import PrintButton from "@/components/app/PrintButton";
@@ -219,6 +220,8 @@ export default function DataSheetPage() {
               StoryLoop for centres
             </Link>
           </p>
+          {/* 8 Dec 2026: the sample centre, for the owner or board who wants to look first (follows its held switch). */}
+          <SampleCentreLine surface="data_sheet" />
         </div>
       </main>
       <div className="print:hidden">

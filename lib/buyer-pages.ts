@@ -570,6 +570,7 @@ const PAGES = {
     h1: "A free AI policy for your service in Aotearoa, ready in ten minutes.",
     lead: "Answer a few questions and the policy is written as you go. Nothing you type leaves your browser.",
     action: { kind: "policy" },
+    sampleCentre: true,
     sections: [
       {
         id: "do-you-have-to",

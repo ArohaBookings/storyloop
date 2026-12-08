@@ -50,7 +50,8 @@ test("made up and constants only: no database, no request, no account", () => {
   const files = ["app/sample-centre/page.tsx", "lib/sample-centre.ts", "components/sample-centre/SampleCentreParts.tsx"].map((file) => readFileSync(file, "utf8"));
   for (const source of files) {
     assert.doesNotMatch(source, /supabase|fetch\(|cookies\(|auth\.getUser|\/api\/(?!track)/, "no database, no request but /api/track (via trackEvent)");
-    assert.doesNotMatch(source, /\$\d|NZ\$|A\$|per month/, "no price on the page: the centre offer comes from CentreTrialWords");
+    // 8 Dec 2026: the leader's "what does it cost" answer gives the price, read from lib/plans.ts only (NZ$${...}).
+    assert.doesNotMatch(source, /\$\d|NZ\$(?!\$\{)|A\$(?!\$\{)|per month/, "no written-in price: prices only from lib/plans.ts, the free period from CentreTrialWords");
   }
   const page = files[0];
   assert.match(page, /if \(!heldPageOn\("sample-centre"\)\) notFound\(\);/, "held: 404 when off");

@@ -5,6 +5,7 @@ import { Check, ShieldCheck } from "lucide-react";
 import { getPlanDefinitions, type CurrencyCode } from "@/lib/plans";
 import { currencyForTimeZone, educatorTrialLine } from "@/lib/offer-wording";
 import { useCentreTrialWords } from "@/components/centre/CentreTrialWords";
+import SampleCentreLine from "@/components/centre/SampleCentreLine";
 
 /**
  * `audience="individuals"` shows only the plans one educator chooses between.
@@ -155,6 +156,8 @@ export default function Pricing({ audience = "all" }: { audience?: "all" | "indi
             A centre plan shows leadership who is writing and when, never what they wrote, unless that
             educator turns sharing on themselves. Buying the seats does not buy the diary.
           </p>
+          {/* 8 Dec 2026: a leader can look at a whole centre before she starts (follows its held switch). */}
+          <SampleCentreLine surface="pricing" className="mt-2" />
         </div>}
 
         <p className="text-center text-sm text-ink-500 mt-8">All prices GST inclusive · Cancel anytime · Own your data</p>

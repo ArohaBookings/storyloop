@@ -7,6 +7,7 @@ import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
 import Pricing from "@/components/landing/Pricing";
 import FoundingCentreOffer from "@/components/centre/FoundingCentreOffer";
+import SampleCentreLine from "@/components/centre/SampleCentreLine";
 import PageTracker from "@/components/analytics/PageTracker";
 import OfferText from "@/components/offer/OfferText";
 import { fillOfferText } from "@/lib/offer-wording";
@@ -517,6 +518,9 @@ export default async function SeoPage({ params }: PageProps) {
                 </>
               )}
             </div>
+            {/* 8 Dec 2026: every leader page that does not already have the sample centre button
+                gets one plain line to it, under the buttons. Follows its held switch (SampleCentreLine). */}
+            {CENTRE_SLUGS.has(page.slug) && page.slug !== "for-centres" && <SampleCentreLine surface="guide" className="mt-1" />}
             {/* These readers searched for an example: in 30 days as many clicked through to see a
                 full draft as ran the drafter. It is one tap from the first screen now. */}
             {hasExample && (

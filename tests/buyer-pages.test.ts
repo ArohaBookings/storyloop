@@ -447,7 +447,8 @@ test("review 2, R2-08: a sample note is called an example, never an educator's n
 test("the sample centre line sits on the pages where a leader is deciding, and only there", async () => {
   const { BUYER_PAGES: pages } = await import("../lib/buyer-pages");
   for (const page of Object.values(pages)) {
-    const deciding = page.action.kind === "centre" || page.action.kind === "leader_ask";
+    // 8 Dec 2026: the NZ AI policy page too, where a leader writes her service's policy.
+    const deciding = page.action.kind === "centre" || page.action.kind === "leader_ask" || page.action.kind === "policy";
     assert.equal(page.sampleCentre === true, deciding, page.slug);
   }
 });

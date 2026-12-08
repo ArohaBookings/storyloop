@@ -9,8 +9,12 @@ import SourceLines, { SourceNote } from "@/components/app/SourceLines";
 import CentreTrialWords from "@/components/centre/CentreTrialWords";
 import { SampleCentreOpened, SampleStartButton, SampleStep, SourcesLegendLine, WalkthroughFilm } from "@/components/sample-centre/SampleCentreParts";
 import { heldPageOn } from "@/lib/held-pages";
+import OfferText from "@/components/offer/OfferText";
 import { centreTrialWordsCapital } from "@/lib/centre-offer";
-import { buildSampleCentre, sampleCentreCountry, SAMPLE_MONTH_DAYS, walkthroughFiles } from "@/lib/sample-centre";
+import { fillOfferText } from "@/lib/offer-wording";
+import { buildSampleCentre, sampleCentreCountry, sampleCentreQuestions, SAMPLE_MONTH_DAYS, walkthroughFiles } from "@/lib/sample-centre";
+
+const SITE_URL = "https://storyloop.space";
 
 /**
  * /sample-centre (F9, 3 Dec 2026, held page "sample-centre"): an invented
@@ -50,6 +54,27 @@ export default async function SampleCentrePage({ searchParams }: { searchParams:
   const centre = buildSampleCentre(new Date(), country);
   const other = country === "AU" ? { href: "/sample-centre", label: "See it with Te Whāriki" } : { href: "/sample-centre?country=au", label: "See it with the EYLF" };
   const noStoryNames = centre.withoutStory.map((child) => child.name);
+  const questions = sampleCentreQuestions();
+  // 8 Dec 2026: the page sits under /for-centres, visibly and in the breadcrumb data (on-page SEO).
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "StoryLoop", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: "For centres", item: `${SITE_URL}/for-centres` },
+      { "@type": "ListItem", position: 3, name: "A sample centre", item: `${SITE_URL}/sample-centre` },
+    ],
+  };
+  // Structured data cannot follow the calendar, so the free period is the evergreen wording.
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: questions.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: fillOfferText(item.answer, new Date(), { evergreen: true }) },
+    })),
+  };
 
   return (
     <>
@@ -57,7 +82,16 @@ export default async function SampleCentrePage({ searchParams }: { searchParams:
       <PageTracker />
       <SampleCentreOpened country={country === "AU" ? "au" : "nz"} />
       <main className="pt-[68px] sm:pt-28 pb-16" data-testid="sample-centre">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
         <div className="wide-shell">
+          <nav aria-label="Breadcrumb" className="mb-1 text-xs text-ink-500" data-testid="sample-centre-breadcrumb">
+            <ol className="flex flex-wrap items-center gap-1">
+              <li><Link href="/for-centres" className="-my-3 inline-flex min-h-[44px] items-center font-semibold text-clay-700 underline decoration-clay-300 underline-offset-2">For centres</Link></li>
+              <li aria-hidden="true">/</li>
+              <li aria-current="page">A sample centre</li>
+            </ol>
+          </nav>
           <p className="text-xs font-bold uppercase tracking-wider text-clay-700">For centre leaders · no account needed</p>
           <h1 className="mt-2 max-w-4xl font-display text-3xl font-bold leading-tight text-ink-900 sm:text-5xl">
             A sample centre. Look around as its leader.
@@ -174,6 +208,19 @@ export default async function SampleCentrePage({ searchParams }: { searchParams:
               </SampleStep>
             )}
           </div>
+
+          {/* 8 Dec 2026: what a leader asks next, each a short answer (prices from lib/plans.ts, the free period from the shared wording). */}
+          <section aria-labelledby="sample-questions-title" className="mt-12 max-w-3xl" data-testid="sample-questions">
+            <h2 id="sample-questions-title" className="font-display text-2xl font-bold text-ink-900">What a leader asks next</h2>
+            <div className="mt-4 space-y-5">
+              {questions.map((item) => (
+                <div key={item.question}>
+                  <h3 className="text-base font-bold text-ink-900">{item.question}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-700"><OfferText text={item.answer} /></p>
+                </div>
+              ))}
+            </div>
+          </section>
 
           <div className="mt-12 rounded-3xl border border-sage-200 bg-sage-50 p-6 text-center sm:p-8">
             <h2 className="font-display text-2xl font-bold text-ink-900">See your own centre like this</h2>

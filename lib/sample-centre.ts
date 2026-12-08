@@ -1,3 +1,4 @@
+import { PLAN_DEFINITIONS } from "@/lib/plans";
 import { matchSources } from "@/lib/source-lines";
 import { sampleQueue, SAMPLE_CHILDREN, SAMPLE_EDUCATORS, type SampleCountry } from "@/lib/sample-team";
 
@@ -108,4 +109,43 @@ export function buildSampleCentre(now: Date = new Date(), country: SampleCountry
       ? { id: checked.id, author: checked.author, childName: checked.childName ?? "", note: checked.note ?? "", text: titled(checked), outcomes: checked.outcomes.slice(0, 3) }
       : null,
   };
+}
+
+/**
+ * The leader's questions under the three steps (8 Dec 2026): what each check
+ * is evidence of, what her educators do, whether she needs an account, and the
+ * price after the free period. Prices from lib/plans.ts; the free period only
+ * through the {centre_trial} token (lib/offer-wording.ts). Every sentence is
+ * already said elsewhere on the site (/for-centres, /data-sheet): nothing new
+ * is promised here. Pure.
+ */
+export function sampleCentreQuestions(): Array<{ question: string; answer: string }> {
+  const starter = PLAN_DEFINITIONS.find((plan) => plan.key === "centre_starter")!;
+  const growth = PLAN_DEFINITIONS.find((plan) => plan.key === "centre_growth")!;
+  return [
+    {
+      question: "What is each check evidence of?",
+      answer:
+        "Stories by room show that assessment and planning happen in every room, month by month. The children with no story show that you notice who is being missed. Where each line came from shows that a story rests on what the educator saw and heard, with the child's own words kept. In New Zealand that is evidence you can bring to ERO's review of your service and to your own internal evaluation. In Australia it supports assessment and rating under Quality Area 1, Educational program and practice.",
+    },
+    {
+      question: "What do my educators have to do?",
+      answer:
+        "Write a short note after play, as they do now. StoryLoop drafts the learning story from it, linked to Te Whāriki or the EYLF. The educator checks every line, edits what she wants and saves it. To show you a story she shares it, or sends you one story to check. Sharing is off until she turns it on.",
+    },
+    {
+      question: "Do I need an account to check a story?",
+      answer:
+        "No. When an educator sends you a story you get a private link to it, with her note beside it. Checking takes about two minutes, and the link lasts 14 days.",
+    },
+    {
+      question: "What does it cost after the free period?",
+      answer: `Centre Starter is NZ$${starter.price.NZD} or A$${starter.price.AUD} a month for up to ${starter.seats} educators. Centre Growth is NZ$${growth.price.NZD} or A$${growth.price.AUD} a month for up to ${growth.seats}. Children are unlimited and there is no per-child fee. A centre starts {centre_trial} with no card. If the free period ends with no card added, nothing is charged: the plan ends and every story is kept.`,
+    },
+    {
+      question: "Is this a real centre?",
+      answer:
+        "No. The centre, its rooms, educators, children, notes and stories are all made up, so nothing here is about a real child.",
+    },
+  ];
 }

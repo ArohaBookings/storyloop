@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import SampleCentreLine from "@/components/centre/SampleCentreLine";
 import Navbar from "@/components/landing/Navbar";
 import PageTracker from "@/components/analytics/PageTracker";
 import Footer from "@/components/landing/Footer";
@@ -137,6 +138,8 @@ export default function AiPolicyPage() {
             <Link href="/for-centres?utm_source=ai_policy&utm_medium=site" className="btn-primary px-6 py-3 text-base" data-track="ai_policy_centre">See it for your centre</Link>
             <Link href="/safety" className="btn-secondary px-6 py-3 text-base" data-track="ai_policy_safety">How children&apos;s information is kept</Link>
           </div>
+          {/* 8 Dec 2026: the sample centre, for the leader who wants to look first (follows its held switch). */}
+          <SampleCentreLine surface="ai_policy" className="mt-2" />
         </section>
 
         <section className="mx-auto mt-16 max-w-3xl print:hidden">
