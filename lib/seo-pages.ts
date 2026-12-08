@@ -1178,17 +1178,22 @@ export const SEO_PAGES: Record<string, SeoPage> = {
     image: { src: "/images/scenes/team.jpg", alt: "Three educators planning together around a low table with a laptop showing StoryLoop", position: "50% 55%" },
     // 26 Nov 2026: Australians search "childcare"; Bing showed /for-centres nowhere for
     // "learning story software for childcare centres australia" (five platforms in its answer).
-    title: "Learning story software for NZ and Australian childcare",
+    // 8 Dec 2026 (week-2026-12-08 meeting, section 8): the title, heading and first
+    // lines in the words leaders search ("learning story software for childcare
+    // centres"), leading with what the leader gets and how easy starting is.
+    title: "Learning story software for childcare centres in NZ and AU",
     description:
-      "Your team writes learning stories in the day from a short note, linked to Te Whāriki or the EYLF. One flat price, no per-child fee, and no card to start.",
+      "Learning story software for childcare centres in NZ and Australia: each story drafted from the educator's note, every line traceable. Start free, no card.",
     kicker: "For directors, owners and head teachers",
-    heading: "Documentation done in the day, and a calmer review visit.",
+    heading: "Learning story software for childcare centres, every line traced to the note.",
     // The first phone screen (scope decision, 19 Nov 2026): this one line on the
     // job, one button, the day's free period with no card, and the flat price in
-    // her currency (app/[slug]/page.tsx). How to judge it on her own team ("See it
-    // on your own children first"), what a leader gets and the plans follow below.
+    // her currency (app/[slug]/page.tsx), then the sample centre with no account.
+    // One sentence (the 19 Nov rule, tests/buyer-pages.test.ts); the free period sits under the button.
+    // Every claim is true today: the leader's line-by-line check (LEADER_SOURCES_ON),
+    // each child's coverage in the educator's evidence pack (see "What a leader gets").
     intro:
-      "Your educators jot a note after play and StoryLoop drafts the learning story from it, so writing stops eating their evenings.",
+      "StoryLoop drafts the learning story from each educator's own note in the day, every line traces back to what she saw, and each child's coverage is counted so nobody is missed.",
     reviewedAt: "2026-11-12",
     siblingLinks: {
       heading: "For the person who signs off",

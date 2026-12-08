@@ -290,7 +290,7 @@ test("titles, headings and descriptions the check said to keep are unchanged", (
   assert.match(policy, /Your service&apos;s AI policy, written in ten minutes\./);
   assert.equal(SEO_PAGES["nsw-transition-to-school-statement"].title, "NSW Transition to School Statement 2026: Login and Examples", "C16");
   assert.match(source("app/for-educators/page.tsx"), /"Learning stories without the late nights \| StoryLoop"/, "C21");
-  assert.equal(SEO_PAGES["for-centres"].heading, "Documentation done in the day, and a calmer review visit.");
+  assert.equal(SEO_PAGES["for-centres"].heading, "Learning story software for childcare centres, every line traced to the note.", "re-aimed 8 Dec 2026 at the words leaders search");
   assert.equal(SEO_PAGES.pricing.heading, "Start free. Upgrade when it is worth it.");
   assert.equal(SEO_PAGES["learning-story-software-cost-for-centres"].heading, "What does learning story software cost a centre?");
   // Re-aimed only while its switch is on (MERGE2 2h); off, the live heading.
