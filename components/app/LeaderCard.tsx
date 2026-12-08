@@ -56,6 +56,13 @@ export default function LeaderCard({
   useEffect(() => { shown.current = onShown; }, [onShown]);
   const declined = useRef(onDeclined);
   useEffect(() => { declined.current = onDeclined; }, [onDeclined]);
+  // RR-4: an answer that arrives after the card has left the page (a new story, Generate again)
+  // changes nothing: no state, no onShown, no leader_prompt_shown.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   useEffect(() => {
     if (!storyId || !canShow || asked.current === storyId) return;
@@ -68,7 +75,7 @@ export default function LeaderCard({
       fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check", storyId, trigger: why }), keepalive: true })
         .then((response) => response.json())
         .then((data) => {
-          if (data?.show === true) return;
+          if (data?.show === true || !mounted.current) return;
           setShow(false);
           declined.current?.();
         })
@@ -78,6 +85,7 @@ export default function LeaderCard({
     fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check", storyId, trigger: why }) })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
+        if (!mounted.current) return;
         if (data?.show !== true) {
           declined.current?.();
           return;
@@ -86,7 +94,9 @@ export default function LeaderCard({
         shown.current?.();
         trackEvent("leader_prompt_shown", { story_id: storyId, trigger: why });
       })
-      .catch(() => declined.current?.());
+      .catch(() => {
+        if (mounted.current) declined.current?.();
+      });
     // trigger and preApproved are read when asking, never a reason to ask again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storyId, canShow]);

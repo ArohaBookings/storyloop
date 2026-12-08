@@ -300,7 +300,7 @@ test("RR-1: a pre-approved card is in the page from its first paint, then keeps 
   const event = pre.indexOf('trackEvent("leader_prompt_shown", { story_id: storyId, trigger: why });');
   const check = pre.indexOf('JSON.stringify({ action: "check", storyId, trigger: why }), keepalive: true');
   assert.ok(claim >= 0 && claim < event && event < check, "takes the slot, records the shown event, then sends check (keepalive)");
-  assert.match(pre, /if \(data\?\.show === true\) return;\s*setShow\(false\);\s*declined\.current\?\.\(\);/, "a no from the server hides it and tells the page");
+  assert.match(pre, /if \(data\?\.show === true \|\| !mounted\.current\) return;\s*setShow\(false\);\s*declined\.current\?\.\(\);/, "a no from the server hides it and tells the page");
   assert.match(pre, /\.catch\(\(\) => \{\}\);/, "a failed request leaves the card where it is: hiding it would move the story");
   // The copy card is unchanged: it asks first (no keepalive, no pre-approval) and shows only on a yes.
   const copy = card.slice(card.indexOf("return;\n    }", card.indexOf("if (preApproved) {")));
@@ -320,4 +320,18 @@ test("RR-1: the page asks 'eligible' in its own effect on the loading state, and
   // The generate handler builds its request and handles the story as before: the effect is not inside it.
   const handler = page.slice(page.indexOf("setLoading(true);"), page.indexOf("setLoading(false);"));
   assert.doesNotMatch(handler, /action: "eligible"/);
+});
+
+test("RR-4: an answer that arrives after the card has unmounted changes nothing", () => {
+  const card = readFileSync("components/app/LeaderCard.tsx", "utf8");
+  assert.match(card, /const mounted = useRef\(true\);\n\s*useEffect\(\(\) => \{\n\s*mounted\.current = true;\n\s*return \(\) => \{ mounted\.current = false; \};\n\s*\}, \[\]\);/);
+  // The copy card's answer: nothing at all after unmount, before setShow, onShown or the shown event.
+  const copy = card.slice(card.indexOf("return;\n    }", card.indexOf("if (preApproved) {")));
+  const guard = copy.indexOf("if (!mounted.current) return;");
+  assert.ok(guard > 0 && guard < copy.indexOf("setShow(true);") && guard < copy.indexOf("shown.current?.();") && guard < copy.indexOf('trackEvent("leader_prompt_shown"'), "the guard comes first");
+  assert.match(copy, /\.catch\(\(\) => \{\n\s*if \(mounted\.current\) declined\.current\?\.\(\);/);
+  // The pre-approved check: a late no does not touch an unmounted card.
+  assert.match(card, /if \(data\?\.show === true \|\| !mounted\.current\) return;/);
+  // Every setShow(true) and onShown in the file sits behind the guard or in the first render.
+  assert.equal((card.match(/setShow\(true\)/g) ?? []).length, 1);
 });
