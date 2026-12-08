@@ -97,8 +97,9 @@ export const LEADER_SOURCES_ON = true;
 export const WELCOME_OPENS_ON = true;
 
 /**
- * The quiet "send to your leader" card also shows once when her third story is
- * saved (once ever, the same cap and prompt slot as after a copy), and Billing
+ * The quiet "send to your leader" card also shows once on a story saved from her
+ * third on with the screen free (9 Dec repair; once ever, the same cap and
+ * prompt slot as after a copy), and Billing
  * says once that her centre can pay for this.
  * Why: Leo, 2 Dec: push a little more on educators sending to centres, never
  * off-putting (F5).

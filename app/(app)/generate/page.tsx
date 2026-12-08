@@ -1,5 +1,5 @@
 "use client";
-import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -36,7 +36,7 @@ import ExportPackPanel from "@/components/app/ExportPackPanel";
 import FamilyTranslationPanel from "@/components/app/FamilyTranslationPanel";
 import LeaderCheck from "@/components/app/LeaderCheck";
 import LeaderCard from "@/components/app/LeaderCard";
-import { isThirdStory } from "@/lib/leader-card";
+import { LEADER_ASK_START, leaderAnswerOnPage, leaderAskAnswered, leaderAskAtSave, leaderAskOnWrite, leaderCardDue, leaderCardMount, leaderCardSeenHere, leaderEligibilityAsk, leaderServerAnswer, markLeaderCardSeen, type LeaderAsk, type LeaderCardTrigger } from "@/lib/leader-card";
 import { LEADER_PUSH_ON, WORDS_KEPT_ON } from "@/lib/build-switches";
 import WordsKept from "@/components/app/WordsKept";
 import FamilyShare from "@/components/app/FamilyShare";
@@ -189,10 +189,20 @@ export default function GeneratePage() {
   const [story, setStory] = useState("");
   const [storyTitle, setStoryTitle] = useState("");
   const [storyId, setStoryId] = useState("");
-  // F5 (3 Dec 2026, LEADER_PUSH_ON): the story that took her saved total to
-  // three, which may bring the quiet leader card with no copy (lib/leader-card.ts).
-  const [thirdStoryId, setThirdStoryId] = useState("");
+  // F5 (3 Dec 2026, LEADER_PUSH_ON; repaired 9 Dec): the saved story, from her
+  // third on, that may bring the quiet leader card with no copy, and why
+  // (lib/leader-card.ts leaderCardDue). Once the server has answered for any
+  // story on this page, no later save asks again: it offers the card once ever.
+  const [leaderDue, setLeaderDue] = useState<{ id: string; trigger: LeaderCardTrigger }>({ id: "", trigger: "third_story" });
+  const leaderAnswered = useRef(false);
   const savedThisPage = useRef(new Set<string>());
+  // RR-1 (9 Dec 2026, second pass): the server's answer to "could she have the card?", asked while a
+  // story is being written, so the card arrives in the same paint as the story (lib/leader-card.ts).
+  // R2 (third pass): tagged with the writing it was asked for; leaderWriting counts the stories started here.
+  const leaderEligible = useRef<LeaderAsk>(LEADER_ASK_START);
+  const leaderWriting = useRef(0);
+  // R7 (fourth pass): copy-card checks still on their way, counted even after the card has left the page.
+  const leaderCopyChecks = useRef(0);
   // F6 (WORDS_KEPT_ON): the note a story was written from, kept with its id, so
   // "Your words kept" compares with what was sent, not a note edited since.
   const [storyNote, setStoryNote] = useState<{ id: string; note: string }>({ id: "", note: "" });
@@ -261,6 +271,34 @@ export default function GeneratePage() {
   const [checkoutReturn, setCheckoutReturn] = useState<{ status: "upgraded" | "cancelled"; plan: string | null; sessionId: string | null } | null>(null);
   // For the first-session events: what the account looked like when the page loaded.
   const [accountAtLoad, setAccountAtLoad] = useState<{ id: string; totalStories: number; signedUpAt: number | null } | null>(null);
+  // R9 (fourth pass): a leader card already painted for this account in this browser (lib/leader-card.ts), read once
+  // per account. While it is set the page asks nothing about the card. Switch off: nothing is read.
+  const leaderSeenHere = useMemo(() => leaderCardSeenHere(accountAtLoad?.id), [accountAtLoad?.id]);
+  // RR-1: while a story is being written, ask once whether she could have the leader card ("eligible"
+  // records nothing; lib/leader-card.ts leaderEligibilityAsk). The story is never held for it: at the
+  // save the card comes only with a yes already in hand, else it waits for her next save. A request
+  // that fails, or any answer that is not a rule "no" (R3), goes back to "not asked", so a later save may ask again.
+  // R2 (third pass): each story started on this page is one writing. Its own effect, on loading only,
+  // so the account arriving mid-writing does not count a second one.
+  useEffect(() => {
+    if (loading) leaderWriting.current += 1;
+  }, [loading]);
+  useEffect(() => {
+    if (!loading || !LEADER_PUSH_ON) return;
+    const writing = leaderWriting.current;
+    const trigger = leaderEligibilityAsk({ totalAtLoad: accountAtLoad?.totalStories ?? null, savedThisPage: savedThisPage.current.size, answered: leaderAnswered.current || leaderSeenHere, copyChecking: leaderCopyChecks.current > 0, eligibility: leaderEligible.current.state });
+    const { next, ask } = leaderAskOnWrite(leaderEligible.current, writing, trigger);
+    leaderEligible.current = next;
+    if (!ask) return;
+    fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "eligible", trigger: ask }) })
+      .then(async (response) => leaderServerAnswer(response.ok, await response.json().catch(() => null)))
+      .catch(() => "error" as const)
+      .then((answer) => {
+        // R3: "no" only when one of the card's rules said no; any error goes back to "not asked".
+        // D: kept only for the writing it was asked for, and only until that story is saved.
+        leaderEligible.current = leaderAskAnswered(leaderEligible.current, writing, answer);
+      });
+  }, [loading, accountAtLoad, leaderSeenHere]);
   const [placeholder, setPlaceholder] = useState(PLACEHOLDERS[0]);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -819,10 +857,8 @@ export default function GeneratePage() {
       setStoryDraft(data.story);
       setStoryId(typeof data.storyId === "string" ? data.storyId : "");
       if (typeof data.storyId === "string" && data.storyId) setStoryNote({ id: data.storyId, note: observations });
-      if (typeof data.storyId === "string" && data.storyId && accountAtLoad && !savedThisPage.current.has(data.storyId)) {
-        savedThisPage.current.add(data.storyId);
-        if (isThirdStory(accountAtLoad.totalStories, savedThisPage.current.size)) setThirdStoryId(data.storyId);
-      }
+      const newlySaved = typeof data.storyId === "string" && data.storyId && accountAtLoad && !savedThisPage.current.has(data.storyId) ? data.storyId : "";
+      if (newlySaved) savedThisPage.current.add(newlySaved);
       setOutcomes(data.outcomes ?? []);
       setCurriculumLinks(data.curriculumLinks ?? []);
       setNextSteps(data.nextSteps ?? []);
@@ -895,6 +931,17 @@ export default function GeneratePage() {
       if (shouldShowUpgradePrompt || showFirstStoryUpgradePrompt) {
         setUpgradePromptKind(shouldShowUpgradePrompt ? "one_left" : "first_story");
         setShowUpgradePrompt(true);
+      }
+      // The leader card on this save (lib/leader-card.ts): never while the upgrade prompt or the
+      // next-story card has the screen (they outrank it, lib/one-prompt.ts); it waits for her next save.
+      if (newlySaved && accountAtLoad && !leaderAnswered.current) {
+        const due = leaderCardDue(accountAtLoad.totalStories, savedThisPage.current.size, shouldShowUpgradePrompt || showFirstStoryUpgradePrompt || nextStory === "offered");
+        // RR-1: only with the server's yes already in hand, so the card paints with the story and nothing moves.
+        // R2 (third pass): and only THIS writing's yes; then the writing is closed, so a yes that went unused
+        // here, or an answer still on its way, is never used for a later story (no stays no).
+        const { withStory, next } = leaderAskAtSave(leaderEligible.current, leaderWriting.current, due);
+        leaderEligible.current = next;
+        if (withStory) setLeaderDue({ id: newlySaved, trigger: withStory });
       }
     } catch {
       track("app_story_error", { status: 0 });
@@ -1041,16 +1088,22 @@ export default function GeneratePage() {
   // once the leader card has declined this story.
   const [reviewCopies, setReviewCopies] = useState(0);
   const noteReviewCopy = () => {
-    const verdict = reviewCopyCounts(promptScreen, leaderAnswers.current.get(storyId) ?? "unknown");
+    const verdict = reviewCopyCounts(promptScreen, leaderAnswerOnPage(leaderAnswers.current, storyId, LEADER_PUSH_ON, leaderSeenHere));
     if (verdict === "count") setReviewCopies((n) => n + 1);
     reviewCopyWaiting.current = verdict === "wait" ? storyId : "";
   };
   const leaderDeclined = (id: string) => {
+    leaderAnswered.current = true;
     leaderAnswers.current.set(id, "declined");
     if (reviewCopyWaiting.current !== id) return;
     reviewCopyWaiting.current = "";
     if (reviewCopyCounts({ ...promptScreen, storyId: id }, "declined") === "count") setReviewCopies((n) => n + 1);
   };
+  // R1 (third pass, 9 Dec 2026): how the leader card mounts under the story on screen (lib/leader-card.ts
+  // leaderCardMount). A saved-story card paints with its story or never; once the card has answered for a
+  // story (or one was shown on this page) a fresh mount is silent, so her story put back after the wall
+  // never gets it again. leaderDue is kept: it holds the card that is on screen in place.
+  const leaderMount = leaderCardMount({ storyId, copied: packBesideCopy === storyId, due: leaderDue, answer: leaderAnswerOnPage(leaderAnswers.current, storyId, LEADER_PUSH_ON, leaderSeenHere) });
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(story);
@@ -2344,21 +2397,28 @@ export default function GeneratePage() {
           </div>
 
           {/* "Send this to my leader" (lib/leader-card.ts): only after she copies this story, or (F5, LEADER_PUSH_ON)
-              when this story took her total to three; in the page, never over it, once ever.
-              It takes the story's one prompt slot (lib/one-prompt.ts). */}
-          {storyId && (packBesideCopy === storyId || (LEADER_PUSH_ON && thirdStoryId === storyId)) && !loading && (
-            <div className="mb-4 min-w-0" hidden={!mayShowPrompt("leader_card", promptScreen)}>
+              when this story was saved from her third on with the screen free; in the page, never over it, once ever.
+              It takes the story's one prompt slot (lib/one-prompt.ts). A saved-story card comes pre-approved (RR-1):
+              the server said yes while the story was written, so it paints with the story, or never (R1: a remount
+              is silent). While the card renders nothing (asking, silent, or the server said no) the wrapper is
+              empty and takes no space (RR-3). */}
+          {leaderMount && !loading && (
+            <div className="mb-4 min-w-0 empty:hidden" hidden={!mayShowPrompt("leader_card", promptScreen)}>
               <LeaderCard
                 key={storyId}
                 storyId={storyId}
                 canShow={mayShowPrompt("leader_card", promptScreen)}
                 onShown={() => {
+                  leaderAnswered.current = true;
                   leaderAnswers.current.set(storyId, "shown");
+                  markLeaderCardSeen(accountAtLoad?.id);
                   claimSlot("leader_card", storyId);
                 }}
                 onDeclined={() => leaderDeclined(storyId)}
+                onChecking={(busy) => { leaderCopyChecks.current += busy ? 1 : -1; }}
                 onSend={() => jumpTo("leader-check")}
-                trigger={packBesideCopy === storyId ? "copy" : "third_story"}
+                trigger={leaderMount.trigger}
+                mode={leaderMount.mode}
               />
             </div>
           )}
