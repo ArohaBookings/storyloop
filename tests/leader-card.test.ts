@@ -79,7 +79,10 @@ test("the server answers from her own account and keeps No thanks with her id on
   assert.match(route, /\.eq\("user_id", user\.id\)\.eq\("event_type", LEADER_CARD_OFFERED_EVENT\)/);
   assert.match(route, /offeredBefore: offered\.count \?\? 0/);
   const keep = route.indexOf("event_type: LEADER_CARD_OFFERED_EVENT");
-  assert.ok(keep > 0 && keep < route.indexOf("NextResponse.json({ show: true }"), "the offer is kept before the answer");
+  // Pin changed 9 Dec 2026 (RR-1, second pass): "eligible" answers show true BEFORE the insert, by design,
+  // because it writes nothing. "check" still keeps the offer before its own answer.
+  assert.ok(keep > 0 && keep < route.lastIndexOf("NextResponse.json({ show: true }"), "the offer is kept before check's answer");
+  assert.ok(route.indexOf("if (eligible) return NextResponse.json({ show: true }") < keep, "eligible answers before anything is written");
   assert.match(route, /metadata: \{ story_id: ask\.storyId, trigger: ask\.trigger \}/, "the offer keeps the story's id and what brought it, nothing else (F5)");
   assert.match(route, /if \(keepError\) \{[\s\S]*?return hide\(\);/, "an offer that cannot be kept is not shown");
   const card = readFileSync(new URL("../components/app/LeaderCard.tsx", import.meta.url), "utf8");
@@ -228,4 +231,62 @@ test("repair: the page asks only on a free screen, and stops once the server has
   assert.match(page, /trigger=\{packBesideCopy === storyId \? "copy" : leaderDue\.trigger\}/);
   assert.equal((page.match(/leaderAnswered\.current = true;/g) ?? []).length, 2, "shown and declined both end the asking on this page");
   assert.doesNotMatch(page, /isThirdStory|thirdStoryId/);
+});
+
+// ---- RR-1, second pass (9 Dec 2026): the card arrives WITH the story. While the story is written the page asks
+// "eligible" (records nothing); at the save the card is due only if that answer was yes. ----
+import { leaderCardWithStory, leaderEligibilityAsk } from "../lib/leader-card";
+
+test("RR-1: the browser may ask 'eligible' for a saved-story trigger, with no story id, and nothing else", () => {
+  assert.deepEqual(readLeaderCardRequest({ action: "eligible", trigger: "third_story" }), { action: "eligible", trigger: "third_story" });
+  assert.deepEqual(readLeaderCardRequest({ action: "eligible", trigger: "later_story" }), { action: "eligible", trigger: "later_story" });
+  assert.equal(readLeaderCardRequest({ action: "eligible", trigger: "copy" }), null, "the copy card asks with check, as before");
+  assert.equal(readLeaderCardRequest({ action: "eligible" }), null);
+  assert.equal(readLeaderCardRequest({ action: "eligible", trigger: "fifth_story" }), null);
+  const parsed = readLeaderCardRequest({ action: "eligible", trigger: "later_story", storyId: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" });
+  assert.deepEqual(parsed, { action: "eligible", trigger: "later_story" }, "a story id is not carried: eligible never looks a story up");
+});
+
+test("RR-1: 'eligible' is the same rule with the story being written counted, and it records nothing", () => {
+  // The rule it runs: showsLeaderCard with storyIsHers true and her count plus one.
+  const facts = (count: number, extra: Partial<LeaderCardFacts> = {}): LeaderCardFacts => ({ ...writer, storyIsHers: true, stories: count + 1, trigger: "later_story", pushOn: true, ...extra });
+  assert.equal(showsLeaderCard(facts(2, { trigger: "third_story" })), true, "two saved, the third being written");
+  assert.equal(showsLeaderCard(facts(1, { trigger: "third_story" })), false, "one saved: two after this one, not yet");
+  assert.equal(showsLeaderCard(facts(6, { offeredBefore: 1 })), false, "already offered once");
+  assert.equal(showsLeaderCard(facts(6, { inCentre: true })), false, "a centre member");
+  assert.equal(showsLeaderCard(facts(6, { role: "owner" })), false, "an owner");
+  assert.equal(showsLeaderCard(facts(6, { dismissed: true })), false, "after No thanks");
+  assert.equal(showsLeaderCard(facts(6, { pushOn: false })), false, "switch off");
+  const route = readFileSync("app/api/leader-card/route.ts", "utf8");
+  assert.match(route, /const eligible = ask\.action === "eligible";/);
+  assert.match(route, /eligible \? null : admin\.from\("stories"\)\.select\("id"\)\.eq\("id", ask\.storyId\)\.eq\("user_id", user\.id\)\.maybeSingle\(\)/, "no story lookup for eligible");
+  assert.match(route, /storyIsHers: eligible \|\| Boolean\(story\?\.data\),/);
+  assert.match(route, /stories: \(count\.count \?\? 0\) \+ \(eligible \? 1 : 0\),/);
+  // Same sign-in and rate limit: both come before any action is read.
+  assert.ok(route.indexOf("auth.getUser()") < route.indexOf("const eligible") && route.indexOf("consumeRateLimit(") < route.indexOf("const eligible"));
+  // It answers before the only insert of an offer, and the dismiss insert is in its own branch.
+  const eligibleAnswer = route.indexOf("if (eligible) return NextResponse.json({ show: true }");
+  assert.ok(eligibleAnswer > 0 && eligibleAnswer < route.indexOf("event_type: LEADER_CARD_OFFERED_EVENT"));
+  assert.equal((route.match(/\.insert\(/g) ?? []).length, 2, "two inserts in the route: No thanks and the offer kept by check");
+});
+
+test("RR-1: while the story is written, the page asks once, only when her total after it is three or more", () => {
+  const base = { totalAtLoad: 2, savedThisPage: 0, answered: false, eligibility: "unknown" as const, pushOn: true };
+  assert.equal(leaderEligibilityAsk(base), "third_story", "two before the page: this one is her third");
+  assert.equal(leaderEligibilityAsk({ ...base, totalAtLoad: 5 }), "later_story");
+  assert.equal(leaderEligibilityAsk({ ...base, totalAtLoad: 0, savedThisPage: 2 }), "third_story", "two saved on this page");
+  assert.equal(leaderEligibilityAsk({ ...base, totalAtLoad: 1 }), null, "her second: not asked");
+  assert.equal(leaderEligibilityAsk({ ...base, totalAtLoad: null }), null, "account not loaded yet");
+  assert.equal(leaderEligibilityAsk({ ...base, answered: true }), null, "the card already answered on this page");
+  for (const eligibility of ["asking", "yes", "no"] as const) assert.equal(leaderEligibilityAsk({ ...base, eligibility }), null, `already ${eligibility}: once per page`);
+  assert.equal(leaderEligibilityAsk({ ...base, totalAtLoad: 9, pushOn: false }), null, "switch off: never asked");
+});
+
+test("RR-1: at the save the card is due only with a yes already in hand; missing or no means no card on this save", () => {
+  assert.equal(leaderCardWithStory("later_story", "yes"), "later_story");
+  assert.equal(leaderCardWithStory("third_story", "yes"), "third_story");
+  assert.equal(leaderCardWithStory("later_story", "asking"), null, "the answer has not arrived: no card, so the story never waits or moves");
+  assert.equal(leaderCardWithStory("later_story", "unknown"), null);
+  assert.equal(leaderCardWithStory("later_story", "no"), null);
+  assert.equal(leaderCardWithStory(null, "yes"), null, "the screen is taken (or under three): a yes waits for her next free save");
 });

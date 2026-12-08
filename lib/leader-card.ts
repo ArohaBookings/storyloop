@@ -75,6 +75,37 @@ export function leaderCardDue(totalAtLoad: number, savedThisPage: number, screen
   return total === LEADER_CARD_THIRD_STORY ? "third_story" : "later_story";
 }
 
+/**
+ * The card arrives WITH the story (RR-1, second pass, 9 Dec 2026). It used to be
+ * asked for after the story was on screen and was put in above it a server round
+ * trip later, so on a phone the story she had started reading jumped down by
+ * 190 to 270 px. Now, while the story is being written, the page asks the server
+ * once whether she could have the card ("eligible": it records nothing), and keeps
+ * the answer. At the save the card is due only if that answer was yes; if it has
+ * not arrived yet, there is no card on this save and the offer waits for her next
+ * one. So the story is never delayed and never moves.
+ *
+ * "unknown": not asked on this page (or the request failed, so the next save may
+ * ask again); "asking": sent, no answer yet; "yes" / "no": the server's answer.
+ */
+export type LeaderEligibility = "unknown" | "asking" | "yes" | "no";
+
+/**
+ * While a story is being written: which trigger to ask "eligible" about, or null
+ * not to ask. Asks only with the switch on, the account loaded, no answer yet on
+ * this page (neither the card nor "eligible"), and her total after this story at
+ * three or more (the same rule as leaderCardDue, with this story counted). Pure.
+ */
+export function leaderEligibilityAsk(input: { totalAtLoad: number | null; savedThisPage: number; answered: boolean; eligibility: LeaderEligibility; pushOn?: boolean }): LeaderCardTrigger | null {
+  if (input.totalAtLoad === null || input.answered || input.eligibility !== "unknown") return null;
+  return leaderCardDue(input.totalAtLoad, input.savedThisPage + 1, false, input.pushOn ?? LEADER_PUSH_ON);
+}
+
+/** At the save: the card comes with this story only when it is due AND the server already said yes. Pure. */
+export function leaderCardWithStory(due: LeaderCardTrigger | null, eligibility: LeaderEligibility): LeaderCardTrigger | null {
+  return due && eligibility === "yes" ? due : null;
+}
+
 export type LeaderCardFacts = {
   /** The story she copied is one of her own saved stories. */
   storyIsHers: boolean;
@@ -104,15 +135,24 @@ export function showsLeaderCard(facts: LeaderCardFacts): boolean {
   return showsOnBoardCard({ role: facts.role, inCentre: facts.inCentre, centrePlan: facts.centrePlan });
 }
 
-/** What the browser may ask for. Anything else is refused. Pure. */
+/**
+ * What the browser may ask for. Anything else is refused. "eligible" (RR-1) is
+ * asked while a story is being written, so there is no story id yet; it is only
+ * for the saved-story triggers (the copy card asks with "check" as before). Pure.
+ */
 export function readLeaderCardRequest(body: unknown):
   | { action: "check"; storyId: string; trigger: LeaderCardTrigger }
+  | { action: "eligible"; trigger: LeaderCardTrigger }
   | { action: "dismiss" }
   | { action: "billing" }
   | null {
   const input = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   if (input.action === "dismiss") return { action: "dismiss" };
   if (input.action === "billing") return { action: "billing" };
+  if (input.action === "eligible") {
+    const trigger = PUSH_TRIGGERS.find((push) => push === input.trigger);
+    return trigger ? { action: "eligible", trigger } : null;
+  }
   if (input.action === "check" && typeof input.storyId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.storyId)) {
     return { action: "check", storyId: input.storyId.toLowerCase(), trigger: PUSH_TRIGGERS.find((push) => push === input.trigger) ?? "copy" };
   }
