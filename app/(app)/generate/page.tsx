@@ -2377,9 +2377,10 @@ export default function GeneratePage() {
           {/* "Send this to my leader" (lib/leader-card.ts): only after she copies this story, or (F5, LEADER_PUSH_ON)
               when this story was saved from her third on with the screen free; in the page, never over it, once ever.
               It takes the story's one prompt slot (lib/one-prompt.ts). A saved-story card comes pre-approved (RR-1):
-              the server said yes while the story was written, so it paints with the story. */}
+              the server said yes while the story was written, so it paints with the story. While the card
+              renders nothing (asking, or the server said no) the wrapper is empty and takes no space (RR-3). */}
           {storyId && (packBesideCopy === storyId || (LEADER_PUSH_ON && leaderDue.id === storyId)) && !loading && (
-            <div className="mb-4 min-w-0" hidden={!mayShowPrompt("leader_card", promptScreen)}>
+            <div className="mb-4 min-w-0 empty:hidden" hidden={!mayShowPrompt("leader_card", promptScreen)}>
               <LeaderCard
                 key={storyId}
                 storyId={storyId}

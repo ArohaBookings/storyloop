@@ -335,3 +335,10 @@ test("RR-4: an answer that arrives after the card has unmounted changes nothing"
   // Every setShow(true) and onShown in the file sits behind the guard or in the first render.
   assert.equal((card.match(/setShow\(true\)/g) ?? []).length, 1);
 });
+
+test("RR-3: while the card renders nothing, its wrapper adds no gap above the story", () => {
+  const page = readFileSync("app/(app)/generate/page.tsx", "utf8");
+  assert.match(page, /<div className="mb-4 min-w-0 empty:hidden" hidden=\{!mayShowPrompt\("leader_card", promptScreen\)\}>\n\s*<LeaderCard/, "empty:hidden: an empty wrapper is display none, so its mb-4 is gone");
+  // The card renders null when it does not show, so the wrapper really is empty then.
+  assert.match(readFileSync("components/app/LeaderCard.tsx", "utf8"), /if \(!show \|\| !canShow\) return null;/);
+});
