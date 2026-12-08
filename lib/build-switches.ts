@@ -37,6 +37,10 @@
  * (F1), story guide measurement (F2a), the once-per-story leader offer count
  * (F2b), the near-win search pages (F3), the guide proof chip (F4), the
  * examples hub (F11) and film placements (F14).
+ * NOT behind a switch in the 10 December 2026 release (BUILD-PLAN-2): the
+ * /te-whariki-learning-outcomes-guide jumps to its note box and its made-up
+ * linking example (A2); its link to /professional-growth-cycle-evidence
+ * follows that page's held switch.
  * Turning one switch off is a one-line change and a deploy.
  */
 

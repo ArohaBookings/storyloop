@@ -646,6 +646,12 @@ export const EVENTS = {
     isNew: true,
     keys: { page: PATH },
   },
+  guide_note_jump: {
+    where: "/te-whariki-learning-outcomes-guide: an in-page jump to the note box (#try) tapped, under a strand or in 'Linking a story to the outcomes honestly' (A2)",
+    consent: "any",
+    isNew: true,
+    keys: { page: PATH, from: oneOf("strand", "linking") },
+  },
 
   // ---- Anything else a lane needs to count, without editing this list. ----
   ui_action: {
