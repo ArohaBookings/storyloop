@@ -329,13 +329,13 @@ test("RR-1: the page asks 'eligible' in its own effect on the loading state, and
   const page = readFileSync("app/(app)/generate/page.tsx", "utf8");
   // Pins changed 9 Dec 2026 (R2, third pass): each ask is tagged with its writing (D).
   assert.match(page, /useEffect\(\(\) => \{\n\s*if \(loading\) leaderWriting\.current \+= 1;\n\s*\}, \[loading\]\);/, "one writing per story started, counted on loading only");
-  // Pin changed 9 Dec 2026 (R7, fourth pass): no eligible read while a copy card's check is out.
-  assert.match(page, /useEffect\(\(\) => \{\n\s*if \(!loading \|\| !LEADER_PUSH_ON\) return;\n\s*const writing = leaderWriting\.current;\n\s*const trigger = leaderEligibilityAsk\(\{ totalAtLoad: accountAtLoad\?\.totalStories \?\? null, savedThisPage: savedThisPage\.current\.size, answered: leaderAnswered\.current, copyChecking: leaderCopyChecks\.current > 0, eligibility: leaderEligible\.current\.state \}\);\n\s*const \{ next, ask \} = leaderAskOnWrite\(leaderEligible\.current, writing, trigger\);/);
+  // Pin changed 9 Dec 2026 (R7, fourth pass): no eligible read while a copy card's check is out; (R9) nor once a card painted on this device.
+  assert.match(page, /useEffect\(\(\) => \{\n\s*if \(!loading \|\| !LEADER_PUSH_ON\) return;\n\s*const writing = leaderWriting\.current;\n\s*const trigger = leaderEligibilityAsk\(\{ totalAtLoad: accountAtLoad\?\.totalStories \?\? null, savedThisPage: savedThisPage\.current\.size, answered: leaderAnswered\.current \|\| leaderSeenHere, copyChecking: leaderCopyChecks\.current > 0, eligibility: leaderEligible\.current\.state \}\);\n\s*const \{ next, ask \} = leaderAskOnWrite\(leaderEligible\.current, writing, trigger\);/);
   assert.match(page, /JSON\.stringify\(\{ action: "eligible", trigger: ask \}\)/);
   // Pins changed 9 Dec 2026 (R3, third pass): an error answer is not a "no" (it used to be kept as no for the page).
   assert.match(page, /\.then\(async \(response\) => leaderServerAnswer\(response\.ok, await response\.json\(\)\.catch\(\(\) => null\)\)\)\n\s*\.catch\(\(\) => "error" as const\)/);
   assert.match(page, /leaderEligible\.current = leaderAskAnswered\(leaderEligible\.current, writing, answer\);/, "pin changed 9 Dec 2026 (R2): kept only for its own writing; an error is not asked again only through leaderAskAnswered");
-  assert.match(page, /\}, \[loading, accountAtLoad\]\);/);
+  assert.match(page, /\}, \[loading, accountAtLoad, leaderSeenHere\]\);/, "pin changed 9 Dec 2026 (R9): the device flag is read with the account");
   // Pin changed 9 Dec 2026 (R2, third pass): only this writing's yes, then the writing is closed with the value just computed.
   assert.match(page, /const \{ withStory, next \} = leaderAskAtSave\(leaderEligible\.current, leaderWriting\.current, due\);\n\s*leaderEligible\.current = next;\n\s*if \(withStory\) setLeaderDue\(\{ id: newlySaved, trigger: withStory \}\);/);
   assert.match(page, /mode=\{leaderMount\.mode\}/, "pin changed 9 Dec 2026 (R1): pre-approval only on the story's first mount, decided in leaderCardMount");
@@ -623,4 +623,65 @@ test("R8: on a failed check the copy card shows nothing, tells the page nothing,
   const page = readFileSync("app/(app)/generate/page.tsx", "utf8");
   assert.equal((page.match(/leaderAnswered\.current = true;/g) ?? []).length, 2, "only shown and declined end the asking");
   assert.equal(leaderEligibilityAsk({ totalAtLoad: 5, savedThisPage: 0, answered: false, copyChecking: false, eligibility: "unknown", pushOn: true }), "later_story", "her next saved story still asks");
+});
+
+// ---- Fourth pass, 9 Dec 2026 (R9, F2): if a painted card's check and its one retry both fail, the server never keeps the
+// offer and could paint the card again on a later visit. Once a card paints, a flag in this browser, per account, stops every
+// ask (eligible and the copy check) while it is set. Storage that is missing or throws never breaks the page. ----
+import { LEADER_CARD_SEEN_KEY, leaderCardSeenHere, leaderCardSeenKey, markLeaderCardSeen } from "../lib/leader-card";
+
+function memoryStore() {
+  const data = new Map<string, string>();
+  let touched = 0;
+  return {
+    store: { getItem: (k: string) => (touched++, data.get(k) ?? null), setItem: (k: string, v: string) => { touched++; data.set(k, v); } },
+    data,
+    touched: () => touched,
+  };
+}
+
+test("R9: the flag is kept per account, read back, and only with the switch on", () => {
+  assert.equal(LEADER_CARD_SEEN_KEY, "storyloop_leader_card_shown_");
+  assert.equal(leaderCardSeenKey("u-1"), "storyloop_leader_card_shown_u-1");
+  const mem = memoryStore();
+  const at = () => mem.store;
+  assert.equal(leaderCardSeenHere("u-1", true, at), false, "not painted yet");
+  markLeaderCardSeen("u-1", true, at);
+  assert.equal(mem.data.get("storyloop_leader_card_shown_u-1"), "1");
+  assert.equal(leaderCardSeenHere("u-1", true, at), true, "a later visit on this device");
+  assert.equal(leaderCardSeenHere("u-2", true, at), false, "another account on the same browser is not affected");
+  assert.equal(leaderCardSeenHere(null, true, at), false, "no account yet: nothing");
+  markLeaderCardSeen(undefined, true, at);
+  assert.equal(mem.data.size, 1, "no account: nothing written");
+  // Switch off (E): nothing new is read or written, not even touched.
+  const off = memoryStore();
+  markLeaderCardSeen("u-1", false, () => off.store);
+  assert.equal(leaderCardSeenHere("u-1", false, () => { throw new Error("must not be read"); }), false);
+  assert.equal(off.touched(), 0, "switch off: storage never touched");
+});
+
+test("R9: storage that is missing, blocked or full never breaks the page", () => {
+  const boom = () => { throw new Error("SecurityError"); };
+  assert.equal(leaderCardSeenHere("u-1", true, () => null), false, "no localStorage (server render, old browser)");
+  assert.equal(leaderCardSeenHere("u-1", true, boom), false, "reading localStorage itself throws (blocked)");
+  assert.equal(leaderCardSeenHere("u-1", true, () => ({ getItem: boom, setItem: boom })), false, "getItem throws");
+  assert.doesNotThrow(() => markLeaderCardSeen("u-1", true, () => null));
+  assert.doesNotThrow(() => markLeaderCardSeen("u-1", true, boom));
+  assert.doesNotThrow(() => markLeaderCardSeen("u-1", true, () => ({ getItem: () => null, setItem: boom })), "quota full");
+  assert.equal(leaderCardSeenHere("u-1"), false, "the default store under node (no window) reads nothing and does not throw");
+});
+
+test("R9: with the flag set the page asks nothing: no eligible read, and the copy card mounts silent", () => {
+  const answers = new Map<string, LeaderAnswer>();
+  assert.equal(leaderAnswerOnPage(answers, N, true, true), "declined", "every story counts as answered, so the review ask is not left waiting");
+  assert.equal(leaderAnswerOnPage(answers, N, true, false), "unknown");
+  assert.equal(leaderAnswerOnPage(answers, N, false, true), "unknown", "switch off: as before");
+  assert.deepEqual(leaderCardMount({ storyId: N, copied: true, due: { id: "", trigger: "third_story" }, answer: leaderAnswerOnPage(answers, N, true, true), pushOn: true }), { trigger: "copy", mode: "silent" }, "no copy check");
+  assert.equal(firstRender("silent"), "");
+  const page = readFileSync("app/(app)/generate/page.tsx", "utf8");
+  assert.match(page, /const leaderSeenHere = useMemo\(\(\) => leaderCardSeenHere\(accountAtLoad\?\.id\), \[accountAtLoad\?\.id\]\);/, "read once per account");
+  assert.match(page, /answered: leaderAnswered\.current \|\| leaderSeenHere,/, "no eligible read while it is set");
+  assert.equal((page.match(/leaderAnswerOnPage\(leaderAnswers\.current, storyId, LEADER_PUSH_ON, leaderSeenHere\)/g) ?? []).length, 2, "the mount and the review ask both read it");
+  assert.match(page, /leaderAnswers\.current\.set\(storyId, "shown"\);\n\s*markLeaderCardSeen\(accountAtLoad\?\.id\);/, "kept when a card paints (onShown: with its story, or a copy card's yes)");
+  assert.equal((page.match(/markLeaderCardSeen\(/g) ?? []).length, 1);
 });

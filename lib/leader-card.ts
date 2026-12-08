@@ -210,10 +210,53 @@ type CardAnswer = "unknown" | "shown" | "declined";
  * the card was never asked about counts as declined: a copy of it may count toward the review ask at
  * once, as it did a round trip later before. With the switch off: exactly as before. Pure.
  */
-export function leaderAnswerOnPage(answers: ReadonlyMap<string, CardAnswer>, storyId: string, pushOn: boolean = LEADER_PUSH_ON): CardAnswer {
+export function leaderAnswerOnPage(answers: ReadonlyMap<string, CardAnswer>, storyId: string, pushOn: boolean = LEADER_PUSH_ON, seenOnDevice: boolean = false): CardAnswer {
   const own = answers.get(storyId);
   if (own) return own;
-  return pushOn && [...answers.values()].includes("shown") ? "declined" : "unknown";
+  // R9 (fourth pass): a card already painted for her on this device counts like one shown on this page.
+  return pushOn && (seenOnDevice || [...answers.values()].includes("shown")) ? "declined" : "unknown";
+}
+
+/**
+ * R9 (fourth pass, 9 Dec 2026, F2): once ever, on the same device, even when the server never kept the
+ * offer. If a painted card's check and its one retry both fail (offline), no leader_card_offered row is
+ * written and the server would offer the card again on a later visit. So when a card paints, a flag is
+ * kept in this browser for her account, and while it is set the page sends no ask of either kind
+ * (no eligible read, no copy check). localStorage can be missing, blocked or full: then nothing is read
+ * or kept and the page goes on as before (the server's row stays the rule). With LEADER_PUSH_ON off
+ * nothing is read or written. Pure apart from the storage passed in (the browser's by default).
+ */
+export const LEADER_CARD_SEEN_KEY = "storyloop_leader_card_shown_";
+type SeenStore = Pick<Storage, "getItem" | "setItem">;
+
+export function leaderCardSeenKey(userId: string): string {
+  return `${LEADER_CARD_SEEN_KEY}${userId}`;
+}
+
+function deviceStore(): SeenStore | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function leaderCardSeenHere(userId: string | null | undefined, pushOn: boolean = LEADER_PUSH_ON, store: () => SeenStore | null = deviceStore): boolean {
+  if (!pushOn || !userId) return false;
+  try {
+    return store()?.getItem(leaderCardSeenKey(userId)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function markLeaderCardSeen(userId: string | null | undefined, pushOn: boolean = LEADER_PUSH_ON, store: () => SeenStore | null = deviceStore): void {
+  if (!pushOn || !userId) return;
+  try {
+    store()?.setItem(leaderCardSeenKey(userId), "1");
+  } catch {
+    // Blocked or full: the server's offer row is still the rule.
+  }
 }
 
 /**

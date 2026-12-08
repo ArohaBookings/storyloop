@@ -1,5 +1,5 @@
 "use client";
-import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -36,7 +36,7 @@ import ExportPackPanel from "@/components/app/ExportPackPanel";
 import FamilyTranslationPanel from "@/components/app/FamilyTranslationPanel";
 import LeaderCheck from "@/components/app/LeaderCheck";
 import LeaderCard from "@/components/app/LeaderCard";
-import { LEADER_ASK_START, leaderAnswerOnPage, leaderAskAnswered, leaderAskAtSave, leaderAskOnWrite, leaderCardDue, leaderCardMount, leaderEligibilityAsk, leaderServerAnswer, type LeaderAsk, type LeaderCardTrigger } from "@/lib/leader-card";
+import { LEADER_ASK_START, leaderAnswerOnPage, leaderAskAnswered, leaderAskAtSave, leaderAskOnWrite, leaderCardDue, leaderCardMount, leaderCardSeenHere, leaderEligibilityAsk, leaderServerAnswer, markLeaderCardSeen, type LeaderAsk, type LeaderCardTrigger } from "@/lib/leader-card";
 import { LEADER_PUSH_ON, WORDS_KEPT_ON } from "@/lib/build-switches";
 import WordsKept from "@/components/app/WordsKept";
 import FamilyShare from "@/components/app/FamilyShare";
@@ -271,6 +271,9 @@ export default function GeneratePage() {
   const [checkoutReturn, setCheckoutReturn] = useState<{ status: "upgraded" | "cancelled"; plan: string | null; sessionId: string | null } | null>(null);
   // For the first-session events: what the account looked like when the page loaded.
   const [accountAtLoad, setAccountAtLoad] = useState<{ id: string; totalStories: number; signedUpAt: number | null } | null>(null);
+  // R9 (fourth pass): a leader card already painted for this account in this browser (lib/leader-card.ts), read once
+  // per account. While it is set the page asks nothing about the card. Switch off: nothing is read.
+  const leaderSeenHere = useMemo(() => leaderCardSeenHere(accountAtLoad?.id), [accountAtLoad?.id]);
   // RR-1: while a story is being written, ask once whether she could have the leader card ("eligible"
   // records nothing; lib/leader-card.ts leaderEligibilityAsk). The story is never held for it: at the
   // save the card comes only with a yes already in hand, else it waits for her next save. A request
@@ -283,7 +286,7 @@ export default function GeneratePage() {
   useEffect(() => {
     if (!loading || !LEADER_PUSH_ON) return;
     const writing = leaderWriting.current;
-    const trigger = leaderEligibilityAsk({ totalAtLoad: accountAtLoad?.totalStories ?? null, savedThisPage: savedThisPage.current.size, answered: leaderAnswered.current, copyChecking: leaderCopyChecks.current > 0, eligibility: leaderEligible.current.state });
+    const trigger = leaderEligibilityAsk({ totalAtLoad: accountAtLoad?.totalStories ?? null, savedThisPage: savedThisPage.current.size, answered: leaderAnswered.current || leaderSeenHere, copyChecking: leaderCopyChecks.current > 0, eligibility: leaderEligible.current.state });
     const { next, ask } = leaderAskOnWrite(leaderEligible.current, writing, trigger);
     leaderEligible.current = next;
     if (!ask) return;
@@ -295,7 +298,7 @@ export default function GeneratePage() {
         // D: kept only for the writing it was asked for, and only until that story is saved.
         leaderEligible.current = leaderAskAnswered(leaderEligible.current, writing, answer);
       });
-  }, [loading, accountAtLoad]);
+  }, [loading, accountAtLoad, leaderSeenHere]);
   const [placeholder, setPlaceholder] = useState(PLACEHOLDERS[0]);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -1085,7 +1088,7 @@ export default function GeneratePage() {
   // once the leader card has declined this story.
   const [reviewCopies, setReviewCopies] = useState(0);
   const noteReviewCopy = () => {
-    const verdict = reviewCopyCounts(promptScreen, leaderAnswerOnPage(leaderAnswers.current, storyId));
+    const verdict = reviewCopyCounts(promptScreen, leaderAnswerOnPage(leaderAnswers.current, storyId, LEADER_PUSH_ON, leaderSeenHere));
     if (verdict === "count") setReviewCopies((n) => n + 1);
     reviewCopyWaiting.current = verdict === "wait" ? storyId : "";
   };
@@ -1100,7 +1103,7 @@ export default function GeneratePage() {
   // leaderCardMount). A saved-story card paints with its story or never; once the card has answered for a
   // story (or one was shown on this page) a fresh mount is silent, so her story put back after the wall
   // never gets it again. leaderDue is kept: it holds the card that is on screen in place.
-  const leaderMount = leaderCardMount({ storyId, copied: packBesideCopy === storyId, due: leaderDue, answer: leaderAnswerOnPage(leaderAnswers.current, storyId) });
+  const leaderMount = leaderCardMount({ storyId, copied: packBesideCopy === storyId, due: leaderDue, answer: leaderAnswerOnPage(leaderAnswers.current, storyId, LEADER_PUSH_ON, leaderSeenHere) });
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(story);
@@ -2408,6 +2411,7 @@ export default function GeneratePage() {
                 onShown={() => {
                   leaderAnswered.current = true;
                   leaderAnswers.current.set(storyId, "shown");
+                  markLeaderCardSeen(accountAtLoad?.id);
                   claimSlot("leader_card", storyId);
                 }}
                 onDeclined={() => leaderDeclined(storyId)}
