@@ -189,7 +189,7 @@ export default function ProfessionalGrowthCycleEvidencePage() {
           The Council says: <Council quote="standardsDate" /> It also describes <Council quote="recertification" />.
         </p>
         <p>
-          Renewal still runs on the same rhythm: <Council quote="everyThreeYears" /> And there is no hard switch on renewal day:{" "}
+          On renewal it says: <Council quote="everyThreeYears" /> And on the change between the two sets of Standards:{" "}
           <Council quote="bothStandards" />
         </p>
       </GuideSection>
