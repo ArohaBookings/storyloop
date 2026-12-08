@@ -36,7 +36,7 @@ import ExportPackPanel from "@/components/app/ExportPackPanel";
 import FamilyTranslationPanel from "@/components/app/FamilyTranslationPanel";
 import LeaderCheck from "@/components/app/LeaderCheck";
 import LeaderCard from "@/components/app/LeaderCard";
-import { leaderAnswerOnPage, leaderCardDue, leaderCardMount, leaderCardWithStory, leaderEligibilityAsk, leaderServerAnswer, type LeaderCardTrigger, type LeaderEligibility } from "@/lib/leader-card";
+import { LEADER_ASK_START, leaderAnswerOnPage, leaderAskAnswered, leaderAskAtSave, leaderAskOnWrite, leaderCardDue, leaderCardMount, leaderEligibilityAsk, leaderServerAnswer, type LeaderAsk, type LeaderCardTrigger } from "@/lib/leader-card";
 import { LEADER_PUSH_ON, WORDS_KEPT_ON } from "@/lib/build-switches";
 import WordsKept from "@/components/app/WordsKept";
 import FamilyShare from "@/components/app/FamilyShare";
@@ -198,7 +198,9 @@ export default function GeneratePage() {
   const savedThisPage = useRef(new Set<string>());
   // RR-1 (9 Dec 2026, second pass): the server's answer to "could she have the card?", asked while a
   // story is being written, so the card arrives in the same paint as the story (lib/leader-card.ts).
-  const leaderEligible = useRef<LeaderEligibility>("unknown");
+  // R2 (third pass): tagged with the writing it was asked for; leaderWriting counts the stories started here.
+  const leaderEligible = useRef<LeaderAsk>(LEADER_ASK_START);
+  const leaderWriting = useRef(0);
   // F6 (WORDS_KEPT_ON): the note a story was written from, kept with its id, so
   // "Your words kept" compares with what was sent, not a note edited since.
   const [storyNote, setStoryNote] = useState<{ id: string; note: string }>({ id: "", note: "" });
@@ -271,17 +273,25 @@ export default function GeneratePage() {
   // records nothing; lib/leader-card.ts leaderEligibilityAsk). The story is never held for it: at the
   // save the card comes only with a yes already in hand, else it waits for her next save. A request
   // that fails, or any answer that is not a rule "no" (R3), goes back to "not asked", so a later save may ask again.
+  // R2 (third pass): each story started on this page is one writing. Its own effect, on loading only,
+  // so the account arriving mid-writing does not count a second one.
+  useEffect(() => {
+    if (loading) leaderWriting.current += 1;
+  }, [loading]);
   useEffect(() => {
     if (!loading || !LEADER_PUSH_ON) return;
-    const trigger = leaderEligibilityAsk({ totalAtLoad: accountAtLoad?.totalStories ?? null, savedThisPage: savedThisPage.current.size, answered: leaderAnswered.current, eligibility: leaderEligible.current });
-    if (!trigger) return;
-    leaderEligible.current = "asking";
-    fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "eligible", trigger }) })
+    const writing = leaderWriting.current;
+    const trigger = leaderEligibilityAsk({ totalAtLoad: accountAtLoad?.totalStories ?? null, savedThisPage: savedThisPage.current.size, answered: leaderAnswered.current, eligibility: leaderEligible.current.state });
+    const { next, ask } = leaderAskOnWrite(leaderEligible.current, writing, trigger);
+    leaderEligible.current = next;
+    if (!ask) return;
+    fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "eligible", trigger: ask }) })
       .then(async (response) => leaderServerAnswer(response.ok, await response.json().catch(() => null)))
       .catch(() => "error" as const)
       .then((answer) => {
         // R3: "no" only when one of the card's rules said no; any error goes back to "not asked".
-        leaderEligible.current = answer === "error" ? "unknown" : answer;
+        // D: kept only for the writing it was asked for, and only until that story is saved.
+        leaderEligible.current = leaderAskAnswered(leaderEligible.current, writing, answer);
       });
   }, [loading, accountAtLoad]);
   const [placeholder, setPlaceholder] = useState(PLACEHOLDERS[0]);
@@ -922,7 +932,10 @@ export default function GeneratePage() {
       if (newlySaved && accountAtLoad && !leaderAnswered.current) {
         const due = leaderCardDue(accountAtLoad.totalStories, savedThisPage.current.size, shouldShowUpgradePrompt || showFirstStoryUpgradePrompt || nextStory === "offered");
         // RR-1: only with the server's yes already in hand, so the card paints with the story and nothing moves.
-        const withStory = leaderCardWithStory(due, leaderEligible.current);
+        // R2 (third pass): and only THIS writing's yes; then the writing is closed, so a yes that went unused
+        // here, or an answer still on its way, is never used for a later story (no stays no).
+        const { withStory, next } = leaderAskAtSave(leaderEligible.current, leaderWriting.current, due);
+        leaderEligible.current = next;
         if (withStory) setLeaderDue({ id: newlySaved, trigger: withStory });
       }
     } catch {

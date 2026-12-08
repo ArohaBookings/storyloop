@@ -92,13 +92,15 @@ export function leaderCardDue(totalAtLoad: number, savedThisPage: number, screen
 export type LeaderEligibility = "unknown" | "asking" | "yes" | "no";
 
 /**
- * While a story is being written: which trigger to ask "eligible" about, or null
- * not to ask. Asks only with the switch on, the account loaded, no answer yet on
- * this page (neither the card nor "eligible"), and her total after this story at
- * three or more (the same rule as leaderCardDue, with this story counted). Pure.
+ * When a story starts being written: which trigger to ask "eligible" about, or
+ * null not to ask. Asks only with the switch on, the account loaded, no card
+ * answer yet on this page, no rule "no" from the server on this page, and her
+ * total after this story at three or more (the same rule as leaderCardDue, with
+ * this story counted). Third pass (R2, 9 Dec 2026): a "yes" from an earlier
+ * writing is never reused, so each writing asks for itself (leaderAskOnWrite). Pure.
  */
 export function leaderEligibilityAsk(input: { totalAtLoad: number | null; savedThisPage: number; answered: boolean; eligibility: LeaderEligibility; pushOn?: boolean }): LeaderCardTrigger | null {
-  if (input.totalAtLoad === null || input.answered || input.eligibility !== "unknown") return null;
+  if (input.totalAtLoad === null || input.answered || input.eligibility === "no") return null;
   return leaderCardDue(input.totalAtLoad, input.savedThisPage + 1, false, input.pushOn ?? LEADER_PUSH_ON);
 }
 
@@ -131,6 +133,47 @@ export function leaderServerAnswer(ok: boolean, body: unknown): LeaderServerAnsw
   const answer = body as Record<string, unknown>;
   if (answer.show === true) return "yes";
   return answer.show === LEADER_RULE_NO.show && answer.final === LEADER_RULE_NO.final ? "no" : "error";
+}
+
+/**
+ * The page's "eligible" state, tagged with the writing it was asked for (rule D, R2 third pass).
+ * `writing` counts the stories started on this page. The page only stores the value; these rules
+ * decide everything. LC2-2: a yes that went unused (another prompt had the screen) used to be kept
+ * for the rest of the page, so after she sent a story to her leader from the row button a later
+ * story painted the card on that old yes, check said no, and the story jumped.
+ */
+export type LeaderAsk = { state: LeaderEligibility; writing: number };
+export const LEADER_ASK_START: LeaderAsk = { state: "unknown", writing: 0 };
+
+/**
+ * A writing starts (or the account loads while it runs): what to send, if anything, and the state.
+ * A rule "no" stays for the page. A writing already asked about is not asked twice. Anything left
+ * from an earlier writing (a yes, or an answer still on its way) is replaced by a fresh ask. Pure.
+ */
+export function leaderAskOnWrite(previous: LeaderAsk, writing: number, trigger: LeaderCardTrigger | null): { next: LeaderAsk; ask: LeaderCardTrigger | null } {
+  if (previous.state === "no") return { next: previous, ask: null };
+  if (previous.writing === writing && previous.state !== "unknown") return { next: previous, ask: null };
+  return trigger ? { next: { state: "asking", writing }, ask: trigger } : { next: { state: "unknown", writing }, ask: null };
+}
+
+/**
+ * An "eligible" answer arrives for `writing`. It is kept only while that writing is still waiting
+ * for it: an answer for an older writing, or one that arrives after its story was saved, is dropped,
+ * never kept for the next story. A rule "no" is kept for the page; an error goes back to not asked. Pure.
+ */
+export function leaderAskAnswered(current: LeaderAsk, writing: number, answer: LeaderServerAnswer): LeaderAsk {
+  if (current.state !== "asking" || current.writing !== writing) return current;
+  return { state: answer === "yes" ? "yes" : answer === "no" ? "no" : "unknown", writing };
+}
+
+/**
+ * At the save of `writing`: the card comes with the story only when it is due and THIS writing's
+ * answer is yes. Then the writing is closed: a yes that went unused and an answer still on its way
+ * go back to not asked, so the next writing asks again; a rule "no" stays. Pure.
+ */
+export function leaderAskAtSave(current: LeaderAsk, writing: number, due: LeaderCardTrigger | null): { withStory: LeaderCardTrigger | null; next: LeaderAsk } {
+  const withStory = current.writing === writing ? leaderCardWithStory(due, current.state) : null;
+  return { withStory, next: current.state === "no" ? current : { state: "unknown", writing } };
 }
 
 /** What the leader card has said for one story on this page (lib/one-prompt.ts LeaderAnswer). */

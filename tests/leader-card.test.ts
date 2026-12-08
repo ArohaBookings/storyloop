@@ -283,7 +283,10 @@ test("RR-1: while the story is written, the page asks once, only when her total 
   assert.equal(leaderEligibilityAsk({ ...base, totalAtLoad: 1 }), null, "her second: not asked");
   assert.equal(leaderEligibilityAsk({ ...base, totalAtLoad: null }), null, "account not loaded yet");
   assert.equal(leaderEligibilityAsk({ ...base, answered: true }), null, "the card already answered on this page");
-  for (const eligibility of ["asking", "yes", "no"] as const) assert.equal(leaderEligibilityAsk({ ...base, eligibility }), null, `already ${eligibility}: once per page`);
+  // Pin changed 9 Dec 2026 (R2, third pass): only a rule "no" stops the asking for the page; a "yes" or an "asking"
+  // left from an earlier writing is asked again (leaderAskOnWrite stops a second ask within one writing).
+  assert.equal(leaderEligibilityAsk({ ...base, eligibility: "no" }), null, "a rule no: not asked again on this page");
+  for (const eligibility of ["asking", "yes"] as const) assert.equal(leaderEligibilityAsk({ ...base, eligibility }), "third_story", `${eligibility} from an earlier writing: asked again`);
   assert.equal(leaderEligibilityAsk({ ...base, totalAtLoad: 9, pushOn: false }), null, "switch off: never asked");
 });
 
@@ -317,13 +320,16 @@ test("RR-1: a pre-approved card is in the page from its first paint, then keeps 
 
 test("RR-1: the page asks 'eligible' in its own effect on the loading state, and the card comes only with a yes", () => {
   const page = readFileSync("app/(app)/generate/page.tsx", "utf8");
-  assert.match(page, /useEffect\(\(\) => \{\n\s*if \(!loading \|\| !LEADER_PUSH_ON\) return;\n\s*const trigger = leaderEligibilityAsk\(\{ totalAtLoad: accountAtLoad\?\.totalStories \?\? null, savedThisPage: savedThisPage\.current\.size, answered: leaderAnswered\.current, eligibility: leaderEligible\.current \}\);/);
-  assert.match(page, /JSON\.stringify\(\{ action: "eligible", trigger \}\)/);
+  // Pins changed 9 Dec 2026 (R2, third pass): each ask is tagged with its writing (D).
+  assert.match(page, /useEffect\(\(\) => \{\n\s*if \(loading\) leaderWriting\.current \+= 1;\n\s*\}, \[loading\]\);/, "one writing per story started, counted on loading only");
+  assert.match(page, /useEffect\(\(\) => \{\n\s*if \(!loading \|\| !LEADER_PUSH_ON\) return;\n\s*const writing = leaderWriting\.current;\n\s*const trigger = leaderEligibilityAsk\(\{ totalAtLoad: accountAtLoad\?\.totalStories \?\? null, savedThisPage: savedThisPage\.current\.size, answered: leaderAnswered\.current, eligibility: leaderEligible\.current\.state \}\);\n\s*const \{ next, ask \} = leaderAskOnWrite\(leaderEligible\.current, writing, trigger\);/);
+  assert.match(page, /JSON\.stringify\(\{ action: "eligible", trigger: ask \}\)/);
   // Pins changed 9 Dec 2026 (R3, third pass): an error answer is not a "no" (it used to be kept as no for the page).
   assert.match(page, /\.then\(async \(response\) => leaderServerAnswer\(response\.ok, await response\.json\(\)\.catch\(\(\) => null\)\)\)\n\s*\.catch\(\(\) => "error" as const\)/);
-  assert.match(page, /leaderEligible\.current = answer === "error" \? "unknown" : answer;/, "a failed or refused request may be asked again on a later save");
+  assert.match(page, /leaderEligible\.current = leaderAskAnswered\(leaderEligible\.current, writing, answer\);/, "pin changed 9 Dec 2026 (R2): kept only for its own writing; an error is not asked again only through leaderAskAnswered");
   assert.match(page, /\}, \[loading, accountAtLoad\]\);/);
-  assert.match(page, /const withStory = leaderCardWithStory\(due, leaderEligible\.current\);\n\s*if \(withStory\) setLeaderDue\(\{ id: newlySaved, trigger: withStory \}\);/);
+  // Pin changed 9 Dec 2026 (R2, third pass): only this writing's yes, then the writing is closed with the value just computed.
+  assert.match(page, /const \{ withStory, next \} = leaderAskAtSave\(leaderEligible\.current, leaderWriting\.current, due\);\n\s*leaderEligible\.current = next;\n\s*if \(withStory\) setLeaderDue\(\{ id: newlySaved, trigger: withStory \}\);/);
   assert.match(page, /mode=\{leaderMount\.mode\}/, "pin changed 9 Dec 2026 (R1): pre-approval only on the story's first mount, decided in leaderCardMount");
   // The generate handler builds its request and handles the story as before: the effect is not inside it.
   const handler = page.slice(page.indexOf("setLoading(true);"), page.indexOf("setLoading(false);"));
@@ -452,4 +458,61 @@ test("R1 (LC2-1 replayed): No thanks or ignored, then Generate or Regenerate ref
     assert.equal(firstRender(again!.mode, canShow), "", `${tapped}: nothing paints above her story`);
     assert.equal(reviewCopyCounts({ wanted: {}, storyId: N, slot }, leaderAnswerOnPage(answers, N, true)), "skip", "the slot stays the leader card's: the review ask does not take it");
   }
+});
+
+// ---- Third pass, 9 Dec 2026 (R2, LC2-2, and rule D): the server's yes used for a story was asked for THAT story's
+// writing. An unused yes goes back to not asked; an answer that arrives after its own save is dropped. ----
+import { LEADER_ASK_START, leaderAskAnswered, leaderAskAtSave, leaderAskOnWrite, type LeaderAsk } from "../lib/leader-card";
+
+test("R2: each writing asks for itself; a rule no stays; one writing never asks twice", () => {
+  assert.deepEqual(leaderAskOnWrite(LEADER_ASK_START, 1, "third_story"), { next: { state: "asking", writing: 1 }, ask: "third_story" });
+  assert.deepEqual(leaderAskOnWrite({ state: "yes", writing: 1 }, 2, "later_story"), { next: { state: "asking", writing: 2 }, ask: "later_story" }, "a yes from an earlier writing is asked again");
+  assert.deepEqual(leaderAskOnWrite({ state: "asking", writing: 1 }, 2, "later_story"), { next: { state: "asking", writing: 2 }, ask: "later_story" }, "an earlier ask still on its way is replaced");
+  assert.deepEqual(leaderAskOnWrite({ state: "asking", writing: 2 }, 2, "later_story"), { next: { state: "asking", writing: 2 }, ask: null }, "the account arriving mid-writing does not ask twice");
+  assert.deepEqual(leaderAskOnWrite({ state: "no", writing: 1 }, 2, "later_story"), { next: { state: "no", writing: 1 }, ask: null }, "a rule no stays for the page");
+  assert.deepEqual(leaderAskOnWrite({ state: "yes", writing: 1 }, 2, null), { next: { state: "unknown", writing: 2 }, ask: null }, "not due: nothing kept from before");
+});
+
+test("R2 and D: an answer counts only for its own writing, and only until that story is saved", () => {
+  const asking: LeaderAsk = { state: "asking", writing: 3 };
+  assert.deepEqual(leaderAskAnswered(asking, 3, "yes"), { state: "yes", writing: 3 });
+  assert.deepEqual(leaderAskAnswered(asking, 3, "no"), { state: "no", writing: 3 });
+  assert.deepEqual(leaderAskAnswered(asking, 3, "error"), { state: "unknown", writing: 3 }, "R3: an error goes back to not asked");
+  assert.deepEqual(leaderAskAnswered(asking, 2, "yes"), asking, "an answer for an older writing is dropped");
+  const saved = leaderAskAtSave(asking, 3, "later_story");
+  assert.deepEqual(saved, { withStory: null, next: { state: "unknown", writing: 3 } }, "not back by the save: no card, and the ask is closed");
+  assert.deepEqual(leaderAskAnswered(saved.next, 3, "yes"), saved.next, "the late yes is dropped, not kept for her next story");
+  assert.deepEqual(leaderAskAtSave({ state: "yes", writing: 3 }, 3, "later_story"), { withStory: "later_story", next: { state: "unknown", writing: 3 } }, "this writing's yes brings the card");
+  assert.deepEqual(leaderAskAtSave({ state: "yes", writing: 3 }, 3, null), { withStory: null, next: { state: "unknown", writing: 3 } }, "an unused yes (another prompt has the screen) goes back to not asked");
+  assert.deepEqual(leaderAskAtSave({ state: "yes", writing: 2 }, 3, "later_story"), { withStory: null, next: { state: "unknown", writing: 3 } }, "a yes from another writing never brings the card");
+  assert.deepEqual(leaderAskAtSave({ state: "no", writing: 1 }, 3, "later_story"), { withStory: null, next: { state: "no", writing: 1 } }, "no stays no");
+});
+
+test("R2 (LC2-2 replayed): an unused yes, then a story sent to her leader from the row button: no card paints on a later story", () => {
+  // A free educator with 2 earlier stories. Writing 1 (story 1 of the month): eligible yes, the first-story prompt has the screen.
+  let ask = LEADER_ASK_START;
+  let step = leaderAskOnWrite(ask, 1, leaderEligibilityAsk({ totalAtLoad: 2, savedThisPage: 0, answered: false, eligibility: ask.state, pushOn: true }));
+  assert.equal(step.ask, "third_story");
+  ask = leaderAskAnswered(step.next, 1, "yes");
+  let save = leaderAskAtSave(ask, 1, leaderCardDue(2, 1, true, true));
+  assert.equal(save.withStory, null, "the upgrade prompt has the screen");
+  ask = save.next;
+  assert.equal(ask.state, "unknown", "the unused yes is not kept");
+  // She sends story 1 from the row button. Writing 2 (one free story left): asked again; the server now says no (sentBefore).
+  step = leaderAskOnWrite(ask, 2, leaderEligibilityAsk({ totalAtLoad: 2, savedThisPage: 1, answered: false, eligibility: ask.state, pushOn: true }));
+  assert.equal(step.ask, "later_story", "asked again for this writing");
+  assert.equal(showsLeaderCard({ ...writer, stories: 4, trigger: "later_story", pushOn: true, sentBefore: true }), false);
+  ask = leaderAskAnswered(step.next, 2, "no");
+  save = leaderAskAtSave(ask, 2, leaderCardDue(2, 2, true, true));
+  ask = save.next;
+  // Writing 3 (story 3 of the month, the screen free): the rule no stays, nothing is asked, no card paints.
+  step = leaderAskOnWrite(ask, 3, leaderEligibilityAsk({ totalAtLoad: 2, savedThisPage: 2, answered: false, eligibility: ask.state, pushOn: true }));
+  assert.equal(step.ask, null);
+  assert.equal(leaderAskAtSave(step.next, 3, leaderCardDue(2, 3, false, true)).withStory, null, "no card on story 3: nothing to take away, nothing moves");
+  // The same with the answer for story 2 arriving only after its save (slow network): it is dropped, and story 3 asks for itself.
+  let late = leaderAskOnWrite(LEADER_ASK_START, 2, "later_story").next;
+  late = leaderAskAtSave(late, 2, null).next;
+  late = leaderAskAnswered(late, 2, "yes");
+  assert.equal(late.state, "unknown", "a late yes is never kept");
+  assert.equal(leaderAskAtSave(late, 3, "later_story").withStory, null, "and never used for story 3");
 });
