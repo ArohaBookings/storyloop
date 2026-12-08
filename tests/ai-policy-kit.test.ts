@@ -204,9 +204,12 @@ test("RPC-1: which document prints never depends on afterprint; beforeprint appl
 test("RPC-2: every Copy button has the /show-your-leader fallback and a polite live region", () => {
   const source = readFileSync("components/policy/PolicyGenerator.tsx", "utf8");
   const message = readFileSync("components/buyer/CopyMessage.tsx", "utf8");
-  assert.ok(message.includes("Your browser would not copy it. Press and hold the message to copy it."), "the words reused");
-  assert.ok(source.includes("`Your browser would not copy it. Press and hold the ${noun} to copy it.`"));
-  assert.match(source, /range\.selectNodeContents\(node\)/, "the document is selected so a long-press copies it");
+  // /show-your-leader selects a text box, where press and hold works, so its words stay (RP2-3).
+  assert.ok(message.includes("Your browser would not copy it. Press and hold the message to copy it."), "the message's words unchanged");
+  // RP2-3: the kit selects an article, where a long-press on a phone may copy one word: no long-press promised.
+  assert.ok(source.includes("`Your browser would not copy it. The ${noun} is selected: copy it from the menu, or press Ctrl or Cmd and C.`"));
+  assert.ok(!/Press and hold the \$\{noun\}/.test(source), "no long-press promised for an article");
+  assert.match(source, /range\.selectNodeContents\(node\)/, "the document is still selected");
   assert.match(source, /role="status" aria-live="polite"/);
   const html = renderToStaticMarkup(React.createElement(PolicyGenerator));
   for (const noun of ["policy", "notice", "briefing"]) {
