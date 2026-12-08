@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import test from "node:test";
 import { rivalNames } from "../lib/blog-topics";
 import { HELD_ROUTE_SLUGS, isHeldPath, liveLinks } from "../lib/buyer-pages";
+import { LEADER_SOURCES_ON } from "../lib/build-switches";
 import { heldPageOn, HELD_PAGE_ON } from "../lib/held-pages";
 import { centreOfferLine } from "../lib/offer-wording";
 import { SEO_PAGES } from "../lib/seo-pages";
@@ -188,6 +189,8 @@ test("P1: /show-your-leader ties where each line came from to the tick she makes
   const sends = readFileSync("components/app/SendToLeader.tsx", "utf8");
   assert.match(sends, /export const SOURCES_WORDS = "Show my leader where each line came from";/, "the tick's words, as the page names them");
   assert.match(sends, /const \[sources, setSources\] = useState\(false\);/, "off by default");
+  // The tick exists only while LEADER_SOURCES_ON is on: switch it off and these sentences (and her message) must change too.
+  assert.equal(LEADER_SOURCES_ON, true);
   assert.match(page, /Once you have seen\s+their page, you can tick <strong>Show my leader where each line came from<\/strong>, and they see the part of your note\s+behind each line\./);
   assert.ok(!/can see where each line came from, and answers/.test(page), "the unconditional claim is gone");
 });
