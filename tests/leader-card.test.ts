@@ -78,16 +78,9 @@ test("the server answers from her own account and keeps No thanks with her id on
   assert.equal(LEADER_CARD_OFFERED_EVENT, "leader_card_offered");
   assert.match(route, /\.eq\("user_id", user\.id\)\.eq\("event_type", LEADER_CARD_OFFERED_EVENT\)/);
   assert.match(route, /offeredBefore: offered\.count \?\? 0/);
-  const keep = route.indexOf("event_type: LEADER_CARD_OFFERED_EVENT");
-  // Pin changed again 9 Dec 2026 (R4, third pass; LC2-4): the second pass's lastIndexOf let an early "show" on the
-  // check path through (a mutation passed 26 of 26). Now: exactly two show-true answers in the route. The first is
-  // eligible's (it writes nothing, by design); the second is check's, after the offer is kept. Nothing else.
-  const yes = [...route.matchAll(/NextResponse\.json\(\{ show: true \}/g)].map((m) => m.index ?? -1);
-  assert.equal(yes.length, 2, "two show-true answers in the route, no more");
-  const eligibleAnswers = route.indexOf("if (eligible) return NextResponse.json({ show: true }");
-  assert.ok(eligibleAnswers > 0 && yes[0] === eligibleAnswers + "if (eligible) return ".length, "the first is eligible's line");
-  assert.ok(eligibleAnswers < keep, "eligible answers before anything is written");
-  assert.ok(keep > 0 && keep < yes[1] && route.indexOf("if (keepError)") < yes[1], "the second comes after the offer is kept and checked");
+  // Pin replaced 9 Dec 2026 (R10, fourth pass; F1): the R4 pin counted the literal text of a yes and passed with an
+  // early `{ show }` that skipped keeping the offer. "Kept before answering" is now tested on the route's behaviour
+  // (see "R10" below); this test keeps only what the offer row holds.
   assert.match(route, /metadata: \{ story_id: ask\.storyId, trigger: ask\.trigger \}/, "the offer keeps the story's id and what brought it, nothing else (F5)");
   assert.match(route, /if \(keepError\) \{[\s\S]*?return hide\(\);/, "an offer that cannot be kept is not shown");
   const card = readFileSync(new URL("../components/app/LeaderCard.tsx", import.meta.url), "utf8");
@@ -684,4 +677,125 @@ test("R9: with the flag set the page asks nothing: no eligible read, and the cop
   assert.equal((page.match(/leaderAnswerOnPage\(leaderAnswers\.current, storyId, LEADER_PUSH_ON, leaderSeenHere\)/g) ?? []).length, 2, "the mount and the review ask both read it");
   assert.match(page, /leaderAnswers\.current\.set\(storyId, "shown"\);\n\s*markLeaderCardSeen\(accountAtLoad\?\.id\);/, "kept when a card paints (onShown: with its story, or a copy card's yes)");
   assert.equal((page.match(/markLeaderCardSeen\(/g) ?? []).length, 1);
+});
+
+// ---- Fourth pass, 9 Dec 2026 (R10, F1): "offered once ever" is tested on the route's behaviour, not its text. The real
+// POST handler runs with its outside world stubbed (sign-in, database, rate limit, centre, role); every yes to a check
+// must come after the offer row was kept, a failed keep is never a yes, and eligible or a rule no writes nothing. ----
+import { createRequire } from "node:module";
+
+type RouteFacts = { stories: number; storyIsHers: boolean; role: string; inCentre: boolean; dismissed: boolean; sent: boolean; offered: number; insertFails: boolean; allowed: boolean };
+const eligibleEducator: RouteFacts = { stories: 5, storyIsHers: true, role: "educator", inCentre: false, dismissed: false, sent: false, offered: 0, insertFails: false, allowed: true };
+const routeStubs: Record<string, (...args: unknown[]) => unknown> = {};
+
+function routeWorld(facts: RouteFacts) {
+  const events: string[] = [...Array.from({ length: facts.offered }, () => LEADER_CARD_OFFERED_EVENT), ...(facts.dismissed ? [LEADER_CARD_DISMISSED_EVENT] : [])];
+  const log: string[] = [];
+  const admin = {
+    from(table: string) {
+      const filters: Record<string, unknown> = {};
+      let head = false;
+      const result = () => {
+        if (table === "stories") return head ? { count: facts.stories, error: null } : { data: facts.storyIsHers ? { id: filters.id } : null, error: null };
+        if (table === "profiles") return { data: { plan: "educator" }, error: null };
+        if (table === "story_checks") return { data: facts.sent ? [{ id: "c1" }] : [], error: null };
+        const rows = events.filter((event) => event === filters.event_type);
+        return head ? { count: rows.length, error: null } : { data: rows.slice(0, 1).map(() => ({ id: "e1" })), error: null };
+      };
+      const query = {
+        select: (_columns: string, options?: { head?: boolean }) => { head = Boolean(options?.head); return query; },
+        eq: (column: string, value: unknown) => { filters[column] = value; return query; },
+        order: () => query,
+        limit: () => Promise.resolve(result()),
+        maybeSingle: () => Promise.resolve(result()),
+        then: (ok: (value: unknown) => unknown, fail?: (error: unknown) => unknown) => Promise.resolve(result()).then(ok, fail),
+        insert: async (row: { event_type: string }) => {
+          if (facts.insertFails) {
+            log.push(`not kept: ${row.event_type}`);
+            return { error: { message: "insert failed" } };
+          }
+          events.push(row.event_type);
+          log.push(`kept: ${row.event_type}`);
+          return { error: null };
+        },
+      };
+      return query;
+    },
+  };
+  routeStubs.createClient = async () => ({ auth: { getUser: async () => ({ data: { user: { id: "u-route-test" } } }) } });
+  routeStubs.createAdminSupabase = () => admin;
+  routeStubs.consumeRateLimit = async () => facts.allowed;
+  routeStubs.getMembership = async () => (facts.inCentre ? { centreId: "c1", role: "educator" } : null);
+  routeStubs.workRoleFacts = async () => {
+    if (facts.role === "unknown") throw new Error("role read failed");
+    return { role: facts.role };
+  };
+  return { log };
+}
+
+function loadLeaderRoute(): (request: Request) => Promise<Response> {
+  const requireHere = createRequire(import.meta.url);
+  const fake = (path: string, names: string[]) => {
+    const filename = requireHere.resolve(path);
+    const exports = Object.fromEntries(names.map((name) => [name, (...args: unknown[]) => routeStubs[name](...args)]));
+    requireHere.cache[filename] = { id: filename, filename, loaded: true, exports } as unknown as NodeModule;
+  };
+  fake("../lib/supabase/server", ["createClient"]);
+  fake("../lib/supabase/admin", ["createAdminSupabase"]);
+  fake("../lib/rate-limit", ["consumeRateLimit"]);
+  fake("../lib/centres", ["getMembership"]);
+  fake("../lib/work-role-server", ["workRoleFacts"]);
+  return (requireHere("../app/api/leader-card/route") as { POST: (request: Request) => Promise<Response> }).POST;
+}
+
+test("R10: every yes to a check comes after the offer was kept; a failed keep, eligible and a rule no never write a yes", async () => {
+  const POST = loadLeaderRoute();
+  const story = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+  const worlds: [string, Partial<RouteFacts>][] = [
+    ["eligible educator", {}],
+    ["offered before", { offered: 1 }],
+    ["No thanks before", { dismissed: true }],
+    ["sent to a leader before", { sent: true }],
+    ["a leader", { role: "leader" }],
+    ["in a centre", { inCentre: true }],
+    ["two stories", { stories: 2 }],
+    ["one story", { stories: 1 }],
+    ["not her story", { storyIsHers: false }],
+    ["the offer cannot be kept", { insertFails: true }],
+    ["role unknown", { role: "unknown" }],
+    ["rate limited", { allowed: false }],
+  ];
+  const yeses: string[] = [];
+  for (const [who, extra] of worlds) {
+    for (const trigger of ["copy", "third_story", "later_story"] as const) {
+      for (const action of trigger === "copy" ? (["check"] as const) : (["check", "eligible"] as const)) {
+        const facts = { ...eligibleEducator, ...extra, stories: (extra.stories ?? eligibleEducator.stories) - (action === "eligible" ? 1 : 0) };
+        const world = routeWorld(facts);
+        const response = await POST(new Request("http://localhost/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, storyId: story, trigger }) }));
+        const body = (await response.json()) as Record<string, unknown>;
+        const answer = leaderServerAnswer(response.ok, body);
+        const where = `${who}, ${action} ${trigger}`;
+        if (action === "eligible") {
+          assert.deepEqual(world.log, [], `${where}: eligible writes nothing`);
+          if (answer === "yes") yeses.push(where);
+          continue;
+        }
+        if (answer === "yes") {
+          yeses.push(where);
+          assert.deepEqual(world.log, [`kept: ${LEADER_CARD_OFFERED_EVENT}`], `${where}: a yes only after the once-ever offer was kept, exactly once`);
+        } else {
+          assert.ok(!world.log.includes(`kept: ${LEADER_CARD_OFFERED_EVENT}`), `${where}: no offer kept without a yes`);
+        }
+        if (answer === "no") assert.deepEqual(world.log, [], `${where}: a rule no writes nothing`);
+        if (facts.insertFails) assert.deepEqual({ answer, body }, { answer: "error", body: { show: false } }, `${where}: an offer that could not be kept is a failure, not a yes and not a rule no`);
+      }
+    }
+  }
+  // The grid is not vacuous: these, and only these, were told yes.
+  const expected = LEADER_PUSH_ON
+    ? ["eligible educator, check copy", "eligible educator, check third_story", "eligible educator, eligible third_story", "eligible educator, check later_story", "eligible educator, eligible later_story", "two stories, check copy",
+      // eligible looks up no story and keeps nothing, so these two worlds do not touch it.
+      "not her story, eligible third_story", "not her story, eligible later_story", "the offer cannot be kept, eligible third_story", "the offer cannot be kept, eligible later_story"]
+    : ["eligible educator, check copy", "two stories, check copy"];
+  assert.deepEqual(yeses, expected);
 });
