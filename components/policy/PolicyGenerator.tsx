@@ -32,7 +32,8 @@ export default function PolicyGenerator() {
   // Set after mount, not during render: the server and the browser can disagree
   // on the date near midnight UTC, which would be a hydration mismatch.
   const [effectiveDate, setEffectiveDate] = useState("");
-  const [copied, setCopied] = useState(false);
+  const policyBox = useRef<HTMLElement>(null);
+  const policyCopy = useCopyText(policyBox);
   // Which document prints (B1, 9 Dec 2026): the other two get print:hidden. Null = the policy, as before.
   const [printing, setPrinting] = useState<PrintableDoc | null>(null);
   // The document a Print button asked for (RPC-1, 9 Dec 2026). beforeprint applies it, or the policy when
@@ -69,14 +70,7 @@ export default function PolicyGenerator() {
   const briefing = useMemo(() => generateStaffBriefing(answers), [answers]);
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(policyToText(policy));
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2200);
-      track("cta_click", { cta: "ai_policy_copy", country });
-    } catch {
-      /* clipboard blocked; the policy is still selectable on the page */
-    }
+    if (await policyCopy.copy(policyToText(policy))) track("cta_click", { cta: "ai_policy_copy", country });
   };
 
   /** Print one document: note it for beforeprint, and mark the others print:hidden before the dialog opens. */
@@ -175,15 +169,16 @@ export default function PolicyGenerator() {
       <div className="min-w-0">
         <div className="mb-3 flex flex-wrap gap-2 print:hidden">
           <button type="button" onClick={copy} className="btn-primary text-sm">
-            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            {copied ? "Copied" : "Copy policy"}
+            {policyCopy.state === "copied" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            {policyCopy.state === "copied" ? "Copied" : "Copy policy"}
           </button>
           <button type="button" onClick={print} className="btn-secondary text-sm">
             <Printer className="h-4 w-4" /> Print or save as PDF
           </button>
         </div>
+        <CopyStatus state={policyCopy.state} noun="policy" />
 
-        <article className={`card story-safe p-6 sm:p-8 print:border-0 print:p-0 print:shadow-none ${hide("policy")}`} data-testid="ai-policy-document">
+        <article ref={policyBox} className={`card story-safe p-6 sm:p-8 print:border-0 print:p-0 print:shadow-none ${hide("policy")}`} data-testid="ai-policy-document">
           <h2 className="font-display text-2xl font-bold leading-tight text-ink-900 text-balance">{policy.title}</h2>
           <p className="mt-1 text-sm text-ink-500">{policy.subtitle}</p>
           <div className="mt-6 space-y-6">
@@ -214,9 +209,9 @@ export default function PolicyGenerator() {
           </div>
           <div className="mt-4 space-y-5">
             <KitCard id="family-notice" doc={notice} label={country === "NZ" ? "A notice for whānau" : "A notice for families"}
-              copyLabel="Copy the notice" country={country} hiddenClass={hide("family")} onPrint={() => printOnly("family")} />
+              copyLabel="Copy the notice" noun="notice" country={country} hiddenClass={hide("family")} onPrint={() => printOnly("family")} />
             <KitCard id="staff-briefing" doc={briefing} label="A briefing for your team"
-              copyLabel="Copy the briefing" country={country} hiddenClass={hide("staff")} onPrint={() => printOnly("staff")} />
+              copyLabel="Copy the briefing" noun="briefing" country={country} hiddenClass={hide("staff")} onPrint={() => printOnly("staff")} />
           </div>
         </section>
 
@@ -258,29 +253,64 @@ export default function PolicyGenerator() {
   );
 }
 
+type CopyState = "idle" | "copied" | "manual";
+
+/**
+ * Copy with the same fallback as the Copy button on /show-your-leader (components/buyer/CopyMessage.tsx,
+ * RPC-2, 9 Dec 2026): when the browser refuses the clipboard or has none (some in-app browsers), the
+ * document is selected so a long-press copies it, and the page says so. Resolves true when it copied.
+ */
+function useCopyText(target: React.RefObject<HTMLElement | null>) {
+  const [state, setState] = useState<CopyState>("idle");
+  const copy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setState("copied");
+      window.setTimeout(() => setState((now) => (now === "copied" ? "idle" : now)), 2200);
+      return true;
+    } catch {
+      setState("manual");
+      const node = target.current;
+      const selection = window.getSelection();
+      if (node && selection) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      return false;
+    }
+  };
+  return { state, copy };
+}
+
+/** A polite live region: "Copied" for a screen reader, or the fallback in words anyone can see. */
+function CopyStatus({ state, noun }: { state: CopyState; noun: string }) {
+  return (
+    <p role="status" aria-live="polite" className={state === "manual" ? "mb-3 text-xs leading-relaxed text-ink-500 print:hidden" : "sr-only"} data-testid={`ai-policy-copy-status-${noun}`}>
+      {state === "manual" ? `Your browser would not copy it. Press and hold the ${noun} to copy it.` : state === "copied" ? "Copied" : ""}
+    </p>
+  );
+}
+
 /** One kit document: its own Copy and Print, and the same look as the policy when printed. */
 function KitCard({
-  id, doc, label, copyLabel, country, hiddenClass, onPrint,
+  id, doc, label, copyLabel, noun, country, hiddenClass, onPrint,
 }: {
   id: string;
   doc: KitDocument;
   label: string;
   copyLabel: string;
+  noun: string;
   country: PolicyCountry;
   hiddenClass: string;
   onPrint: () => void;
 }) {
-  const [copied, setCopied] = useState(false);
+  const box = useRef<HTMLElement>(null);
+  const kitCopy = useCopyText(box);
   const event = { doc: doc.kind, country: country === "AU" ? "au" : "nz" } as const;
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(kitToText(doc));
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2200);
-      trackEvent("ai_policy_kit_copy", event);
-    } catch {
-      /* clipboard blocked; the document is still selectable on the page */
-    }
+    if (await kitCopy.copy(kitToText(doc))) trackEvent("ai_policy_kit_copy", event);
   };
   const print = () => {
     trackEvent("ai_policy_kit_print", event);
@@ -292,15 +322,16 @@ function KitCard({
         <p className="text-sm font-bold uppercase tracking-wider text-clay-700">{label}</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={copy} className="btn-secondary min-h-[44px] text-sm" data-testid={`ai-policy-kit-copy-${doc.kind}`}>
-            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            {copied ? "Copied" : copyLabel}
+            {kitCopy.state === "copied" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            {kitCopy.state === "copied" ? "Copied" : copyLabel}
           </button>
           <button type="button" onClick={print} className="btn-secondary min-h-[44px] text-sm" data-testid={`ai-policy-kit-print-${doc.kind}`}>
             <Printer className="h-4 w-4" /> Print or save as PDF
           </button>
         </div>
       </div>
-      <article className="card story-safe p-6 sm:p-8 print:border-0 print:p-0 print:shadow-none">
+      <CopyStatus state={kitCopy.state} noun={noun} />
+      <article ref={box} className="card story-safe p-6 sm:p-8 print:border-0 print:p-0 print:shadow-none">
         <h3 className="font-display text-xl font-bold leading-tight text-ink-900 text-balance">{doc.title}</h3>
         <p className="mt-1 text-sm text-ink-500">{doc.subtitle}</p>
         <div className="mt-5 space-y-5">

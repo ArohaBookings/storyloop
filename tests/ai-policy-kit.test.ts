@@ -199,3 +199,16 @@ test("RPC-1: which document prints never depends on afterprint; beforeprint appl
   assert.match(source, /const doc = wanted\.current \?\? "policy";\s*wanted\.current = null;/);
   assert.match(source, /wanted\.current = doc;\s*flushSync\(\(\) => setPrinting\(doc\)\);\s*window\.print\(\);/);
 });
+
+test("RPC-2: every Copy button has the /show-your-leader fallback and a polite live region", () => {
+  const source = readFileSync("components/policy/PolicyGenerator.tsx", "utf8");
+  const message = readFileSync("components/buyer/CopyMessage.tsx", "utf8");
+  assert.ok(message.includes("Your browser would not copy it. Press and hold the message to copy it."), "the words reused");
+  assert.ok(source.includes("`Your browser would not copy it. Press and hold the ${noun} to copy it.`"));
+  assert.match(source, /range\.selectNodeContents\(node\)/, "the document is selected so a long-press copies it");
+  assert.match(source, /role="status" aria-live="polite"/);
+  const html = renderToStaticMarkup(React.createElement(PolicyGenerator));
+  for (const noun of ["policy", "notice", "briefing"]) {
+    assert.match(html, new RegExp(`<p role="status" aria-live="polite" class="sr-only" data-testid="ai-policy-copy-status-${noun}"></p>`), noun);
+  }
+});
