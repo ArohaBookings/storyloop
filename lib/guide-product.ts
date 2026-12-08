@@ -156,6 +156,8 @@ export const HELD_GUIDE_PRODUCT: Record<string, GuideProductEntry> = {
     text: "Your team's learning stories are your Quality Area 1 evidence. On a centre plan you see the stories your team shares in one place, and you can check one with the educator's note beside it in about two minutes. Centres are {centre_trial}.",
     link: { href: "/for-centres", label: "How StoryLoop works for a centre" },
   },
+  // 9 Dec 2026 (BUILD-PLAN-2 A1): a kaiako on /professional-growth-cycle-evidence; the box sits straight after the made-up example.
+  "professional-growth-cycle-evidence": { kind: "note", demo: "NZ", label: "Got a note from this week? Put it here." },
 };
 
 export function guideProductFor(slug: string): GuideProductEntry | null {

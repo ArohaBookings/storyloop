@@ -59,6 +59,8 @@ test("every switch of this build is in one file, and turning every true there to
     "choosing-documentation-software": true,
     // 8 Dec 2026 (the 10 Dec release, P5): the page an educator sends her leader, on.
     "show-your-leader": true,
+    // 9 Dec 2026 (BUILD-PLAN-2 A1): Professional Growth Cycle evidence, on.
+    "professional-growth-cycle-evidence": true,
   });
   const names = Object.keys(switches.EVERY_SWITCH);
   assert.equal(names.length, Object.keys(switches.BUILD_SWITCHES).length + Object.keys(switches.HELD_PAGE_ON).length);

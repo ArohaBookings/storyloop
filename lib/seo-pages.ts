@@ -258,6 +258,8 @@ export const SEO_PAGES: Record<string, SeoPage> = {
         title: "Built for real centre practice",
         body:
           "Use a voice note after outdoor play, type quick bullets during rest time, or paste rough notes from your planning book. The result is a first draft that still needs educator review.",
+        // 9 Dec 2026 (BUILD-PLAN-2 A1): held page "professional-growth-cycle-evidence"; liveLinks drops it while off.
+        links: [{ label: "Professional Growth Cycle evidence: the practice your stories already show", href: "/professional-growth-cycle-evidence" }],
       },
       {
         title: "Optional Kōwhiti and Tapasā lenses",
@@ -584,6 +586,8 @@ export const SEO_PAGES: Record<string, SeoPage> = {
         title: "Responding is practical",
         body:
           "Next steps are written as usable teaching responses, such as adding resources, revisiting the interest, inviting child voice, or sharing a home connection with whānau.",
+        // 9 Dec 2026 (BUILD-PLAN-2 A1): held page "professional-growth-cycle-evidence"; liveLinks drops it while off.
+        links: [{ label: "Professional Growth Cycle evidence: the practice your stories already show", href: "/professional-growth-cycle-evidence" }],
       },
     ],
     faqs: [

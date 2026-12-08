@@ -54,7 +54,11 @@ export const DEC_2026_PAGES: Record<string, SeoPage> = {
       {
         title: "Where StoryLoop fits",
         body: "On a centre plan the leader sees the stories her team shares in one place, can check one with the kaiako's own note beside it, and can see which tamariki have had few stories lately. The noticing and the judgement stay with your team.",
-        links: [{ label: "How StoryLoop works for a centre", href: "/for-centres" }],
+        links: [
+          { label: "How StoryLoop works for a centre", href: "/for-centres" },
+          // 9 Dec 2026 (BUILD-PLAN-2 A1): held page "professional-growth-cycle-evidence"; liveLinks drops it while off.
+          { label: "Professional Growth Cycle evidence for your kaiako", href: "/professional-growth-cycle-evidence" },
+        ],
       },
     ],
     faqs: [

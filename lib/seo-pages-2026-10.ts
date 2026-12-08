@@ -1000,6 +1000,8 @@ export const OCT_2026_PAGES: Record<string, SeoPage> = {
         title: "Notice, recognise, respond",
         body:
           "Te Whāriki says narrative assessment such as learning stories may use a formative sequence: noticing, recognising, responding, recording and revisiting valued learning. Each example below follows it.",
+        // 9 Dec 2026 (BUILD-PLAN-2 A1): held page "professional-growth-cycle-evidence"; liveLinks drops it while off.
+        links: [{ label: "Professional Growth Cycle evidence: the practice your stories already show", href: "/professional-growth-cycle-evidence" }],
       },
       {
         title: "Name the strand and the outcome",

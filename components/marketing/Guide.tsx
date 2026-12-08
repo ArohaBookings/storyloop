@@ -264,6 +264,8 @@ export const RELATED = {
   eroEvaluation: { href: "/ero-internal-evaluation", title: "ERO internal evaluation", body: "The five steps ERO describes, with your team's stories as the evidence." },
   choosingSoftware: { href: "/choosing-documentation-software", title: "Choosing documentation software", body: "Eight questions to ask any provider before your centre signs up." },
   firstStory: { href: "/first-learning-story-of-the-year", title: "A new child's first learning story", body: "Six settling-in stories from a baby to a four year old, and what to ask families first." },
+  // 9 Dec 2026 (BUILD-PLAN-2 A1): held page "professional-growth-cycle-evidence"; liveLinks drops it while off.
+  pgcEvidence: { href: "/professional-growth-cycle-evidence", title: "Professional Growth Cycle evidence", body: "What the Teaching Council says about evidence, and a learning story you already wrote as the start of a conversation." },
   // 18 Nov 2026: learning stories in school age care (lib/seo-pages-2026-11.ts).
   mtop: { href: "/mtop-learning-stories", title: "My Time, Our Place learning stories", body: "Six OSHC and vacation care stories for 5 to 11 year olds, with the MTOP outcome." },
 } as const;

@@ -34,6 +34,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(heldPageOn("sample-centre") ? ["sample-centre"] : []),
     // 8 Dec 2026: the page an educator sends her leader (held page "show-your-leader").
     ...(heldPageOn("show-your-leader") ? ["show-your-leader"] : []),
+    // 9 Dec 2026: Professional Growth Cycle evidence for NZ kaiako (held page "professional-growth-cycle-evidence").
+    ...(heldPageOn("professional-growth-cycle-evidence") ? ["professional-growth-cycle-evidence"] : []),
   ];
 
   const reviewedAt = (slug: string) => SEO_PAGES[slug]?.reviewedAt ?? (BUYER_PAGES as Record<string, { reviewedAt: string } | undefined>)[slug]?.reviewedAt;

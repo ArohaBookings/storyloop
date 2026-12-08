@@ -906,7 +906,7 @@ export const LIVE_BUYER_PAGE_SLUGS: BuyerSlug[] = BUYER_PAGE_SLUGS.filter(buyerP
 export const HELD_GUIDE_SLUGS = ["ero-internal-evaluation", "choosing-documentation-software"] as const;
 
 /** Pages with their own app/ route that sit behind their own HELD_PAGE_ON switch. */
-export const HELD_ROUTE_SLUGS = ["sample-centre", "show-your-leader"] as const;
+export const HELD_ROUTE_SLUGS = ["sample-centre", "show-your-leader", "professional-growth-cycle-evidence"] as const;
 
 /** True for a link to a held buyer page ("/ask-your-centre", "/ask-your-centre#x", ...). Pure. */
 export function isHeldPath(href: string): boolean {

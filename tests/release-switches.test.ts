@@ -24,7 +24,7 @@ const OFF = ["qip-childcare", "exceeding-nqs-documentation"] as const;
  */
 const DEC3: Record<string, boolean> = { trust: false, "sample-centre": true, "ero-internal-evaluation": true, "choosing-documentation-software": true };
 /** The 10 Dec 2026 release (week-2026-12-08, P5): /show-your-leader, on. */
-const DEC10: Record<string, boolean> = { "show-your-leader": true };
+const DEC10: Record<string, boolean> = { "show-your-leader": true, "professional-growth-cycle-evidence": true };
 
 /** The pages each switched-on page's plan says should link to it (analysis/search.json new_pages links_from). */
 const LINKED_FROM: Record<(typeof ON)[number], string[]> = {

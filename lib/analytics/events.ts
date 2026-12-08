@@ -639,6 +639,14 @@ export const EVENTS = {
     keys: { educators: num(50), children_without: num(500) },
   },
 
+  // ---- The 10 December 2026 release (storyloop-ops/reports/week-2026-12-08, BUILD-PLAN-2). Public pages only. ----
+  pgc_record_print: {
+    where: "/professional-growth-cycle-evidence (held page): Print or save as PDF tapped on the one-page conversation sheet (A1)",
+    consent: "any",
+    isNew: true,
+    keys: { page: PATH },
+  },
+
   // ---- Anything else a lane needs to count, without editing this list. ----
   ui_action: {
     where: "anywhere: action is a short lowercase name chosen in code (a-z, 0-9, _; 2 to 40 characters)",

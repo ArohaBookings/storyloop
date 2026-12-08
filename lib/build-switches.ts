@@ -147,6 +147,9 @@ export const HELD_PAGE_ON = {
   // The 10 December 2026 release (week-2026-12-08 meeting, section 8): the page an
   // educator sends her leader today (P5). On.
   "show-your-leader": true,
+  // 9 Dec 2026 (BUILD-PLAN-2 A1): Professional Growth Cycle evidence for NZ kaiako, in the
+  // Teaching Council's own words (PGC-FACTS.md). On.
+  "professional-growth-cycle-evidence": true,
 } as const satisfies Record<string, boolean>;
 
 /** The behaviour switches (five from 25 Nov, five from 3 Dec), for tests and the admin view. */

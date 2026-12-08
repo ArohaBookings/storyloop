@@ -331,6 +331,8 @@ export const NOV_2026_PAGES: Record<string, SeoPage> = {
         title: "Feedback an educator can use",
         body:
           "Say one thing that is right, in the story's own words, and one thing to change. Do not rewrite it: a story rewritten by the leader teaches the educator that their writing is not wanted. If the same thing comes up in three people's stories, it is a team conversation, not three corrections.",
+        // 9 Dec 2026 (BUILD-PLAN-2 A1): held page "professional-growth-cycle-evidence"; liveLinks drops it while off.
+        links: [{ label: "A kaiako's Professional Growth Cycle conversation, starting from one story", href: "/professional-growth-cycle-evidence" }],
       },
       {
         title: "Stories drafted with an AI tool",

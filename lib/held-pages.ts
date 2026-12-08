@@ -33,6 +33,12 @@
  *   educator forwards to her leader (lib/show-your-leader.ts). Off: 404, not in
  *   the sitemap, and no page links to it (lib/buyer-pages.ts isHeldPath);
  *   llms.txt is static and names it while it is on.
+ * - "professional-growth-cycle-evidence" (BUILD-PLAN-2 A1, 9 Dec 2026):
+ *   /professional-growth-cycle-evidence, what the Teaching Council's guidance
+ *   says about evidence for the Professional Growth Cycle, a made-up story
+ *   turned into notes for a conversation with a leader, the note box and a
+ *   one-page sheet to print (lib/pgc-evidence.ts). Off: 404, noindex, not in
+ *   the sitemap or llms.txt, and no page links to it (HELD_ROUTE_SLUGS).
  * A page reads its switch with heldPageOn() from this file, never from
  * lib/build-switches.ts directly, so it needs no SWITCH_READERS entry.
  */
