@@ -111,7 +111,7 @@ export const DEC_2026_PAGES: Record<string, SeoPage> = {
       },
       {
         title: "3. Who can see a child's information?",
-        body: "Ask what an educator sees, what a leader sees, and whether that can be changed. StoryLoop: an educator sees her own stories; on a centre plan the leader sees the stories her team chooses to share.",
+        body: "Ask what an educator sees, what a leader sees, and whether that can be changed. StoryLoop: an educator sees her own stories; on a centre plan the leader sees the stories her team chooses to share, and how many stories each invited educator writes and when.",
       },
       {
         title: "4. Does it keep the child's own words?",

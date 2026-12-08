@@ -60,7 +60,9 @@ test("held: 404, sitemap, llms.txt and every link follow its switch", () => {
 test("RRM-2: the 'see everything' answer says a centre leader sees her story count and when she writes", () => {
   const faq = SHOW_YOUR_LEADER_FAQS.find((item) => item.q === "Will my leader see everything I write?");
   // app/(app)/centre/page.tsx: each member's row shows "{n} stories in 30 days · last wrote ...".
-  assert.equal(faq?.a, "No. You choose which story to send. On a centre plan, sharing is off until you turn it on, but your leader can see how many stories you write and when.");
+  // RP2-1 (9 Dec 2026): only for an educator the leader invited. One who joined by the tick beside Send
+  // shows "Joined from her check. Her activity shows if she turns on sharing." (lib/centre-roster-privacy.ts).
+  assert.equal(faq?.a, "No. You choose which story to send. On a centre plan, sharing is off until you turn it on, but a leader who invites you can see how many stories you write and when.");
 });
 
 test("RPS-1: /show-your-leader has its own share card, held with the page, and twitter words", () => {
@@ -69,4 +71,23 @@ test("RPS-1: /show-your-leader has its own share card, held with the page, and t
   assert.match(card, /title: "Show your leader, in two minutes\."/);
   assert.doesNotMatch(card, /\$\d|NZ\$|A\$/, "no price on the card");
   assert.match(readFileSync("app/show-your-leader/page.tsx", "utf8"), /twitter: \{\s*card: "summary_large_image",\s*title: "[^"]+",\s*description: "[^"]+",/);
+});
+
+test("RP2-1: no public page says a leader always sees an educator's story count; it is said of invited educators only", () => {
+  // lib/centre-roster-privacy.ts maskOfferMembers hides the counts of an educator who joined by the tick
+  // beside Send until she turns sharing on; invited educators (app/api/centres/invites) show them.
+  const files = ["lib/show-your-leader.ts", "lib/pgc-evidence.ts", "lib/seo-pages-2026-12.ts", "lib/seo-pages.ts", "lib/seo-deep-dives.ts"];
+  const text = files.map((file) => readFileSync(file, "utf8")).join("\n");
+  assert.ok(!text.includes("your leader can see how many stories"), "the educator pages");
+  assert.ok(!text.includes("Leadership always sees activity"), "the /for-centres deep dive");
+  assert.ok(!text.includes("A leader sees who on the team is writing"), "/for-centres, what a leader gets");
+  assert.ok(text.includes("but a leader who invites you can see how many stories you write and when."));
+  const forCentres = JSON.stringify(SEO_PAGES["for-centres"]);
+  for (const words of [
+    "A leader sees which invited educators are writing and when each last wrote",
+    "A leader sees whether each invited educator is writing and when they last wrote",
+    "No. A leader sees activity for each invited educator: how many stories they have written and when they last wrote.",
+    "Leadership sees each invited educator's activity, counts and recency",
+  ]) assert.ok(forCentres.includes(words), words);
+  assert.ok(JSON.stringify(SEO_PAGES["choosing-documentation-software"]).includes("the leader sees the stories her team chooses to share, and how many stories each invited educator writes and when."));
 });

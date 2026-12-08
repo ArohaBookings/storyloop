@@ -291,7 +291,7 @@ export const SEO_DEEP_DIVES: Record<string, Array<{ heading: string; paragraphs:
       heading: "Why educators stop hiding their documentation",
       paragraphs: [
         "Most oversight tools fail for a human reason: educators write differently when they think leadership is reading over their shoulder, and what leadership then sees is performance rather than practice.",
-        "So sharing is off by default, and only the educator can turn it on for themselves. There is no path for an owner, an admin or support to flip it. Leadership always sees activity, counts and recency, which is what a director actually needs to support a team, and sees content only where an educator chose to share it.",
+        "So sharing is off by default, and only the educator can turn it on for themselves. There is no path for an owner, an admin or support to flip it. Leadership sees each invited educator's activity, counts and recency, which is what a director actually needs to support a team, and sees content only where an educator chose to share it.",
         "This is a deliberate trade. It makes StoryLoop less useful as a surveillance tool, and far more likely that your team writes honestly in it.",
       ],
     },
