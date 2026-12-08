@@ -38,7 +38,7 @@ test("every leader page that lacked it now carries the line", () => {
   assert.match(readFileSync("app/ai-policy/page.tsx", "utf8"), /<SampleCentreLine surface="ai_policy"/);
   assert.match(readFileSync("app/data-sheet/page.tsx", "utf8"), /<SampleCentreLine surface="data_sheet"/);
   // /pricing carries it from the route, never from components/landing (the home page must not change, Leo 9 Dec).
-  assert.match(guide, /\{page\.slug === "pricing" && <SampleCentreLine surface="pricing"/);
+  assert.match(guide, /\{page\.slug === "pricing" && \(\s*<div className="mx-auto max-w-2xl px-4">\s*<SampleCentreLine surface="pricing"/);
   assert.ok(!readFileSync("components/landing/Pricing.tsx", "utf8").includes("SampleCentreLine"));
 });
 
