@@ -72,7 +72,9 @@ test("RRM-2: the 'see everything' answer says a centre leader sees her story cou
 test("RPS-1: /show-your-leader has its own share card, held with the page, and twitter words", () => {
   const card = readFileSync("app/show-your-leader/opengraph-image.tsx", "utf8");
   assert.match(card, /if \(!heldPageOn\("show-your-leader"\)\) notFound\(\);/);
-  assert.match(card, /title: "Show your leader, in two minutes\."/);
+  // P4 (10 Dec 2026): "leader, in" rendered with a wide gap after the comma; the card's words now draw with one space.
+  assert.match(card, /title: "Show your leader how you write, in two minutes\."/);
+  assert.ok(!card.includes("Show your leader, in two minutes."), "no title that renders the wide gap");
   assert.doesNotMatch(card, /\$\d|NZ\$|A\$/, "no price on the card");
   assert.match(readFileSync("app/show-your-leader/page.tsx", "utf8"), /twitter: \{\s*card: "summary_large_image",\s*title: "[^"]+",\s*description: "[^"]+",/);
 });
