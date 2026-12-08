@@ -272,7 +272,8 @@ type CopyState = "idle" | "copied" | "manual";
  * Copy with the same fallback as the Copy button on /show-your-leader (components/buyer/CopyMessage.tsx,
  * RPC-2, 9 Dec 2026): when the browser refuses the clipboard or has none (some in-app browsers), the
  * document is selected and the page says so. RP2-3: the words promise no long-press, which on a phone may
- * start a new one-word selection in an article; they name the menu and Ctrl or Cmd and C. Resolves true when it copied.
+ * start a new one-word selection in an article. P5 (10 Dec 2026): nor a menu a phone may not show; they say the browser's Copy
+ * and Ctrl or Cmd and C. Resolves true when it copied.
  */
 function useCopyText(target: React.RefObject<HTMLElement | null>) {
   const [state, setState] = useState<CopyState>("idle");
@@ -302,7 +303,7 @@ function useCopyText(target: React.RefObject<HTMLElement | null>) {
 function CopyStatus({ state, noun }: { state: CopyState; noun: string }) {
   return (
     <p role="status" aria-live="polite" className={state === "manual" ? "mb-3 text-xs leading-relaxed text-ink-500 print:hidden" : "sr-only"} data-testid={`ai-policy-copy-status-${noun}`}>
-      {state === "manual" ? `Your browser would not copy it. The ${noun} is selected: copy it from the menu, or press Ctrl or Cmd and C.` : state === "copied" ? "Copied" : ""}
+      {state === "manual" ? `Your browser would not copy it. The ${noun} is selected: use your browser's Copy, or press Ctrl or Cmd and C.` : state === "copied" ? "Copied" : ""}
     </p>
   );
 }

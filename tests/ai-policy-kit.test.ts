@@ -207,7 +207,9 @@ test("RPC-2: every Copy button has the /show-your-leader fallback and a polite l
   // /show-your-leader selects a text box, where press and hold works, so its words stay (RP2-3).
   assert.ok(message.includes("Your browser would not copy it. Press and hold the message to copy it."), "the message's words unchanged");
   // RP2-3: the kit selects an article, where a long-press on a phone may copy one word: no long-press promised.
-  assert.ok(source.includes("`Your browser would not copy it. The ${noun} is selected: copy it from the menu, or press Ctrl or Cmd and C.`"));
+  // P5 (10 Dec 2026): no menu a phone may not show; the browser's own Copy, or the keys.
+  assert.ok(source.includes("`Your browser would not copy it. The ${noun} is selected: use your browser's Copy, or press Ctrl or Cmd and C.`"));
+  assert.ok(!source.includes("copy it from the menu"), "no menu named");
   assert.ok(!/Press and hold the \$\{noun\}/.test(source), "no long-press promised for an article");
   assert.match(source, /range\.selectNodeContents\(node\)/, "the document is still selected");
   assert.match(source, /role="status" aria-live="polite"/);
