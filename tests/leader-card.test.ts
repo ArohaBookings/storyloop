@@ -79,11 +79,15 @@ test("the server answers from her own account and keeps No thanks with her id on
   assert.match(route, /\.eq\("user_id", user\.id\)\.eq\("event_type", LEADER_CARD_OFFERED_EVENT\)/);
   assert.match(route, /offeredBefore: offered\.count \?\? 0/);
   const keep = route.indexOf("event_type: LEADER_CARD_OFFERED_EVENT");
-  // Pin changed 9 Dec 2026 (RR-1, second pass): "eligible" answers show true BEFORE the insert, by design,
-  // because it writes nothing. "check" still keeps the offer before its own answer.
-  assert.ok(keep > 0 && keep < route.lastIndexOf("NextResponse.json({ show: true }"), "the offer is kept before check's answer");
+  // Pin changed again 9 Dec 2026 (R4, third pass; LC2-4): the second pass's lastIndexOf let an early "show" on the
+  // check path through (a mutation passed 26 of 26). Now: exactly two show-true answers in the route. The first is
+  // eligible's (it writes nothing, by design); the second is check's, after the offer is kept. Nothing else.
+  const yes = [...route.matchAll(/NextResponse\.json\(\{ show: true \}/g)].map((m) => m.index ?? -1);
+  assert.equal(yes.length, 2, "two show-true answers in the route, no more");
   const eligibleAnswers = route.indexOf("if (eligible) return NextResponse.json({ show: true }");
-  assert.ok(eligibleAnswers > 0 && eligibleAnswers < keep, "eligible answers before anything is written");
+  assert.ok(eligibleAnswers > 0 && yes[0] === eligibleAnswers + "if (eligible) return ".length, "the first is eligible's line");
+  assert.ok(eligibleAnswers < keep, "eligible answers before anything is written");
+  assert.ok(keep > 0 && keep < yes[1] && route.indexOf("if (keepError)") < yes[1], "the second comes after the offer is kept and checked");
   assert.match(route, /metadata: \{ story_id: ask\.storyId, trigger: ask\.trigger \}/, "the offer keeps the story's id and what brought it, nothing else (F5)");
   assert.match(route, /if \(keepError\) \{[\s\S]*?return hide\(\);/, "an offer that cannot be kept is not shown");
   const card = readFileSync(new URL("../components/app/LeaderCard.tsx", import.meta.url), "utf8");
