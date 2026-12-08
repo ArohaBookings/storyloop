@@ -652,6 +652,18 @@ export const EVENTS = {
     isNew: true,
     keys: { page: PATH, from: oneOf("strand", "linking") },
   },
+  ai_policy_kit_copy: {
+    where: "/ai-policy and /ai-policy-nz-early-childhood: Copy tapped on the family notice or the staff briefing under the policy (B1). Nothing typed in the form is sent",
+    consent: "any",
+    isNew: true,
+    keys: { doc: oneOf("family", "staff"), country: oneOf(...COUNTRIES) },
+  },
+  ai_policy_kit_print: {
+    where: "/ai-policy and /ai-policy-nz-early-childhood: Print or save as PDF tapped on the family notice or the staff briefing (B1)",
+    consent: "any",
+    isNew: true,
+    keys: { doc: oneOf("family", "staff"), country: oneOf(...COUNTRIES) },
+  },
 
   // ---- Anything else a lane needs to count, without editing this list. ----
   ui_action: {

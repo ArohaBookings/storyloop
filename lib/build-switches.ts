@@ -40,7 +40,9 @@
  * NOT behind a switch in the 10 December 2026 release (BUILD-PLAN-2): the
  * /te-whariki-learning-outcomes-guide jumps to its note box and its made-up
  * linking example (A2); its link to /professional-growth-cycle-evidence
- * follows that page's held switch.
+ * follows that page's held switch. Also the family notice and staff briefing
+ * under the AI policy on /ai-policy and /ai-policy-nz-early-childhood, and the
+ * one-document printing (B1).
  * Turning one switch off is a one-line change and a deploy.
  */
 

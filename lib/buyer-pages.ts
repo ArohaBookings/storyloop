@@ -345,7 +345,7 @@ const PAGES = {
           "Relievers and new staff know how the room documents.",
           "Any use of AI follows your service's AI policy.",
         ],
-        link: { href: "/ai-policy", label: "Write an AI policy in ten minutes" },
+        link: { href: "/ai-policy", label: "Write an AI policy, a family notice and a staff briefing" },
       },
       {
         id: "one-story",

@@ -1,15 +1,24 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { Check, Copy, Printer, ShieldCheck } from "lucide-react";
 import {
   generateAiPolicy,
+  generateFamilyNotice,
+  generateStaffBriefing,
+  kitFooter,
+  kitToText,
   policyToText,
+  printHidden,
   type FamilyNoticeApproach,
+  type KitDocument,
   type PolicyCountry,
+  type PrintableDoc,
   type ServiceType,
 } from "@/lib/ai-policy";
 import { track } from "@/lib/analytics/client";
+import { trackEvent } from "@/lib/analytics/track-event";
 import CentreTrialWords from "@/components/centre/CentreTrialWords";
 
 export default function PolicyGenerator() {
@@ -24,6 +33,8 @@ export default function PolicyGenerator() {
   // on the date near midnight UTC, which would be a hydration mismatch.
   const [effectiveDate, setEffectiveDate] = useState("");
   const [copied, setCopied] = useState(false);
+  // Which document prints (B1, 9 Dec 2026): the other two get print:hidden. Null = the policy, as before.
+  const [printing, setPrinting] = useState<PrintableDoc | null>(null);
 
   useEffect(() => {
     const now = new Date();
@@ -31,14 +42,23 @@ export default function PolicyGenerator() {
     setEffectiveDate(local.toISOString().slice(0, 10));
   }, []);
 
-  const policy = useMemo(
-    () =>
-      generateAiPolicy({
-        serviceName, country, serviceType, approverRole, familyNotice,
-        approvedTools: toolsText.split("\n"), reviewMonths, effectiveDate,
-      }),
+  useEffect(() => {
+    const done = () => setPrinting(null);
+    window.addEventListener("afterprint", done);
+    return () => window.removeEventListener("afterprint", done);
+  }, []);
+
+  // Everything typed stays in this browser: the three documents are built here, from the same answers.
+  const answers = useMemo(
+    () => ({
+      serviceName, country, serviceType, approverRole, familyNotice,
+      approvedTools: toolsText.split("\n"), reviewMonths, effectiveDate,
+    }),
     [serviceName, country, serviceType, approverRole, familyNotice, toolsText, reviewMonths, effectiveDate],
   );
+  const policy = useMemo(() => generateAiPolicy(answers), [answers]);
+  const notice = useMemo(() => generateFamilyNotice(answers), [answers]);
+  const briefing = useMemo(() => generateStaffBriefing(answers), [answers]);
 
   const copy = async () => {
     try {
@@ -51,10 +71,18 @@ export default function PolicyGenerator() {
     }
   };
 
-  const print = () => {
-    track("cta_click", { cta: "ai_policy_print", country });
+  /** Print one document: mark the others print:hidden before the dialog opens. */
+  const printOnly = (doc: PrintableDoc) => {
+    flushSync(() => setPrinting(doc));
     window.print();
   };
+
+  const print = () => {
+    track("cta_click", { cta: "ai_policy_print", country });
+    printOnly("policy");
+  };
+
+  const hide = (doc: PrintableDoc) => (printHidden(doc, printing) ? "print:hidden" : "");
 
   const field = "input w-full";
   const label = "label";
@@ -146,7 +174,7 @@ export default function PolicyGenerator() {
           </button>
         </div>
 
-        <article className="card story-safe p-6 sm:p-8 print:border-0 print:p-0 print:shadow-none">
+        <article className={`card story-safe p-6 sm:p-8 print:border-0 print:p-0 print:shadow-none ${hide("policy")}`} data-testid="ai-policy-document">
           <h2 className="font-display text-2xl font-bold leading-tight text-ink-900 text-balance">{policy.title}</h2>
           <p className="mt-1 text-sm text-ink-500">{policy.subtitle}</p>
           <div className="mt-6 space-y-6">
@@ -166,6 +194,22 @@ export default function PolicyGenerator() {
             obtain your own advice where needed.
           </p>
         </article>
+
+        {/* B1 (9 Dec 2026): two more documents from the same answers, directly under the policy. */}
+        <section id="kit" className="mt-6 scroll-mt-24" aria-labelledby="ai-policy-kit-title" data-testid="ai-policy-kit">
+          <div className="print:hidden">
+            <h2 id="ai-policy-kit-title" className="font-display text-xl font-bold text-ink-900">Two more documents from the same answers</h2>
+            <p className="mt-1 text-sm leading-relaxed text-ink-600">
+              A note for {country === "NZ" ? "whānau" : "families"} and a briefing your team signs. Change an answer above and all three update together.
+            </p>
+          </div>
+          <div className="mt-4 space-y-5">
+            <KitCard id="family-notice" doc={notice} label={country === "NZ" ? "A notice for whānau" : "A notice for families"}
+              copyLabel="Copy the notice" country={country} hiddenClass={hide("family")} onPrint={() => printOnly("family")} />
+            <KitCard id="staff-briefing" doc={briefing} label="A briefing for your team"
+              copyLabel="Copy the briefing" country={country} hiddenClass={hide("staff")} onPrint={() => printOnly("staff")} />
+          </div>
+        </section>
 
         {/* Under the finished policy (19 Nov 2026): one line and one button that start the team's
             free period, in the shared date-aware centre wording (lib/centre-offer.ts). */}
@@ -201,6 +245,87 @@ export default function PolicyGenerator() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** One kit document: its own Copy and Print, and the same look as the policy when printed. */
+function KitCard({
+  id, doc, label, copyLabel, country, hiddenClass, onPrint,
+}: {
+  id: string;
+  doc: KitDocument;
+  label: string;
+  copyLabel: string;
+  country: PolicyCountry;
+  hiddenClass: string;
+  onPrint: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const event = { doc: doc.kind, country: country === "AU" ? "au" : "nz" } as const;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(kitToText(doc));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+      trackEvent("ai_policy_kit_copy", event);
+    } catch {
+      /* clipboard blocked; the document is still selectable on the page */
+    }
+  };
+  const print = () => {
+    trackEvent("ai_policy_kit_print", event);
+    onPrint();
+  };
+  return (
+    <div id={id} className={`scroll-mt-24 ${hiddenClass}`} data-testid={`ai-policy-kit-${doc.kind}`}>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 print:hidden">
+        <p className="text-sm font-bold uppercase tracking-wider text-clay-700">{label}</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={copy} className="btn-secondary min-h-[44px] text-sm" data-testid={`ai-policy-kit-copy-${doc.kind}`}>
+            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            {copied ? "Copied" : copyLabel}
+          </button>
+          <button type="button" onClick={print} className="btn-secondary min-h-[44px] text-sm" data-testid={`ai-policy-kit-print-${doc.kind}`}>
+            <Printer className="h-4 w-4" /> Print or save as PDF
+          </button>
+        </div>
+      </div>
+      <article className="card story-safe p-6 sm:p-8 print:border-0 print:p-0 print:shadow-none">
+        <h3 className="font-display text-xl font-bold leading-tight text-ink-900 text-balance">{doc.title}</h3>
+        <p className="mt-1 text-sm text-ink-500">{doc.subtitle}</p>
+        <div className="mt-5 space-y-5">
+          {doc.sections.map((section) => (
+            <section key={section.heading} className="break-inside-avoid">
+              <h4 className="font-display text-base font-bold text-ink-900">{section.heading}</h4>
+              <div className="mt-2 space-y-2">
+                {section.paragraphs.map((paragraph, index) => (
+                  <p key={index} className="text-[15px] leading-relaxed text-ink-700">{paragraph}</p>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+        {doc.signOffRows > 0 && (
+          <table className="mt-4 w-full table-fixed border-collapse text-sm text-ink-700" data-testid="ai-policy-kit-sign-off">
+            <thead>
+              <tr className="text-left text-xs font-semibold uppercase tracking-wider text-ink-500">
+                <th className="w-[40%] pb-1 font-semibold">Name</th>
+                <th className="w-[40%] pb-1 font-semibold">Signature</th>
+                <th className="pb-1 font-semibold">Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Array.from({ length: doc.signOffRows }, (_, row) => (
+                <tr key={row} className="h-10 border-b border-clay-200">
+                  <td /><td /><td />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <p className="mt-6 border-t border-clay-100 pt-4 text-xs leading-relaxed text-ink-500">{kitFooter(doc.kind)}</p>
+      </article>
     </div>
   );
 }
