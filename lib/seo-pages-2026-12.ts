@@ -84,13 +84,15 @@ export const DEC_2026_PAGES: Record<string, SeoPage> = {
   },
   "choosing-documentation-software": {
     slug: "choosing-documentation-software",
-    title: "Choosing Documentation Software for Your Centre: 8 Questions",
+    // 8 Dec 2026: aimed at "childcare documentation software", what Australian leaders type
+    // (DATA seat, AI answers N1 and "childcare documentation software"). Still no product named.
+    title: "Childcare Documentation Software: 8 Questions to Ask First",
     description:
-      "Eight questions a centre director should ask before choosing documentation software: where children's information is stored, who sees it, price, leaving.",
+      "Choosing childcare documentation software? Eight questions a director should ask first: where children's data is stored, who sees it, price, leaving.",
     kicker: "For owners and directors",
-    heading: "Choosing documentation software: eight questions to ask first.",
+    heading: "Childcare documentation software: eight questions to ask first.",
     intro:
-      "Documentation software holds children's information and shapes how your educators spend their evenings, so choose it on evidence. These are the eight questions to ask any provider before you sign up, and what to look for in the answer. Under each one is how StoryLoop answers it today.",
+      "Good childcare documentation software keeps children's information somewhere you can name, keeps each child's own words, lets a leader check a story quickly, and lets you take everything with you if you leave. These are the eight questions to ask any provider before you sign up, and what to look for in the answer. Under each one is how StoryLoop answers it today.",
     reviewedAt: "2026-12-02",
     sections: [
       {
