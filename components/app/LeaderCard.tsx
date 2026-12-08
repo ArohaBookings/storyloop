@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { UserCheck, X } from "lucide-react";
 import { trackEvent } from "@/lib/analytics/track-event";
-import { LEADER_CHECK_RETRY_MS, leaderCardHeading, leaderServerAnswer, type LeaderCardMode, type LeaderCardTrigger } from "@/lib/leader-card";
+import { LEADER_CHECK_RETRY_MS, leaderCardHeading, leaderCopyOutcome, leaderServerAnswer, type LeaderCardMode, type LeaderCardTrigger } from "@/lib/leader-card";
 
 /**
  * "Send this to my leader" (lib/leader-card.ts): mounted under a story after
@@ -14,8 +14,9 @@ import { LEADER_CHECK_RETRY_MS, leaderCardHeading, leaderServerAnswer, type Lead
  *
  * One prompt per story (lib/one-prompt.ts): canShow false means another card
  * already holds this story's slot, so it does not even ask; onShown tells the
- * page it took the slot; onDeclined tells it the server said no (or could not
- * be asked) for this story, so a copy may count toward the review ask.
+ * page it took the slot; onDeclined tells it one of the card's rules said no for
+ * this story, so a copy may count toward the review ask (R8, fourth pass: a failed
+ * check is not a no; with LEADER_PUSH_ON off it still declines, as before).
  * Events (3 Dec 2026, F5): leader_prompt_shown and leader_prompt_tap (and, R5,
  * leader_prompt_withdrawn when a rule takes a painted card back), funnel
  * steps with the story's id and what brought the card (a copy, her third saved
@@ -124,20 +125,25 @@ export default function LeaderCard({
     // R7: the page asks no "eligible" while this check is out (it may be keeping the once-ever offer).
     checking.current?.(true);
     fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check", storyId, trigger: why }) })
-      .then((response) => (response.ok ? response.json() : null))
+      .then(async (response) => leaderServerAnswer(response.ok, await response.json().catch(() => null)))
+      .catch(() => "error" as const)
       .finally(() => checking.current?.(false))
-      .then((data) => {
+      .then((answer) => {
         if (!mounted.current) return;
-        if (data?.show !== true) {
+        // R8: read the one way (leaderServerAnswer). Only a rule no counts as her answer for this page; a
+        // failed check shows nothing and marks nothing, so a later ask (her next saved story) may still come.
+        const outcome = leaderCopyOutcome(answer);
+        if (outcome === "ask_again") {
+          asked.current = "";
+          return;
+        }
+        if (outcome === "declined") {
           declined.current?.();
           return;
         }
         setShow(true);
         shown.current?.();
         trackEvent("leader_prompt_shown", { story_id: storyId, trigger: why });
-      })
-      .catch(() => {
-        if (mounted.current) declined.current?.();
       });
     // trigger and mode are read when first asked, never a reason to ask again.
     // eslint-disable-next-line react-hooks/exhaustive-deps

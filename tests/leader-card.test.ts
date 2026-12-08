@@ -318,9 +318,10 @@ test("RR-1: a pre-approved card is in the page from its first paint, then keeps 
   // Pins changed 9 Dec 2026 (R3, third pass): only a RULE "no" hides it; any error leaves it (it used to hide on anything but show true).
   assert.match(pre, /\.then\(async \(response\) => leaderServerAnswer\(response\.ok, await response\.json\(\)\.catch\(\(\) => null\)\)\)\s*\.catch\(\(\) => "error" as const\)/, "the answer is read with response.ok, and a failed request is an error");
   assert.match(pre, /if \(answer !== "no"\) return;[\s\S]*?if \(!mounted\.current\) return;\s*setShow\(false\);\s*declined\.current\?\.\(\);/, "a rule no from the server hides it and tells the page; nothing else does (pin moved with R5)");
-  // The copy card is unchanged: it asks first (no keepalive, no pre-approval) and shows only on a yes.
+  // The copy card asks first (no keepalive, no pre-approval) and shows only on a yes.
+  // Pin changed 9 Dec 2026 (R8, fourth pass): its answer is read with the same one reader (it used to be show === true).
   const copy = card.slice(card.indexOf("return;\n    }\n    if (!canShow) return;", card.indexOf('if (mode === "with_story") {')));
-  assert.match(copy, /body: JSON\.stringify\(\{ action: "check", storyId, trigger: why \}\) \}\)\n\s*\.then\(\(response\) => \(response\.ok \? response\.json\(\) : null\)\)/);
+  assert.match(copy, /body: JSON\.stringify\(\{ action: "check", storyId, trigger: why \}\) \}\)\n\s*\.then\(async \(response\) => leaderServerAnswer\(response\.ok, await response\.json\(\)\.catch\(\(\) => null\)\)\)\n\s*\.catch\(\(\) => "error" as const\)/);
   assert.equal((card.match(/keepalive: true/g) ?? []).length, 1, "keepalive only on the pre-approved check");
 });
 
@@ -350,7 +351,9 @@ test("RR-4: an answer that arrives after the card has unmounted changes nothing"
   const copy = card.slice(card.indexOf("return;\n    }\n    if (!canShow) return;", card.indexOf('if (mode === "with_story") {')));
   const guard = copy.indexOf("if (!mounted.current) return;");
   assert.ok(guard > 0 && guard < copy.indexOf("setShow(true);") && guard < copy.indexOf("shown.current?.();") && guard < copy.indexOf('trackEvent("leader_prompt_shown"'), "the guard comes first");
-  assert.match(copy, /\.catch\(\(\) => \{\n\s*if \(mounted\.current\) declined\.current\?\.\(\);/);
+  // Pin changed 9 Dec 2026 (R8, fourth pass): a failed request is read as an error before the guard; nothing runs after unmount.
+  assert.equal((copy.match(/declined\.current\?\.\(\);/g) ?? []).length, 1, "one decline, behind the guard");
+  assert.ok(guard < copy.indexOf("declined.current?.();"));
   // The pre-approved check: a late no does not touch an unmounted card (pin moved with R3's reader and R5's event).
   assert.match(card, /if \(!mounted\.current\) return;\n\s*setShow\(false\);\n\s*declined\.current\?\.\(\);/);
   // Every setShow(true) and onShown in the file sits behind the guard or in the first render.
@@ -591,4 +594,33 @@ test("R7: the copy card says when its check is out and when it settles, even aft
   const page = readFileSync("app/(app)/generate/page.tsx", "utf8");
   assert.match(page, /const leaderCopyChecks = useRef\(0\);/);
   assert.match(page, /onChecking=\{\(busy\) => \{ leaderCopyChecks\.current \+= busy \? 1 : -1; \}\}/);
+});
+
+// ---- Fourth pass, 9 Dec 2026 (R8, F3): a failed copy check is not a decline. It used to mark the page answered, which
+// silenced the saved-story card for the rest of the visit. Now only a rule no declines; with the switch off, as before. ----
+import { leaderCopyOutcome } from "../lib/leader-card";
+
+test("R8: the copy card's answer: a yes shows, a rule no declines, a failure asks again later", () => {
+  assert.equal(leaderCopyOutcome("yes", true), "show");
+  assert.equal(leaderCopyOutcome("no", true), "declined", "a rule said no: her answer for this page");
+  assert.equal(leaderCopyOutcome("error", true), "ask_again", "a 401, 500, rate limit or network error: nothing shows, nothing is marked");
+  // The answers that reach the card, read with the one reader.
+  assert.equal(leaderCopyOutcome(leaderServerAnswer(false, { error: "Sign in first." }), true), "ask_again", "401");
+  assert.equal(leaderCopyOutcome(leaderServerAnswer(false, null), true), "ask_again", "500 with an HTML page");
+  assert.equal(leaderCopyOutcome(leaderServerAnswer(true, { show: false }), true), "ask_again", "the route's failure answer (rate limit, read or insert error)");
+  assert.equal(leaderCopyOutcome(leaderServerAnswer(true, { ...LEADER_RULE_NO }), true), "declined");
+  // Switch off (E): exactly as before, anything but a yes declines.
+  assert.equal(leaderCopyOutcome("yes", false), "show");
+  assert.equal(leaderCopyOutcome("no", false), "declined");
+  assert.equal(leaderCopyOutcome("error", false), "declined", "switch off: a failed check declines, as live before 2 Dec");
+});
+
+test("R8: on a failed check the copy card shows nothing, tells the page nothing, and may ask again", () => {
+  const card = readFileSync("components/app/LeaderCard.tsx", "utf8");
+  const copy = card.slice(card.indexOf("if (!canShow) return;\n    asked.current"));
+  assert.match(copy, /const outcome = leaderCopyOutcome\(answer\);\n\s*if \(outcome === "ask_again"\) \{\n\s*asked\.current = "";\n\s*return;\n\s*\}\n\s*if \(outcome === "declined"\) \{\n\s*declined\.current\?\.\(\);\n\s*return;\n\s*\}\n\s*setShow\(true\);/);
+  // The page marks itself answered only through onDeclined or onShown, so a failed check leaves the saved-story ask on.
+  const page = readFileSync("app/(app)/generate/page.tsx", "utf8");
+  assert.equal((page.match(/leaderAnswered\.current = true;/g) ?? []).length, 2, "only shown and declined end the asking");
+  assert.equal(leaderEligibilityAsk({ totalAtLoad: 5, savedThisPage: 0, answered: false, copyChecking: false, eligibility: "unknown", pushOn: true }), "later_story", "her next saved story still asks");
 });

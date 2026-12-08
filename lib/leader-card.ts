@@ -140,6 +140,20 @@ export function leaderServerAnswer(ok: boolean, body: unknown): LeaderServerAnsw
 }
 
 /**
+ * The copy card's answer, after the server was asked (R8, fourth pass, 9 Dec 2026). "show": a yes;
+ * "declined": one of the card's rules said no, so the page counts the card as answered; "ask_again":
+ * the check failed (a refused or failed request, a lapsed sign-in, the rate limit). That is not an
+ * answer: nothing shows, the page is not marked answered, so her next saved story may still ask.
+ * With LEADER_PUSH_ON off an error declines, exactly as before (rule E). Pure.
+ */
+export type LeaderCopyOutcome = "show" | "declined" | "ask_again";
+
+export function leaderCopyOutcome(answer: LeaderServerAnswer, pushOn: boolean = LEADER_PUSH_ON): LeaderCopyOutcome {
+  if (answer === "yes") return "show";
+  return answer === "no" || !pushOn ? "declined" : "ask_again";
+}
+
+/**
  * R6 (third pass): a card painted with its story whose check never landed (offline right after the save,
  * a server error) sends check once more after this long, so the once-ever offer is kept, then gives up
  * quietly. No database constraint: the route counts, then keeps, as before.
