@@ -33,12 +33,12 @@ const SITE_URL = "https://storyloop.space";
 export const metadata: Metadata = {
   title: { absolute: "A sample childcare centre on StoryLoop, no account needed" },
   description:
-    "Open a made-up centre and see what a leader sees: stories by room, which children have no story this month, and where each line of a story came from.",
+    "Open a made-up centre and see what a leader sees: this month's stories counted, which children have no story this month, and where each line of a story came from.",
   alternates: { canonical: "/sample-centre" },
   robots: { index: true, follow: true },
   openGraph: {
     title: "A sample centre on StoryLoop",
-    description: "What a leader sees, in a made-up centre: stories by room, who has no story this month, and where each line came from.",
+    description: "What a leader sees, in a made-up centre: this month's stories counted, who has no story this month, and where each line came from.",
     url: "https://storyloop.space/sample-centre",
     type: "website",
   },
@@ -98,7 +98,7 @@ export default async function SampleCentrePage({ searchParams }: { searchParams:
             A sample centre. Look around as its leader.
           </h1>
           <p className="mt-3 max-w-3xl text-base leading-relaxed text-ink-600 sm:text-lg">
-            Everything here is made up: the centre, {centre.educators.join(", ")} and the children. It is what your team view shows once your educators write with StoryLoop.{" "}
+            Everything here is made up: the centre, its rooms, {centre.educators.join(", ")} and the children. In your own centre you see how many stories each educator you invite writes, and when. You read the stories she shares, each with the note it came from.{" "}
             <Link href={other.href} className="font-semibold text-clay-700 underline underline-offset-2">{other.label}</Link>
           </p>
 
@@ -140,6 +140,7 @@ export default async function SampleCentrePage({ searchParams }: { searchParams:
                 <SampleLabel />
               </div>
               <p className="mt-1 text-sm text-ink-600">The last {SAMPLE_MONTH_DAYS} days, counted from the stories educators share with you.</p>
+              <p className="mt-1 text-sm text-ink-600" data-testid="sample-rooms-made-up">Rooms are part of this made-up example. Your own centre page counts stories by educator.</p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {centre.rooms.map((room) => (
                   <div key={room.key} className="card p-5" data-testid="sample-room">

@@ -126,7 +126,7 @@ export function sampleCentreQuestions(): Array<{ question: string; answer: strin
     {
       question: "What is each check evidence of?",
       answer:
-        "Stories by room show that assessment and planning happen in every room, month by month. The children with no story show that you notice who is being missed. Where each line came from shows that a story rests on what the educator saw and heard, with the child's own words kept. In New Zealand that is evidence you can bring to ERO's review of your service and to your own internal evaluation. In Australia it supports assessment and rating under Quality Area 1, Educational program and practice.",
+        "Stories counted each month show that assessment and planning keep happening. The children with no story show that you notice who is being missed. Where each line came from shows that a story rests on what the educator saw and heard, with the child's own words kept. In New Zealand that is evidence you can bring to ERO's review of your service and to your own internal evaluation. In Australia it supports assessment and rating under Quality Area 1, Educational program and practice.",
     },
     {
       question: "What do my educators have to do?",

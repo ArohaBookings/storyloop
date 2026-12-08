@@ -96,7 +96,7 @@ const LEADER_CARDS: ResourceCard[] = [
     href: "/sample-centre",
     kicker: "No account",
     title: "A sample centre, as its leader",
-    description: "A made-up centre to look around: stories by room, which children have no story this month, and where each line of a story came from.",
+    description: "A made-up centre to look around: this month's stories counted, which children have no story this month, and where each line of a story came from.",
     icon: Building2,
     cta: "Look around",
   },

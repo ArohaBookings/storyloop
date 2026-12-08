@@ -55,7 +55,7 @@ export default function ShowYourLeaderPage() {
     mainEntity: SHOW_YOUR_LEADER_FAQS.map((item) => ({ "@type": "Question", name: item.q, acceptedAnswer: { "@type": "Answer", text: item.a } })),
   };
   const forLeader = [
-    ...(sampleCentre ? [{ href: "/sample-centre", title: "A sample centre, no account", body: "A made-up centre to look around as its leader: stories by room, and where each line of a story came from." }] : []),
+    ...(sampleCentre ? [{ href: "/sample-centre", title: "A sample centre, no account", body: "A made-up centre to look around as its leader: this month's stories counted, and where each line of a story came from." }] : []),
     { href: "/data-sheet", title: "The data sheet", body: "Where children's information is kept and who processes it, on one page for an owner or board." },
     { href: "/ai-policy", title: "A free AI policy", body: "A responsible AI in documentation policy for your service, written in ten minutes." },
     { href: "/for-centres", title: "StoryLoop for centres", body: "What a leader gets, the centre plans, and how a whole team starts." },

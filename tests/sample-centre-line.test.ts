@@ -65,3 +65,17 @@ test("the leader's questions: about 300 words, prices from lib/plans.ts, the fre
   assert.ok(/ERO/.test(text) && /Quality Area 1/.test(text), "evidence for ERO and for assessment and rating");
   assert.ok(/made up/.test(text));
 });
+
+test("RRM-1: rooms belong to the made-up example; nothing promises rooms in a real centre", () => {
+  const page = readFileSync("app/sample-centre/page.tsx", "utf8");
+  assert.match(page, /Everything here is made up: the centre, its rooms,/);
+  assert.ok(!page.includes("It is what your team view shows"), "the old line carried the rooms into the real view");
+  // app/(app)/centre/page.tsx: "{n} stories in 30 days · last wrote"; components/app/TeamReviewQueue.tsx: "{author}'s note".
+  assert.match(page, /In your own centre you see how many stories each educator you invite writes, and when\. You read the stories she shares, each with the note it came from\./);
+  assert.match(page, /Rooms are part of this made-up example\. Your own centre page counts stories by educator\./);
+  assert.ok(sampleCentreQuestions()[0].answer.startsWith("Stories counted each month show that assessment and planning keep happening. "));
+  for (const file of ["app/sample-centre/page.tsx", "lib/resources-hub.ts", "app/show-your-leader/page.tsx", "public/llms.txt", "lib/sample-centre.ts"]) {
+    const text = readFileSync(file, "utf8").split("\n").filter((line) => !/^\s*(\*|\/\/)/.test(line)).join("\n");
+    assert.ok(!/stories by room|every room/i.test(text), `${file} still says "stories by room"`);
+  }
+});
