@@ -131,7 +131,7 @@ const GUIDES: ResourceCard[] = [
     href: "/learning-story-template",
     kicker: "Every educator · Free template",
     title: "Learning story template",
-    description: "Te Whāriki and EYLF versions with a prompt under every heading, to copy into Word, Canva or the app your centre uses.",
+    description: "Te Whāriki and EYLF versions with a prompt under every heading, to copy wherever your centre keeps its stories.",
     icon: BookOpen,
   },
   {
