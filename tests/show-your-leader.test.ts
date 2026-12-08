@@ -126,13 +126,27 @@ const EVERYONE_ACTIVITY_CLAIMS = [
  * the home page must not change). Listed for Leo in FIX-PUBLIC-4-DONE.md. Nothing else may match.
  */
 const KNOWN_OUT_OF_BOUNDS = [{ file: "components/landing/Pricing.tsx", words: "a centre plan shows leadership who is writing and when, never what they wrote, unless that" }];
+/**
+ * True for every reader of this one page, so production's words stay (9 Dec 2026, conductor). Only an invited
+ * educator reaches /join: app/api/centres/invites/accept/route.ts inserts her with shares_stories false and
+ * answers 409 for an existing member, and the leader who invited her does see her story count and last date
+ * (if she had ticked "add me" on a check first, lib/centre-roster-privacy.ts maskOfferMembers hides them: the
+ * leader then sees less than the sentence says, never more). The "joined" sentence is shown
+ * to a signed-in educator, and nothing she sees after sign-up changes in this release. Exact phrases, this file
+ * only: the same words anywhere else, or any other claim on /join, still fail the sweep.
+ */
+const JOIN_LIVE_SENTENCES = [
+  "Your centre can see that you are writing and when, and nothing more, unless you choose to share.",
+  "Leadership sees that you are documenting, not what you documented, until you turn sharing on yourself.",
+];
+const KNOWN_TRUE_FOR_EVERY_READER = JOIN_LIVE_SENTENCES.map((words) => ({ file: "app/join/page.tsx", words: words.toLowerCase() }));
 
 function everyoneActivityHits(files: readonly string[] = PUBLIC_COPY_FILES): string[] {
   const hits: string[] = [];
   for (const file of files) {
     // One string per file, every run of whitespace one space, so a sentence wrapped across JSX lines is still read whole.
     let text = copyLines(file).join(" ").replace(/\s+/g, " ");
-    for (const known of KNOWN_OUT_OF_BOUNDS) if (known.file === file) text = text.split(known.words).join(" ");
+    for (const known of [...KNOWN_OUT_OF_BOUNDS, ...KNOWN_TRUE_FOR_EVERY_READER]) if (known.file === file) text = text.split(known.words).join(" ");
     for (const claim of EVERYONE_ACTIVITY_CLAIMS) {
       const found = claim.exec(text);
       if (found) hits.push(`${file}: ...${text.slice(Math.max(0, found.index - 60), found.index + 60).trim()}... (${claim})`);
@@ -179,9 +193,14 @@ test("P2: each rewritten sentence gives the most a leader sees, in its own voice
   assert.ok(buyer.includes("On a centre plan you read any story an educator shares or sends you to check, and beyond those the most you see is how many stories each educator writes and when."));
   assert.match(read("components/policy/PolicyGenerator.tsx"), /On a centre plan a leader reads only what an\s+educator sends or shares\. Beyond that, the most she sees is how many stories each educator writes and when\./);
   assert.ok(read("lib/feature-catalogue.ts").includes("Invite your team and manage seats. Drafts stay private unless an educator shares them. Apart from what she sends or shares, the most you see is how many stories she writes and when."));
-  const join = read("app/join/page.tsx");
-  assert.match(join, /Apart from what you send or share, the most your centre sees is how many stories you write and when\./);
-  assert.match(join, /Apart from what you send or share, the most your leader\s+sees is how many stories you write and when\./);
+});
+
+test("RP2-1 allowance: /join keeps production's two sentences, so a later rewording is deliberate", () => {
+  // One string, every run of whitespace one space: the second sentence wraps across two JSX lines.
+  const join = readFileSync("app/join/page.tsx", "utf8").replace(/\s+/g, " ");
+  for (const words of JOIN_LIVE_SENTENCES) assert.ok(join.includes(words), words);
+  assert.ok(!join.includes("the most your centre sees"), "the reworded joined-state line is gone");
+  assert.ok(!join.includes("the most your leader sees"), "the reworded needs-account line is gone");
 });
 
 test("P1: /show-your-leader ties where each line came from to the tick she makes when she sends", () => {
