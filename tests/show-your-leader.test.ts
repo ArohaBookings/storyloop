@@ -129,10 +129,13 @@ const KNOWN_OUT_OF_BOUNDS = [{ file: "components/landing/Pricing.tsx", words: "a
 function everyoneActivityHits(files: readonly string[] = PUBLIC_COPY_FILES): string[] {
   const hits: string[] = [];
   for (const file of files) {
-    copyLines(file).forEach((line) => {
-      if (KNOWN_OUT_OF_BOUNDS.some((known) => known.file === file && line.includes(known.words))) return;
-      for (const claim of EVERYONE_ACTIVITY_CLAIMS) if (claim.test(line)) hits.push(`${file}: ${line.trim().slice(0, 120)} (${claim})`);
-    });
+    // One string per file, every run of whitespace one space, so a sentence wrapped across JSX lines is still read whole.
+    let text = copyLines(file).join(" ").replace(/\s+/g, " ");
+    for (const known of KNOWN_OUT_OF_BOUNDS) if (known.file === file) text = text.split(known.words).join(" ");
+    for (const claim of EVERYONE_ACTIVITY_CLAIMS) {
+      const found = claim.exec(text);
+      if (found) hits.push(`${file}: ...${text.slice(Math.max(0, found.index - 60), found.index + 60).trim()}... (${claim})`);
+    }
   }
   return hits;
 }
