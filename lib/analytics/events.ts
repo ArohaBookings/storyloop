@@ -658,6 +658,12 @@ export const EVENTS = {
     isNew: true,
     keys: { doc: oneOf("family", "staff"), country: oneOf(...COUNTRIES) },
   },
+  centre_proof_seen: {
+    where: "/for-centres and /sample-centre: the proof and 'What happens next' block under 'Start your centre free' half on screen, once per page view (B2)",
+    consent: "any",
+    isNew: true,
+    keys: { page: PATH },
+  },
   ai_policy_kit_print: {
     where: "/ai-policy and /ai-policy-nz-early-childhood: Print or save as PDF tapped on the family notice or the staff briefing (B1)",
     consent: "any",

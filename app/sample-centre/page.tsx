@@ -7,6 +7,7 @@ import Footer from "@/components/landing/Footer";
 import PageTracker from "@/components/analytics/PageTracker";
 import SourceLines, { SourceNote } from "@/components/app/SourceLines";
 import CentreTrialWords from "@/components/centre/CentreTrialWords";
+import CentreProofLine from "@/components/centre/CentreProofLine";
 import { SampleCentreOpened, SampleStartButton, SampleStep, SourcesLegendLine, WalkthroughFilm } from "@/components/sample-centre/SampleCentreParts";
 import { heldPageOn } from "@/lib/held-pages";
 import OfferText from "@/components/offer/OfferText";
@@ -229,6 +230,8 @@ export default async function SampleCentrePage({ searchParams }: { searchParams:
             </p>
             <div className="mt-5 flex flex-col items-center gap-3">
               <SampleStartButton step={3} className="w-full sm:w-auto" />
+              {/* B2 (9 Dec 2026): one proof from /accuracy and what happens next, under the button. */}
+              <CentreProofLine className="max-w-xl" />
               <Link href="/for-centres" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-clay-700 underline underline-offset-2">How StoryLoop works for a centre</Link>
             </div>
           </div>

@@ -42,7 +42,9 @@
  * linking example (A2); its link to /professional-growth-cycle-evidence
  * follows that page's held switch. Also the family notice and staff briefing
  * under the AI policy on /ai-policy and /ai-policy-nz-early-childhood, and the
- * one-document printing (B1).
+ * one-document printing (B1); the proof and "What happens next" under "Start
+ * your centre free" on /for-centres and /sample-centre (B2); the /pricing line
+ * to /show-your-leader follows that page's held switch.
  * Turning one switch off is a one-line change and a deploy.
  */
 
