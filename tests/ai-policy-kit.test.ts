@@ -191,3 +191,11 @@ test("RRM-7: opt-in and opt-out notices say how to say yes or no; the inform not
     assert.ok(!/tell any of our team/.test(optIn.replace("To say yes or no, tell any of our team.", "")), "said once");
   }
 });
+
+test("RPC-1: which document prints never depends on afterprint; beforeprint applies the button's choice or the policy", () => {
+  const source = readFileSync("components/policy/PolicyGenerator.tsx", "utf8");
+  assert.ok(!/addEventListener\("afterprint"/.test(source), "an early afterprint (iPhone) must not reset the choice");
+  assert.match(source, /window\.addEventListener\("beforeprint", before\)/);
+  assert.match(source, /const doc = wanted\.current \?\? "policy";\s*wanted\.current = null;/);
+  assert.match(source, /wanted\.current = doc;\s*flushSync\(\(\) => setPrinting\(doc\)\);\s*window\.print\(\);/);
+});

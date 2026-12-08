@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { Check, Copy, Printer, ShieldCheck } from "lucide-react";
@@ -35,6 +35,10 @@ export default function PolicyGenerator() {
   const [copied, setCopied] = useState(false);
   // Which document prints (B1, 9 Dec 2026): the other two get print:hidden. Null = the policy, as before.
   const [printing, setPrinting] = useState<PrintableDoc | null>(null);
+  // The document a Print button asked for (RPC-1, 9 Dec 2026). beforeprint applies it, or the policy when
+  // no button asked (the browser's own Print). Nothing waits for afterprint, which an iPhone can fire early
+  // (WebKit bug 245171) and which used to reset the choice before the page was printed.
+  const wanted = useRef<PrintableDoc | null>(null);
 
   useEffect(() => {
     const now = new Date();
@@ -43,9 +47,13 @@ export default function PolicyGenerator() {
   }, []);
 
   useEffect(() => {
-    const done = () => setPrinting(null);
-    window.addEventListener("afterprint", done);
-    return () => window.removeEventListener("afterprint", done);
+    const before = () => {
+      const doc = wanted.current ?? "policy";
+      wanted.current = null;
+      flushSync(() => setPrinting(doc));
+    };
+    window.addEventListener("beforeprint", before);
+    return () => window.removeEventListener("beforeprint", before);
   }, []);
 
   // Everything typed stays in this browser: the three documents are built here, from the same answers.
@@ -71,8 +79,9 @@ export default function PolicyGenerator() {
     }
   };
 
-  /** Print one document: mark the others print:hidden before the dialog opens. */
+  /** Print one document: note it for beforeprint, and mark the others print:hidden before the dialog opens. */
   const printOnly = (doc: PrintableDoc) => {
+    wanted.current = doc;
     flushSync(() => setPrinting(doc));
     window.print();
   };
