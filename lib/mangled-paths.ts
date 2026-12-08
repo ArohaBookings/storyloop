@@ -1,3 +1,5 @@
+import { HELD_ROUTE_SLUGS } from "@/lib/buyer-pages";
+import { heldPageOn } from "@/lib/held-pages";
 import { SEO_PAGE_SLUGS } from "@/lib/seo-pages";
 
 /**
@@ -18,12 +20,16 @@ const ROUTE_PAGES = [
   "terms", "try", "what-is-a-learning-story", "signup", "login",
 ];
 
-const KNOWN = Array.from(new Set([...ROUTE_PAGES, ...SEO_PAGE_SLUGS]))
-  // Longest first, so /eylf-learning-outcomes-guide-ish text prefers the longer page.
-  .sort((a, b) => b.length - a.length);
+// Held pages that are their own routes (RPS-5, 9 Dec 2026; lib/buyer-pages.ts HELD_ROUTE_SLUGS): known only
+// while their switch is on, so a glued-on word never redirects to a page that answers 404.
+function knownPages(isOn: (slug: string) => boolean) {
+  return Array.from(new Set([...ROUTE_PAGES, ...HELD_ROUTE_SLUGS.filter((slug) => isOn(slug)), ...SEO_PAGE_SLUGS]))
+    // Longest first, so /eylf-learning-outcomes-guide-ish text prefers the longer page.
+    .sort((a, b) => b.length - a.length);
+}
 
 /** The page a mangled top-level path was meant to be, or null. */
-export function recoverMangledPath(slug: string): string | null {
+export function recoverMangledPath(slug: string, isOn: (slug: string) => boolean = heldPageOn): string | null {
   let value = slug;
   try {
     value = decodeURIComponent(slug);
@@ -31,7 +37,7 @@ export function recoverMangledPath(slug: string): string | null {
     /* keep the raw value */
   }
   const lower = value.toLowerCase();
-  for (const known of KNOWN) {
+  for (const known of knownPages(isOn)) {
     if (!lower.startsWith(known) || lower.length === known.length) continue;
     const rest = value.slice(known.length);
     // A real deeper or sibling page would continue with "-" or "/"; stray
