@@ -36,7 +36,7 @@ import ExportPackPanel from "@/components/app/ExportPackPanel";
 import FamilyTranslationPanel from "@/components/app/FamilyTranslationPanel";
 import LeaderCheck from "@/components/app/LeaderCheck";
 import LeaderCard from "@/components/app/LeaderCard";
-import { isThirdStory } from "@/lib/leader-card";
+import { leaderCardDue, type LeaderCardTrigger } from "@/lib/leader-card";
 import { LEADER_PUSH_ON, WORDS_KEPT_ON } from "@/lib/build-switches";
 import WordsKept from "@/components/app/WordsKept";
 import FamilyShare from "@/components/app/FamilyShare";
@@ -189,9 +189,12 @@ export default function GeneratePage() {
   const [story, setStory] = useState("");
   const [storyTitle, setStoryTitle] = useState("");
   const [storyId, setStoryId] = useState("");
-  // F5 (3 Dec 2026, LEADER_PUSH_ON): the story that took her saved total to
-  // three, which may bring the quiet leader card with no copy (lib/leader-card.ts).
-  const [thirdStoryId, setThirdStoryId] = useState("");
+  // F5 (3 Dec 2026, LEADER_PUSH_ON; repaired 9 Dec): the saved story, from her
+  // third on, that may bring the quiet leader card with no copy, and why
+  // (lib/leader-card.ts leaderCardDue). Once the server has answered for any
+  // story on this page, no later save asks again: it offers the card once ever.
+  const [leaderDue, setLeaderDue] = useState<{ id: string; trigger: LeaderCardTrigger }>({ id: "", trigger: "third_story" });
+  const leaderAnswered = useRef(false);
   const savedThisPage = useRef(new Set<string>());
   // F6 (WORDS_KEPT_ON): the note a story was written from, kept with its id, so
   // "Your words kept" compares with what was sent, not a note edited since.
@@ -819,10 +822,8 @@ export default function GeneratePage() {
       setStoryDraft(data.story);
       setStoryId(typeof data.storyId === "string" ? data.storyId : "");
       if (typeof data.storyId === "string" && data.storyId) setStoryNote({ id: data.storyId, note: observations });
-      if (typeof data.storyId === "string" && data.storyId && accountAtLoad && !savedThisPage.current.has(data.storyId)) {
-        savedThisPage.current.add(data.storyId);
-        if (isThirdStory(accountAtLoad.totalStories, savedThisPage.current.size)) setThirdStoryId(data.storyId);
-      }
+      const newlySaved = typeof data.storyId === "string" && data.storyId && accountAtLoad && !savedThisPage.current.has(data.storyId) ? data.storyId : "";
+      if (newlySaved) savedThisPage.current.add(newlySaved);
       setOutcomes(data.outcomes ?? []);
       setCurriculumLinks(data.curriculumLinks ?? []);
       setNextSteps(data.nextSteps ?? []);
@@ -895,6 +896,12 @@ export default function GeneratePage() {
       if (shouldShowUpgradePrompt || showFirstStoryUpgradePrompt) {
         setUpgradePromptKind(shouldShowUpgradePrompt ? "one_left" : "first_story");
         setShowUpgradePrompt(true);
+      }
+      // The leader card on this save (lib/leader-card.ts): never while the upgrade prompt or the
+      // next-story card has the screen (they outrank it, lib/one-prompt.ts); it waits for her next save.
+      if (newlySaved && accountAtLoad && !leaderAnswered.current) {
+        const due = leaderCardDue(accountAtLoad.totalStories, savedThisPage.current.size, shouldShowUpgradePrompt || showFirstStoryUpgradePrompt || nextStory === "offered");
+        if (due) setLeaderDue({ id: newlySaved, trigger: due });
       }
     } catch {
       track("app_story_error", { status: 0 });
@@ -1046,6 +1053,7 @@ export default function GeneratePage() {
     reviewCopyWaiting.current = verdict === "wait" ? storyId : "";
   };
   const leaderDeclined = (id: string) => {
+    leaderAnswered.current = true;
     leaderAnswers.current.set(id, "declined");
     if (reviewCopyWaiting.current !== id) return;
     reviewCopyWaiting.current = "";
@@ -2344,21 +2352,22 @@ export default function GeneratePage() {
           </div>
 
           {/* "Send this to my leader" (lib/leader-card.ts): only after she copies this story, or (F5, LEADER_PUSH_ON)
-              when this story took her total to three; in the page, never over it, once ever.
+              when this story was saved from her third on with the screen free; in the page, never over it, once ever.
               It takes the story's one prompt slot (lib/one-prompt.ts). */}
-          {storyId && (packBesideCopy === storyId || (LEADER_PUSH_ON && thirdStoryId === storyId)) && !loading && (
+          {storyId && (packBesideCopy === storyId || (LEADER_PUSH_ON && leaderDue.id === storyId)) && !loading && (
             <div className="mb-4 min-w-0" hidden={!mayShowPrompt("leader_card", promptScreen)}>
               <LeaderCard
                 key={storyId}
                 storyId={storyId}
                 canShow={mayShowPrompt("leader_card", promptScreen)}
                 onShown={() => {
+                  leaderAnswered.current = true;
                   leaderAnswers.current.set(storyId, "shown");
                   claimSlot("leader_card", storyId);
                 }}
                 onDeclined={() => leaderDeclined(storyId)}
                 onSend={() => jumpTo("leader-check")}
-                trigger={packBesideCopy === storyId ? "copy" : "third_story"}
+                trigger={packBesideCopy === storyId ? "copy" : leaderDue.trigger}
               />
             </div>
           )}

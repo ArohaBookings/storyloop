@@ -37,13 +37,25 @@ export const LEADER_CARD_MAX_SHOWS = 1;
 
 /**
  * A second way in (3 Dec 2026, F5, switch LEADER_PUSH_ON): the same card,
- * once ever, also when her third story is saved, with no copy needed. Every
- * rule above still holds, and the once-ever count is shared, so if the copy
- * already showed it the third story never does. Never a modal, never "pay".
+ * once ever, also when a story is saved, with no copy needed. Every rule
+ * above still holds, and the once-ever count is shared, so if the copy
+ * already showed it no saved story does. Never a modal, never "pay".
+ *
+ * The repair (9 Dec 2026): it used to be due only on the story that took her
+ * total to EXACTLY three. On a free educator's first and second story of a
+ * month the upgrade prompt has the screen and outranks it (lib/one-prompt.ts),
+ * so it was offered to nobody (0 of 2 chances, 3 to 8 Dec). It is now due on
+ * every story saved from her third on ("third_story" at three,
+ * "later_story" after), but only on a save where no wall, next-story card or
+ * upgrade prompt has the screen: then it does not even ask the server, so the
+ * once-ever offer is not used up, and it waits for her next saved story. The
+ * order of the prompts is unchanged.
  */
 export type LeaderCardTrigger = (typeof LEADER_PROMPT_TRIGGERS)[number];
-/** The third-story trigger fires at exactly this many saved stories. */
+/** The card is due on saved stories from this many on. */
 export const LEADER_CARD_THIRD_STORY = 3;
+/** The triggers that come from a saved story rather than a copy: LEADER_PUSH_ON only. */
+const PUSH_TRIGGERS: readonly LeaderCardTrigger[] = ["third_story", "later_story"];
 
 /** The card's first line, by what brought it. Pure. */
 export function leaderCardHeading(trigger: LeaderCardTrigger): string {
@@ -51,12 +63,16 @@ export function leaderCardHeading(trigger: LeaderCardTrigger): string {
 }
 
 /**
- * Whether the story just saved is the one that brings the third-story card:
- * the switch is on and her saved total (at page load, plus the stories saved
- * on this page) is exactly three. Pure.
+ * Whether the story just saved brings the card, and why: the switch is on,
+ * her saved total (at page load, plus the stories saved on this page) is three
+ * or more, and nothing that outranks the card (the wall, the next-story card,
+ * the upgrade prompt) has the screen on this save. "third_story" at exactly
+ * three, "later_story" above; null when it is not due. Pure.
  */
-export function isThirdStory(totalAtLoad: number, savedThisPage: number, pushOn: boolean = LEADER_PUSH_ON): boolean {
-  return pushOn && totalAtLoad + savedThisPage === LEADER_CARD_THIRD_STORY;
+export function leaderCardDue(totalAtLoad: number, savedThisPage: number, screenTaken: boolean, pushOn: boolean = LEADER_PUSH_ON): LeaderCardTrigger | null {
+  const total = totalAtLoad + savedThisPage;
+  if (!pushOn || screenTaken || total < LEADER_CARD_THIRD_STORY) return null;
+  return total === LEADER_CARD_THIRD_STORY ? "third_story" : "later_story";
 }
 
 export type LeaderCardFacts = {
@@ -73,7 +89,7 @@ export type LeaderCardFacts = {
   sentBefore: boolean;
   /** How many times the card has been offered to her before. */
   offeredBefore: number;
-  /** What brought the card: a copy (the default) or her third saved story (F5). */
+  /** What brought the card: a copy (the default) or a saved story from her third on (F5). */
   trigger?: LeaderCardTrigger;
   /** LEADER_PUSH_ON, passed in tests. */
   pushOn?: boolean;
@@ -82,7 +98,7 @@ export type LeaderCardFacts = {
 /** Whether the card shows after this copy. Pure. */
 export function showsLeaderCard(facts: LeaderCardFacts): boolean {
   if (!facts.storyIsHers || facts.stories < LEADER_CARD_MIN_STORIES) return false;
-  if (facts.trigger === "third_story" && (!(facts.pushOn ?? LEADER_PUSH_ON) || facts.stories < LEADER_CARD_THIRD_STORY)) return false;
+  if (facts.trigger && PUSH_TRIGGERS.includes(facts.trigger) && (!(facts.pushOn ?? LEADER_PUSH_ON) || facts.stories < LEADER_CARD_THIRD_STORY)) return false;
   if (facts.dismissed || facts.sentBefore) return false;
   if (!(facts.offeredBefore < LEADER_CARD_MAX_SHOWS)) return false;
   return showsOnBoardCard({ role: facts.role, inCentre: facts.inCentre, centrePlan: facts.centrePlan });
@@ -98,7 +114,7 @@ export function readLeaderCardRequest(body: unknown):
   if (input.action === "dismiss") return { action: "dismiss" };
   if (input.action === "billing") return { action: "billing" };
   if (input.action === "check" && typeof input.storyId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.storyId)) {
-    return { action: "check", storyId: input.storyId.toLowerCase(), trigger: input.trigger === "third_story" ? "third_story" : "copy" };
+    return { action: "check", storyId: input.storyId.toLowerCase(), trigger: PUSH_TRIGGERS.find((push) => push === input.trigger) ?? "copy" };
   }
   return null;
 }

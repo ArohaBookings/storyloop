@@ -110,8 +110,8 @@ export const CENTRE_START_SOURCES = ["leader_check", "leader_set", "direct"] as 
 export const SAMPLE_FRAMEWORKS = ["VEYLDF", "EYLF", "QKLG", "TW"] as const;
 /** Where a statement guide's bridge line sits: the first block's official card, or the Official references box lower down. */
 export const BRIDGE_PLACES = ["hero", "references"] as const;
-/** Why the quiet leader card showed: after a copy (19 Nov), or when her third story was saved (3 Dec, LEADER_PUSH_ON). */
-export const LEADER_PROMPT_TRIGGERS = ["copy", "third_story"] as const;
+/** Why the quiet leader card showed: after a copy (19 Nov), when her third story was saved (3 Dec, LEADER_PUSH_ON), or a later saved story where the screen was free (9 Dec repair). */
+export const LEADER_PROMPT_TRIGGERS = ["copy", "third_story", "later_story"] as const;
 /** Where "Your words kept" shows (3 Dec, WORDS_KEPT_ON). */
 export const WORDS_KEPT_PLACES = ["generate", "history"] as const;
 /** Where a film plays (3 Dec): the home page keeps "home" so its numbers stay comparable. */

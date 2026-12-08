@@ -108,17 +108,18 @@ test("the card takes the story's one prompt slot: it does not even ask while ano
 });
 
 // ---- F5, 3 Dec 2026: the third-story way in and Billing's centre line (switch LEADER_PUSH_ON). ----
-import { BILLING_CENTRE_LINE, billingCentreLine, isThirdStory, LEADER_CARD_THIRD_STORY, leaderCardHeading } from "../lib/leader-card";
+import { BILLING_CENTRE_LINE, billingCentreLine, leaderCardDue, LEADER_CARD_THIRD_STORY, leaderCardHeading } from "../lib/leader-card";
+import { LEADER_PROMPT_TRIGGERS, sanitizeEventMetadata } from "../lib/analytics/events";
 import { LEADER_PUSH_ON } from "../lib/build-switches";
 
 const third: LeaderCardFacts = { ...writer, stories: 3, trigger: "third_story", pushOn: true };
 
 test("F5: her third saved story brings the card with no copy, once", () => {
   assert.equal(LEADER_CARD_THIRD_STORY, 3);
-  assert.equal(isThirdStory(2, 1, true), true, "two before the page, one saved here");
-  assert.equal(isThirdStory(0, 3, true), true, "three saved on this page");
-  assert.equal(isThirdStory(2, 2, true), false, "the fourth story never brings it");
-  assert.equal(isThirdStory(1, 1, true), false);
+  assert.equal(leaderCardDue(2, 1, false, true), "third_story", "two before the page, one saved here");
+  assert.equal(leaderCardDue(0, 3, false, true), "third_story", "three saved on this page");
+  assert.equal(leaderCardDue(1, 1, false, true), null, "two stories: not yet");
+  assert.equal(leaderCardDue(0, 0, false, true), null);
   assert.equal(showsLeaderCard(third), true);
   assert.equal(showsLeaderCard({ ...third, stories: 2 }), false, "the server's own count must say three");
   assert.equal(showsLeaderCard({ ...third, offeredBefore: 1 }), false, "never twice: if the copy showed it, the third story does not");
@@ -166,11 +167,65 @@ test("F5: Billing's centre line, for the same people as the card, linking her ne
 
 test("LEADER_PUSH_ON off: no third-story card, no Billing line, the copy card as before", () => {
   assert.equal(typeof LEADER_PUSH_ON, "boolean");
-  assert.equal(isThirdStory(2, 1, false), false);
+  assert.equal(leaderCardDue(2, 1, false, false), null);
+  assert.equal(leaderCardDue(5, 1, false, false), null, "and no later story either");
+  assert.equal(showsLeaderCard({ ...third, trigger: "later_story", stories: 6, pushOn: false }), false);
   assert.equal(showsLeaderCard({ ...third, pushOn: false }), false);
   assert.equal(showsLeaderCard({ ...writer, pushOn: false }), true, "the copy card does not read the switch");
   assert.equal(billingCentreLine({ role: "educator", inCentre: false, centrePlan: false, newestStoryId: "s1", pushOn: false }), null);
   const page = readFileSync("app/(app)/generate/page.tsx", "utf8");
-  assert.match(page, /\{storyId && \(packBesideCopy === storyId \|\| \(LEADER_PUSH_ON && thirdStoryId === storyId\)\) && !loading && \(/);
+  assert.match(page, /\{storyId && \(packBesideCopy === storyId \|\| \(LEADER_PUSH_ON && leaderDue\.id === storyId\)\) && !loading && \(/);
   assert.match(readFileSync("app/(app)/billing/page.tsx", "utf8"), /if \(LEADER_PUSH_ON\) \{\n\s*fetch\("\/api\/leader-card"/);
+});
+
+// ---- The repair, 9 Dec 2026: the card was offered to nobody (0 of 2 third stories, 3 to 8 Dec) because
+// it was due only at exactly three, and on a free educator's first and second story of a month the
+// upgrade prompt has the screen. It is now due on every saved story from her third on, never while a
+// prompt that outranks it has the screen; once ever, on the server, as before. ----
+import { PROMPT_ORDER } from "../lib/one-prompt";
+
+test("repair: due on every saved story from her third on, third_story at three, later_story after", () => {
+  assert.equal(leaderCardDue(3, 1, false, true), "later_story", "her fourth story");
+  assert.equal(leaderCardDue(5, 1, false, true), "later_story", "a paying educator with five stories, on her next save");
+  assert.equal(leaderCardDue(0, 4, false, true), "later_story", "four saved on this page");
+  assert.equal(leaderCardDue(400, 1, false, true), "later_story");
+  assert.equal(leaderCardDue(2, 1, false, true), "third_story", "exactly three keeps its own trigger and heading");
+});
+
+test("repair: never while the wall, the next-story card or the upgrade prompt has the screen, so it waits", () => {
+  assert.equal(leaderCardDue(2, 1, true, true), null, "third-ever story is her first of the month: the upgrade prompt wins, nothing asked");
+  assert.equal(leaderCardDue(3, 1, true, true), null, "second of the month: 1 free story left wins too");
+  assert.equal(leaderCardDue(4, 1, false, true), "later_story", "her next save with the screen free brings it");
+  assert.deepEqual([...PROMPT_ORDER], ["wall", "next_story", "upgrade", "leader_card", "review_ask", "price_reminder"], "the order of the prompts is unchanged");
+});
+
+test("repair: later_story is allowed end to end and keeps every other rule", () => {
+  const later: LeaderCardFacts = { ...writer, stories: 6, trigger: "later_story", pushOn: true };
+  assert.equal(showsLeaderCard(later), true);
+  assert.equal(showsLeaderCard({ ...later, stories: 2 }), false, "the server's own count must say three or more");
+  assert.equal(showsLeaderCard({ ...later, offeredBefore: 1 }), false, "once ever, shared with the copy and the third story");
+  assert.equal(showsLeaderCard({ ...later, dismissed: true }), false, "never after No thanks");
+  assert.equal(showsLeaderCard({ ...later, sentBefore: true }), false, "never after she has sent a story to a leader");
+  assert.equal(showsLeaderCard({ ...later, inCentre: true }), false, "never in a centre");
+  assert.equal(showsLeaderCard({ ...later, centrePlan: true }), false, "never on a centre plan");
+  assert.equal(showsLeaderCard({ ...later, role: "leader" }), false, "never for a leader");
+  assert.equal(showsLeaderCard({ ...later, role: "owner" }), false, "never for an owner");
+  assert.equal(showsLeaderCard({ ...later, storyIsHers: false }), false);
+  assert.equal(leaderCardHeading("later_story"), "Want your leader to see this one?");
+  assert.doesNotMatch(leaderCardHeading("later_story"), /\bpay\b/i);
+  const id = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+  assert.deepEqual(readLeaderCardRequest({ action: "check", storyId: id, trigger: "later_story" }), { action: "check", storyId: id, trigger: "later_story" });
+  assert.deepEqual([...LEADER_PROMPT_TRIGGERS], ["copy", "third_story", "later_story"]);
+  assert.deepEqual(sanitizeEventMetadata("leader_prompt_shown", { story_id: id, trigger: "later_story" }), { story_id: id, trigger: "later_story" }, "the event allow-list keeps it");
+  assert.deepEqual(sanitizeEventMetadata("leader_prompt_tap", { story_id: id, trigger: "later_story", choice: "no" }), { story_id: id, trigger: "later_story", choice: "no" });
+  assert.deepEqual(sanitizeEventMetadata("leader_prompt_shown", { story_id: id, trigger: "fifth_story" }), { story_id: id }, "anything else is dropped");
+});
+
+test("repair: the page asks only on a free screen, and stops once the server has answered", () => {
+  const page = readFileSync("app/(app)/generate/page.tsx", "utf8");
+  assert.match(page, /leaderCardDue\(accountAtLoad\.totalStories, savedThisPage\.current\.size, shouldShowUpgradePrompt \|\| showFirstStoryUpgradePrompt \|\| nextStory === "offered"\)/);
+  assert.match(page, /if \(newlySaved && accountAtLoad && !leaderAnswered\.current\) \{/);
+  assert.match(page, /trigger=\{packBesideCopy === storyId \? "copy" : leaderDue\.trigger\}/);
+  assert.equal((page.match(/leaderAnswered\.current = true;/g) ?? []).length, 2, "shown and declined both end the asking on this page");
+  assert.doesNotMatch(page, /isThirdStory|thirdStoryId/);
 });
