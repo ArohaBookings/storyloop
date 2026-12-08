@@ -226,7 +226,7 @@ export default async function SampleCentrePage({ searchParams }: { searchParams:
           <div className="mt-12 rounded-3xl border border-sage-200 bg-sage-50 p-6 text-center sm:p-8">
             <h2 className="font-display text-2xl font-bold text-ink-900">See your own centre like this</h2>
             <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-ink-700">
-              <CentreTrialWords initial={centreTrialWordsCapital(new Date())} capital />, no card. Invite your educators and this view fills with your own rooms and children.
+              <CentreTrialWords initial={centreTrialWordsCapital(new Date())} capital />, no card. Invite your educators and see the stories they share with you.
             </p>
             <div className="mt-5 flex flex-col items-center gap-3">
               <SampleStartButton step={3} className="w-full sm:w-auto" />
