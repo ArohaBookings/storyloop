@@ -465,7 +465,7 @@ const PAGES = {
         id: "where-storyloop-fits",
         heading: "Where StoryLoop fits",
         paragraphs: [
-          "Your educators write each story from a short note, in the day, and check every word before anything is shared. On a centre plan every educator has unlimited stories and her own login. Nothing changes for families: stories go into the app your centre already uses.",
+          "Your educators write each story from a short note, in the day, and check every word before anything is shared. On a centre plan every educator has unlimited stories and her own login. Nothing changes for families: they get stories the way they do now.",
         ],
         link: { href: "/for-centres", label: "StoryLoop for a whole centre" },
       },
@@ -478,7 +478,7 @@ const PAGES = {
       },
       {
         q: "Does anything change for families?",
-        a: "No. Educators copy each finished story into the app your centre already uses for families.",
+        a: "No. Educators copy each finished story to wherever your centre shares stories with families now.",
       },
     ],
     related: [
@@ -539,7 +539,7 @@ const PAGES = {
       },
       {
         q: "Would the centre have to change its app?",
-        a: "No. Teachers copy each finished story into the app the centre already uses, so you keep getting stories the way you do now.",
+        a: "No. Teachers copy each finished story to wherever the centre shares stories now, so you keep getting them the way you do.",
       },
       {
         q: "Is anything I type here saved?",

@@ -452,3 +452,11 @@ test("the sample centre line sits on the pages where a leader is deciding, and o
     assert.equal(page.sampleCentre === true, deciding, page.slug);
   }
 });
+
+test("Leo's rule: the buyer pages never say stories go into 'the app your centre already uses'", () => {
+  const source = readFileSync("lib/buyer-pages.ts", "utf8");
+  assert.ok(!/already uses/.test(source), "hints at another product");
+  assert.ok(source.includes("Nothing changes for families: they get stories the way they do now."));
+  assert.ok(source.includes("No. Educators copy each finished story to wherever your centre shares stories with families now."));
+  assert.ok(source.includes("No. Teachers copy each finished story to wherever the centre shares stories now, so you keep getting them the way you do."));
+});
