@@ -166,4 +166,4 @@ export const PGC_SOURCES = [
 
 /** The llms.txt line, present exactly while the page is on (tests/pgc-evidence.test.ts). */
 export const PGC_LLMS_LINE =
-  "- Professional Growth Cycle evidence for kaiako: the Teaching Council asks for no evidential documents; how a learning story you already wrote shows your everyday practice in a conversation with your leader: https://storyloop.space/professional-growth-cycle-evidence";
+  "- Professional Growth Cycle evidence for kaiako: the Teaching Council says there is no requirement to create evidential documents; how a learning story you already wrote shows your everyday practice in a conversation with your leader: https://storyloop.space/professional-growth-cycle-evidence";
