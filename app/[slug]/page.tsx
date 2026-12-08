@@ -8,6 +8,7 @@ import Footer from "@/components/landing/Footer";
 import Pricing from "@/components/landing/Pricing";
 import FoundingCentreOffer from "@/components/centre/FoundingCentreOffer";
 import SampleCentreLine from "@/components/centre/SampleCentreLine";
+import EroEvaluationExample from "@/components/marketing/EroEvaluationExample";
 import PageTracker from "@/components/analytics/PageTracker";
 import OfferText from "@/components/offer/OfferText";
 import { fillOfferText } from "@/lib/offer-wording";
@@ -330,7 +331,9 @@ export default async function SeoPage({ params }: PageProps) {
   // A first screen with a tool on it, or a centre's one button: less space above on a phone.
   const tightHero = Boolean(heroDrafter || productHero || page.checklist || CENTRE_SLUGS.has(page.slug));
   // A product hero or a first-screen checklist needs a two-line heading on a phone to fit.
-  const compactHeading = Boolean(productHero || page.checklist);
+  // 8 Dec 2026: the ERO page opens on a finished, made-up internal evaluation (EroEvaluationExample).
+  const eroExample = page.slug === "ero-internal-evaluation";
+  const compactHeading = Boolean(productHero || page.checklist || eroExample);
   // The short example on the first screen: the start of the real draft below,
   // or, on the end-of-year guide, the start of its own example paragraph.
   const exampleBlock = page.deepDive?.find((block) => block.heading.startsWith("Example paragraph"));
@@ -365,6 +368,7 @@ export default async function SeoPage({ params }: PageProps) {
               {page.heading}
             </h1>
             {productHero && <ProductHero region={productHero} />}
+            {eroExample && <EroEvaluationExample />}
             {/* The checklist the title promises, on the first screen, then what StoryLoop does for that job. */}
             {page.checklist && (
               <div className="mt-3 max-w-2xl rounded-3xl border border-sage-200 bg-white px-4 py-3.5 shadow-soft sm:mt-6 sm:p-5" data-testid="first-screen-checklist">

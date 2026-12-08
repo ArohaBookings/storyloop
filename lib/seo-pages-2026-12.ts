@@ -24,7 +24,9 @@ export const DEC_2026_PAGES: Record<string, SeoPage> = {
     description:
       "What internal evaluation is in early childhood education in Aotearoa, the five steps ERO describes, and how your team's learning stories become evidence.",
     kicker: "For leaders and head teachers · Aotearoa",
-    heading: "Internal evaluation, with the evidence you already write.",
+    // 8 Dec 2026: the heading carries "ERO" (what leaders type), and the first screen shows a
+    // finished, made-up evaluation (components/marketing/EroEvaluationExample, lib/ero-example.ts).
+    heading: "ERO internal evaluation, using the stories your team already writes.",
     intro:
       "Internal evaluation is how a service looks at what it does, asks how well it is working for tamariki, and decides what to change. ERO describes it as a cycle of noticing, investigating, collaborative sense-making, prioritising to take action, and monitoring and evaluating impact. The best evidence for most questions is already in your team's learning stories: what tamariki did and said, and how kaiako responded.",
     reviewedAt: "2026-12-02",
@@ -72,7 +74,13 @@ export const DEC_2026_PAGES: Record<string, SeoPage> = {
           "It is ongoing, not a once-a-year event. Many services run one focused evaluation a term on a question that matters to them, and keep a short written record of what they found and changed.",
       },
     ],
-    sources: [{ label: "Education Review Office (ERO)", url: "https://ero.govt.nz" }],
+    // Checked 8 Dec 2026 against ERO's own pages: the five processes are named in "Effective
+    // internal evaluation for improvement"; ERO expects services to use Te Ara Poutama in their
+    // internal evaluation. Nothing else on this page is said in ERO's name.
+    sources: [
+      { label: "ERO: Effective internal evaluation for improvement", url: "https://evidence.ero.govt.nz/documents/effective-internal-evaluation-for-improvement" },
+      { label: "ERO: Te Ara Poutama, indicators of quality for early childhood education", url: "https://www.ero.govt.nz/how-ero-reviews/early-childhood-services/akarangi-quality-evaluation/te-ara-poutama-indicators-of-quality-for-early-childhood-education-what-matters" },
+    ],
   },
   "choosing-documentation-software": {
     slug: "choosing-documentation-software",
