@@ -290,3 +290,34 @@ test("RR-1: at the save the card is due only with a yes already in hand; missing
   assert.equal(leaderCardWithStory("later_story", "no"), null);
   assert.equal(leaderCardWithStory(null, "yes"), null, "the screen is taken (or under three): a yes waits for her next free save");
 });
+
+test("RR-1: a pre-approved card is in the page from its first paint, then keeps the offer with check in the background", () => {
+  const card = readFileSync("components/app/LeaderCard.tsx", "utf8");
+  assert.match(card, /const \[show, setShow\] = useState\(preApproved\);/, "shown from the first render, in the same paint as the story");
+  const pre = card.slice(card.indexOf("if (preApproved) {"), card.indexOf("return;\n    }", card.indexOf("if (preApproved) {")));
+  assert.ok(pre.length > 0, "the pre-approved branch exists");
+  const claim = pre.indexOf("shown.current?.();");
+  const event = pre.indexOf('trackEvent("leader_prompt_shown", { story_id: storyId, trigger: why });');
+  const check = pre.indexOf('JSON.stringify({ action: "check", storyId, trigger: why }), keepalive: true');
+  assert.ok(claim >= 0 && claim < event && event < check, "takes the slot, records the shown event, then sends check (keepalive)");
+  assert.match(pre, /if \(data\?\.show === true\) return;\s*setShow\(false\);\s*declined\.current\?\.\(\);/, "a no from the server hides it and tells the page");
+  assert.match(pre, /\.catch\(\(\) => \{\}\);/, "a failed request leaves the card where it is: hiding it would move the story");
+  // The copy card is unchanged: it asks first (no keepalive, no pre-approval) and shows only on a yes.
+  const copy = card.slice(card.indexOf("return;\n    }", card.indexOf("if (preApproved) {")));
+  assert.match(copy, /body: JSON\.stringify\(\{ action: "check", storyId, trigger: why \}\) \}\)\n\s*\.then\(\(response\) => \(response\.ok \? response\.json\(\) : null\)\)/);
+  assert.equal((card.match(/keepalive: true/g) ?? []).length, 1, "keepalive only on the pre-approved check");
+});
+
+test("RR-1: the page asks 'eligible' in its own effect on the loading state, and the card comes only with a yes", () => {
+  const page = readFileSync("app/(app)/generate/page.tsx", "utf8");
+  assert.match(page, /useEffect\(\(\) => \{\n\s*if \(!loading \|\| !LEADER_PUSH_ON\) return;\n\s*const trigger = leaderEligibilityAsk\(\{ totalAtLoad: accountAtLoad\?\.totalStories \?\? null, savedThisPage: savedThisPage\.current\.size, answered: leaderAnswered\.current, eligibility: leaderEligible\.current \}\);/);
+  assert.match(page, /JSON\.stringify\(\{ action: "eligible", trigger \}\)/);
+  assert.match(page, /leaderEligible\.current = data\?\.show === true \? "yes" : "no";/);
+  assert.match(page, /\.catch\(\(\) => \{\n\s*leaderEligible\.current = "unknown";/, "a failed request may be asked again on a later save");
+  assert.match(page, /\}, \[loading, accountAtLoad\]\);/);
+  assert.match(page, /const withStory = leaderCardWithStory\(due, leaderEligible\.current\);\n\s*if \(withStory\) setLeaderDue\(\{ id: newlySaved, trigger: withStory \}\);/);
+  assert.match(page, /preApproved=\{LEADER_PUSH_ON && leaderDue\.id === storyId\}/);
+  // The generate handler builds its request and handles the story as before: the effect is not inside it.
+  const handler = page.slice(page.indexOf("setLoading(true);"), page.indexOf("setLoading(false);"));
+  assert.doesNotMatch(handler, /action: "eligible"/);
+});

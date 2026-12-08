@@ -20,6 +20,16 @@ import { leaderCardHeading, type LeaderCardTrigger } from "@/lib/leader-card";
  * steps with the story's id and what brought the card (a copy, her third saved
  * story, or a later one); never a word of the story. trigger is fixed when the
  * server is asked, so a copy after a saved-story card does not relabel it.
+ *
+ * preApproved (RR-1, 9 Dec 2026): the page already asked "eligible" while the
+ * story was being written and the server said yes. The card is then in the page
+ * from its first paint, together with the story, so nothing moves under her. It
+ * takes the slot and records leader_prompt_shown at once, then sends "check" in
+ * the background (keepalive) so the once-ever offer is kept on the server. If
+ * the server answers no (another tab took the offer), the card hides and the
+ * page is told it was declined; if the request itself fails, the card stays
+ * (hiding it would move the story). Without preApproved (the copy card) it asks
+ * first and shows only on a yes, as before.
  */
 export default function LeaderCard({
   storyId,
@@ -28,15 +38,17 @@ export default function LeaderCard({
   onShown,
   onDeclined,
   trigger = "copy",
+  preApproved = false,
 }: {
   storyId: string;
   trigger?: LeaderCardTrigger;
+  preApproved?: boolean;
   onSend: () => void;
   canShow?: boolean;
   onShown?: () => void;
   onDeclined?: () => void;
 }) {
-  const [show, setShow] = useState(false);
+  const [show, setShow] = useState(preApproved);
   const asked = useRef("");
   const [askedWith, setAskedWith] = useState<LeaderCardTrigger>(trigger);
   // Read when the answer arrives, without asking again when it changes.
@@ -50,6 +62,19 @@ export default function LeaderCard({
     asked.current = storyId;
     const why = trigger;
     setAskedWith(why);
+    if (preApproved) {
+      shown.current?.();
+      trackEvent("leader_prompt_shown", { story_id: storyId, trigger: why });
+      fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check", storyId, trigger: why }), keepalive: true })
+        .then((response) => response.json())
+        .then((data) => {
+          if (data?.show === true) return;
+          setShow(false);
+          declined.current?.();
+        })
+        .catch(() => {});
+      return;
+    }
     fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check", storyId, trigger: why }) })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
@@ -62,7 +87,7 @@ export default function LeaderCard({
         trackEvent("leader_prompt_shown", { story_id: storyId, trigger: why });
       })
       .catch(() => declined.current?.());
-    // trigger is read when asking, never a reason to ask again.
+    // trigger and preApproved are read when asking, never a reason to ask again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storyId, canShow]);
 

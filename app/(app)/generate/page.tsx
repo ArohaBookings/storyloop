@@ -36,7 +36,7 @@ import ExportPackPanel from "@/components/app/ExportPackPanel";
 import FamilyTranslationPanel from "@/components/app/FamilyTranslationPanel";
 import LeaderCheck from "@/components/app/LeaderCheck";
 import LeaderCard from "@/components/app/LeaderCard";
-import { leaderCardDue, type LeaderCardTrigger } from "@/lib/leader-card";
+import { leaderCardDue, leaderCardWithStory, leaderEligibilityAsk, type LeaderCardTrigger, type LeaderEligibility } from "@/lib/leader-card";
 import { LEADER_PUSH_ON, WORDS_KEPT_ON } from "@/lib/build-switches";
 import WordsKept from "@/components/app/WordsKept";
 import FamilyShare from "@/components/app/FamilyShare";
@@ -196,6 +196,9 @@ export default function GeneratePage() {
   const [leaderDue, setLeaderDue] = useState<{ id: string; trigger: LeaderCardTrigger }>({ id: "", trigger: "third_story" });
   const leaderAnswered = useRef(false);
   const savedThisPage = useRef(new Set<string>());
+  // RR-1 (9 Dec 2026, second pass): the server's answer to "could she have the card?", asked while a
+  // story is being written, so the card arrives in the same paint as the story (lib/leader-card.ts).
+  const leaderEligible = useRef<LeaderEligibility>("unknown");
   // F6 (WORDS_KEPT_ON): the note a story was written from, kept with its id, so
   // "Your words kept" compares with what was sent, not a note edited since.
   const [storyNote, setStoryNote] = useState<{ id: string; note: string }>({ id: "", note: "" });
@@ -264,6 +267,24 @@ export default function GeneratePage() {
   const [checkoutReturn, setCheckoutReturn] = useState<{ status: "upgraded" | "cancelled"; plan: string | null; sessionId: string | null } | null>(null);
   // For the first-session events: what the account looked like when the page loaded.
   const [accountAtLoad, setAccountAtLoad] = useState<{ id: string; totalStories: number; signedUpAt: number | null } | null>(null);
+  // RR-1: while a story is being written, ask once whether she could have the leader card ("eligible"
+  // records nothing; lib/leader-card.ts leaderEligibilityAsk). The story is never held for it: at the
+  // save the card comes only with a yes already in hand, else it waits for her next save. A request
+  // that fails goes back to "not asked", so a later save may ask again.
+  useEffect(() => {
+    if (!loading || !LEADER_PUSH_ON) return;
+    const trigger = leaderEligibilityAsk({ totalAtLoad: accountAtLoad?.totalStories ?? null, savedThisPage: savedThisPage.current.size, answered: leaderAnswered.current, eligibility: leaderEligible.current });
+    if (!trigger) return;
+    leaderEligible.current = "asking";
+    fetch("/api/leader-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "eligible", trigger }) })
+      .then((response) => response.json())
+      .then((data) => {
+        leaderEligible.current = data?.show === true ? "yes" : "no";
+      })
+      .catch(() => {
+        leaderEligible.current = "unknown";
+      });
+  }, [loading, accountAtLoad]);
   const [placeholder, setPlaceholder] = useState(PLACEHOLDERS[0]);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -901,7 +922,9 @@ export default function GeneratePage() {
       // next-story card has the screen (they outrank it, lib/one-prompt.ts); it waits for her next save.
       if (newlySaved && accountAtLoad && !leaderAnswered.current) {
         const due = leaderCardDue(accountAtLoad.totalStories, savedThisPage.current.size, shouldShowUpgradePrompt || showFirstStoryUpgradePrompt || nextStory === "offered");
-        if (due) setLeaderDue({ id: newlySaved, trigger: due });
+        // RR-1: only with the server's yes already in hand, so the card paints with the story and nothing moves.
+        const withStory = leaderCardWithStory(due, leaderEligible.current);
+        if (withStory) setLeaderDue({ id: newlySaved, trigger: withStory });
       }
     } catch {
       track("app_story_error", { status: 0 });
@@ -2353,7 +2376,8 @@ export default function GeneratePage() {
 
           {/* "Send this to my leader" (lib/leader-card.ts): only after she copies this story, or (F5, LEADER_PUSH_ON)
               when this story was saved from her third on with the screen free; in the page, never over it, once ever.
-              It takes the story's one prompt slot (lib/one-prompt.ts). */}
+              It takes the story's one prompt slot (lib/one-prompt.ts). A saved-story card comes pre-approved (RR-1):
+              the server said yes while the story was written, so it paints with the story. */}
           {storyId && (packBesideCopy === storyId || (LEADER_PUSH_ON && leaderDue.id === storyId)) && !loading && (
             <div className="mb-4 min-w-0" hidden={!mayShowPrompt("leader_card", promptScreen)}>
               <LeaderCard
@@ -2368,6 +2392,7 @@ export default function GeneratePage() {
                 onDeclined={() => leaderDeclined(storyId)}
                 onSend={() => jumpTo("leader-check")}
                 trigger={packBesideCopy === storyId ? "copy" : leaderDue.trigger}
+                preApproved={LEADER_PUSH_ON && leaderDue.id === storyId}
               />
             </div>
           )}
