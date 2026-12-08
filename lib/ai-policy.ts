@@ -405,3 +405,14 @@ export function kitToText(doc: KitDocument) {
 export function printHidden(doc: PrintableDoc, printing: PrintableDoc | null): boolean {
   return (printing ?? "policy") !== doc;
 }
+
+/**
+ * The print choice after a tap or a key press on the page (RP2-2, 9 Dec 2026). A kit Print button
+ * leaves its document chosen, because nothing waits for afterprint (RPC-1). When no button has asked
+ * for a print (`wanted` is null), the next tap or key press puts the policy back, so a later print
+ * that fires no beforeprint prints the policy, not the notice. A print a button asked for and that
+ * beforeprint has not applied yet is left alone. Pure.
+ */
+export function printingAfterInput(wanted: PrintableDoc | null, printing: PrintableDoc | null): PrintableDoc | null {
+  return wanted === null ? null : printing;
+}

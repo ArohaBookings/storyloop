@@ -11,6 +11,7 @@ import {
   kitToText,
   policyToText,
   printHidden,
+  printingAfterInput,
   type FamilyNoticeApproach,
   type KitDocument,
   type PolicyCountry,
@@ -54,7 +55,19 @@ export default function PolicyGenerator() {
       flushSync(() => setPrinting(doc));
     };
     window.addEventListener("beforeprint", before);
-    return () => window.removeEventListener("beforeprint", before);
+    // RP2-2: a kit Print leaves its document chosen. The next tap or key press with no print asked for
+    // puts the policy back, so a print that fires no beforeprint (some phone share sheets) prints the policy.
+    const input = () => {
+      const asked = wanted.current;
+      setPrinting((now) => printingAfterInput(asked, now));
+    };
+    window.addEventListener("pointerdown", input, true);
+    window.addEventListener("keydown", input, true);
+    return () => {
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("pointerdown", input, true);
+      window.removeEventListener("keydown", input, true);
+    };
   }, []);
 
   // Everything typed stays in this browser: the three documents are built here, from the same answers.

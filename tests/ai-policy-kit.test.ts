@@ -13,6 +13,7 @@ import {
   normalizePolicyInput,
   policyToText,
   printHidden,
+  printingAfterInput,
   type PolicyInput,
   type PrintableDoc,
 } from "../lib/ai-policy";
@@ -211,4 +212,22 @@ test("RPC-2: every Copy button has the /show-your-leader fallback and a polite l
   for (const noun of ["policy", "notice", "briefing"]) {
     assert.match(html, new RegExp(`<p role="status" aria-live="polite" class="sr-only" data-testid="ai-policy-copy-status-${noun}"></p>`), noun);
   }
+});
+
+test("RP2-2: after a kit print, the next tap or key press with no print asked for puts the policy back", () => {
+  const printed = (printing: PrintableDoc | null) => (["policy", "family", "staff"] as PrintableDoc[]).filter((doc) => !printHidden(doc, printing));
+  for (const doc of ["family", "staff"] as PrintableDoc[]) {
+    // The kit button chose `doc` and beforeprint applied it (wanted back to null): the page still prints `doc`.
+    assert.deepEqual(printed(doc), [doc]);
+    // Her next tap or key press: a print that fires no beforeprint now gets the policy alone.
+    assert.deepEqual(printed(printingAfterInput(null, doc)), ["policy"], doc);
+    // A print a button asked for that beforeprint has not applied yet is left alone.
+    assert.equal(printingAfterInput(doc, doc), doc);
+  }
+  assert.equal(printingAfterInput(null, null), null, "nothing chosen stays nothing chosen");
+  const source = readFileSync("components/policy/PolicyGenerator.tsx", "utf8");
+  assert.match(source, /const asked = wanted\.current;\s*setPrinting\(\(now\) => printingAfterInput\(asked, now\)\);/);
+  assert.match(source, /window\.addEventListener\("pointerdown", input, true\);\s*window\.addEventListener\("keydown", input, true\);/);
+  assert.match(source, /window\.removeEventListener\("pointerdown", input, true\);\s*window\.removeEventListener\("keydown", input, true\);/);
+  assert.ok(!/afterprint"/.test(source.replace(/\/\/.*$/gm, "")), "still nothing listens for afterprint");
 });
