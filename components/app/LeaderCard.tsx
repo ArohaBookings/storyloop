@@ -16,7 +16,8 @@ import { leaderCardHeading, leaderServerAnswer, type LeaderCardMode, type Leader
  * already holds this story's slot, so it does not even ask; onShown tells the
  * page it took the slot; onDeclined tells it the server said no (or could not
  * be asked) for this story, so a copy may count toward the review ask.
- * Events (3 Dec 2026, F5): leader_prompt_shown and leader_prompt_tap, funnel
+ * Events (3 Dec 2026, F5): leader_prompt_shown and leader_prompt_tap (and, R5,
+ * leader_prompt_withdrawn when a rule takes a painted card back), funnel
  * steps with the story's id and what brought the card (a copy, her third saved
  * story, or a later one); never a word of the story. trigger is fixed when the
  * server is asked, so a copy after a saved-story card does not relabel it.
@@ -95,7 +96,10 @@ export default function LeaderCard({
         .then((answer) => {
           // R3: only a RULE "no" takes a painted card away. An error, a refused request, a lapsed
           // sign-in or the rate limit leaves it where it is: hiding it would move her story.
-          if (answer !== "no" || !mounted.current) return;
+          if (answer !== "no") return;
+          // R5: leader_prompt_shown already went, so the weekly numbers count this one back out.
+          trackEvent("leader_prompt_withdrawn", { story_id: storyId, trigger: why });
+          if (!mounted.current) return;
           setShow(false);
           declined.current?.();
         });

@@ -90,7 +90,8 @@ test("the server answers from her own account and keeps No thanks with her id on
   // A quiet card in the page: no dialog, no overlay, no fixed position.
   assert.equal(/role="dialog"|aria-modal|fixed inset|position: ?"fixed"/.test(card), false);
   // Events carry the story's id, the trigger and the choice only (F5: funnel steps, 3 Dec 2026).
-  for (const call of card.match(/trackEvent\([^)]*\)/g) ?? []) assert.match(call, /^trackEvent\("leader_prompt_(shown|tap)", \{ story_id: storyId, trigger: (why|askedWith)(, choice: "(send|no)")? \}\)$/);
+  // Pin changed 9 Dec 2026 (R5, third pass): leader_prompt_withdrawn joins, with the same two keys.
+  for (const call of card.match(/trackEvent\([^)]*\)/g) ?? []) assert.match(call, /^trackEvent\("leader_prompt_(shown|tap|withdrawn)", \{ story_id: storyId, trigger: (why|askedWith)(, choice: "(send|no)")? \}\)$/);
   // It never talks about pausing or cancelling (Billing only).
   assert.equal(/pause|cancel/i.test(card.replace(/\/\*[\s\S]*?\*\//g, "")), false);
 });
@@ -311,7 +312,7 @@ test("RR-1: a pre-approved card is in the page from its first paint, then keeps 
   assert.ok(claim >= 0 && claim < event && event < check, "takes the slot, records the shown event, then sends check (keepalive)");
   // Pins changed 9 Dec 2026 (R3, third pass): only a RULE "no" hides it; any error leaves it (it used to hide on anything but show true).
   assert.match(pre, /\.then\(async \(response\) => leaderServerAnswer\(response\.ok, await response\.json\(\)\.catch\(\(\) => null\)\)\)\s*\.catch\(\(\) => "error" as const\)/, "the answer is read with response.ok, and a failed request is an error");
-  assert.match(pre, /if \(answer !== "no" \|\| !mounted\.current\) return;\s*setShow\(false\);/, "a rule no from the server hides it and tells the page; nothing else does");
+  assert.match(pre, /if \(answer !== "no"\) return;[\s\S]*?if \(!mounted\.current\) return;\s*setShow\(false\);\s*declined\.current\?\.\(\);/, "a rule no from the server hides it and tells the page; nothing else does (pin moved with R5)");
   // The copy card is unchanged: it asks first (no keepalive, no pre-approval) and shows only on a yes.
   const copy = card.slice(card.indexOf("return;\n    }\n    if (!canShow) return;", card.indexOf('if (mode === "with_story") {')));
   assert.match(copy, /body: JSON\.stringify\(\{ action: "check", storyId, trigger: why \}\) \}\)\n\s*\.then\(\(response\) => \(response\.ok \? response\.json\(\) : null\)\)/);
@@ -344,8 +345,8 @@ test("RR-4: an answer that arrives after the card has unmounted changes nothing"
   const guard = copy.indexOf("if (!mounted.current) return;");
   assert.ok(guard > 0 && guard < copy.indexOf("setShow(true);") && guard < copy.indexOf("shown.current?.();") && guard < copy.indexOf('trackEvent("leader_prompt_shown"'), "the guard comes first");
   assert.match(copy, /\.catch\(\(\) => \{\n\s*if \(mounted\.current\) declined\.current\?\.\(\);/);
-  // The pre-approved check: a late no does not touch an unmounted card (pin moved with R3's answer reader).
-  assert.match(card, /if \(answer !== "no" \|\| !mounted\.current\) return;/);
+  // The pre-approved check: a late no does not touch an unmounted card (pin moved with R3's reader and R5's event).
+  assert.match(card, /if \(!mounted\.current\) return;\n\s*setShow\(false\);\n\s*declined\.current\?\.\(\);/);
   // Every setShow(true) and onShown in the file sits behind the guard or in the first render.
   assert.equal((card.match(/setShow\(true\)/g) ?? []).length, 1);
 });
@@ -515,4 +516,20 @@ test("R2 (LC2-2 replayed): an unused yes, then a story sent to her leader from t
   late = leaderAskAnswered(late, 2, "yes");
   assert.equal(late.state, "unknown", "a late yes is never kept");
   assert.equal(leaderAskAtSave(late, 3, "later_story").withStory, null, "and never used for story 3");
+});
+
+// ---- Third pass, 9 Dec 2026 (R5, V2-2): a painted card that a rule takes back is counted back out. ----
+import { EVENTS } from "../lib/analytics/events";
+
+test("R5: leader_prompt_withdrawn, through the event allow-list, with the story's id and trigger only", () => {
+  const id = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+  assert.equal(EVENTS.leader_prompt_withdrawn.consent, "any", "a funnel step, like leader_prompt_shown");
+  assert.deepEqual(Object.keys(EVENTS.leader_prompt_withdrawn.keys).sort(), ["story_id", "trigger"]);
+  assert.deepEqual(sanitizeEventMetadata("leader_prompt_withdrawn", { story_id: id, trigger: "third_story", note: "Mia at the water trough" }), { story_id: id, trigger: "third_story" }, "no typed text");
+  const card = readFileSync("components/app/LeaderCard.tsx", "utf8");
+  const pre = card.slice(card.indexOf('if (mode === "with_story") {'), card.indexOf("if (!canShow) return;\n    asked.current"));
+  const rule = pre.indexOf('if (answer !== "no") return;');
+  const event = pre.indexOf('trackEvent("leader_prompt_withdrawn", { story_id: storyId, trigger: why });');
+  assert.ok(rule > 0 && event > rule && event < pre.indexOf("setShow(false);\n          declined"), "only on a rule no, after the shown event, before the card goes");
+  assert.equal((card.match(/trackEvent\("leader_prompt_withdrawn"/g) ?? []).length, 1, "sent nowhere else: not for the copy card, not on an error");
 });

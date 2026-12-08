@@ -572,6 +572,12 @@ export const EVENTS = {
     isNew: true,
     keys: { story_id: ID, trigger: oneOf(...LEADER_PROMPT_TRIGGERS), choice: oneOf("send", "no") },
   },
+  leader_prompt_withdrawn: {
+    where: "/generate: a leader card painted with its saved story (leader_prompt_shown already sent) that the server's rule then took back, for example another tab used the once-ever offer (R5, 9 Dec 2026). Shown minus withdrawn is the cards that really stayed",
+    consent: "any",
+    isNew: true,
+    keys: { story_id: ID, trigger: oneOf(...LEADER_PROMPT_TRIGGERS) },
+  },
   billing_centre_line_tap: {
     where: "/billing: 'Your centre can pay for this' line under the Educator plan tapped (F5, LEADER_PUSH_ON)",
     consent: "any",
