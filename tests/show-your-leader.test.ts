@@ -56,3 +56,9 @@ test("held: 404, sitemap, llms.txt and every link follow its switch", () => {
   const educator = SEO_PAGES.pricing.sections.find((section) => section.title.startsWith("Educator:"));
   assert.deepEqual(educator?.links?.map((link) => link.href), ["/show-your-leader"]);
 });
+
+test("RRM-2: the 'see everything' answer says a centre leader sees her story count and when she writes", () => {
+  const faq = SHOW_YOUR_LEADER_FAQS.find((item) => item.q === "Will my leader see everything I write?");
+  // app/(app)/centre/page.tsx: each member's row shows "{n} stories in 30 days · last wrote ...".
+  assert.equal(faq?.a, "No. You choose which story to send. On a centre plan, sharing is off until you turn it on, but your leader can see how many stories you write and when.");
+});
