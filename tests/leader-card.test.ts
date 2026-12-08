@@ -82,7 +82,8 @@ test("the server answers from her own account and keeps No thanks with her id on
   // Pin changed 9 Dec 2026 (RR-1, second pass): "eligible" answers show true BEFORE the insert, by design,
   // because it writes nothing. "check" still keeps the offer before its own answer.
   assert.ok(keep > 0 && keep < route.lastIndexOf("NextResponse.json({ show: true }"), "the offer is kept before check's answer");
-  assert.ok(route.indexOf("if (eligible) return NextResponse.json({ show: true }") < keep, "eligible answers before anything is written");
+  const eligibleAnswers = route.indexOf("if (eligible) return NextResponse.json({ show: true }");
+  assert.ok(eligibleAnswers > 0 && eligibleAnswers < keep, "eligible answers before anything is written");
   assert.match(route, /metadata: \{ story_id: ask\.storyId, trigger: ask\.trigger \}/, "the offer keeps the story's id and what brought it, nothing else (F5)");
   assert.match(route, /if \(keepError\) \{[\s\S]*?return hide\(\);/, "an offer that cannot be kept is not shown");
   const card = readFileSync(new URL("../components/app/LeaderCard.tsx", import.meta.url), "utf8");
