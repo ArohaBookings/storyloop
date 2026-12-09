@@ -14,7 +14,7 @@ test("the early-educator offer, as money, in both currencies", () => {
 });
 
 test("a referral's first month free, and the plain price", () => {
-  assert.equal(educatorCheckoutLine("NZD", "referral"), "7 days free, then your first month free, then NZ$21 a month.");
+  assert.equal(educatorCheckoutLine("NZD", "referral"), "Your first month free, then NZ$21 a month.");
   assert.equal(educatorCheckoutLine("NZD", "none"), "7 days free, then NZ$21 a month.");
   assert.equal(educatorCheckoutLine("AUD", "none"), "7 days free, then A$19 a month.");
 });

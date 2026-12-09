@@ -4,7 +4,7 @@ import { checkoutNow, createStripe } from "@/lib/stripe-client";
 import { createClient } from "@/lib/supabase/server";
 import { getOrCreateProfile } from "@/lib/supabase/profiles";
 import { getPlanByKey, normalizePlanKey, type CurrencyCode, type PlanKey } from "@/lib/plans";
-import { getOrCreateReferralCoupon } from "@/lib/referrals";
+import { referredCheckoutTrialDays, getOrCreateReferralCoupon } from "@/lib/referrals";
 import { ensureActivationCoupon } from "@/lib/activation-offer";
 import { checkoutDiscountParams } from "@/lib/checkout-discount";
 import { resolveVerifiedPriceId } from "@/lib/stripe-prices";
@@ -214,7 +214,11 @@ export async function POST(request: NextRequest) {
     if (paysToday && hasLiveStripeSubscription(profile)) {
       return NextResponse.json({ error: "You already have a plan. Start or check it on Billing.", reason: "already_subscribed" }, { status: 409 });
     }
-    const terms = paysToday ? { ...baseTerms, trialDays: 0 } : baseTerms;
+    // A referred educator's free month is the first invoice itself, so their
+    // checkout has no separate free week (lib/referrals.ts referredCheckoutTrialDays).
+    const terms = paysToday
+      ? { ...baseTerms, trialDays: 0 }
+      : { ...baseTerms, trialDays: referredCheckoutTrialDays(baseTerms.trialDays, Boolean(referralCoupon)) };
     // A centre starting in 2026 is free until the end of 31 January 2027 (New
     // Zealand time). Stripe is given that exact moment rather than a count of
     // days, so finishing checkout later the same day cannot move the date.

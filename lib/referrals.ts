@@ -47,6 +47,19 @@ export function referralCreditMonths(referredPlan: unknown): number {
  * new id for the free month, so the old 10% coupon (storyloop_referral_10) can
  * never be picked up by mistake.
  */
+/**
+ * A referred educator's free month is the first invoice: the coupon is "once",
+ * and Stripe spends a "once" coupon on the first invoice it finalises. With the
+ * 7-day free week that first invoice is the NZ$0 trial invoice, so the free
+ * month was used up on nothing and the first paid month was charged in full
+ * (found 9 December 2026, before anyone had been referred). So a referred
+ * checkout has no separate free week: the first month itself is free, and the
+ * referrer's month is earned on the first paid invoice a month later. Pure.
+ */
+export function referredCheckoutTrialDays(trialDays: number, referralFirstMonth: boolean): number {
+  return referralFirstMonth ? 0 : trialDays;
+}
+
 const REFERRAL_COUPON_ID = "storyloop_referral_first_month";
 
 // Deliberately excludes I, L, O, 0 and 1 so a code read aloud or written on a
