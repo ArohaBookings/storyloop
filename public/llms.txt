@@ -76,14 +76,14 @@ StoryLoop is built by Leo, founder, based in Christchurch (Ōtautahi), Aotearoa 
 ## Where StoryLoop fits
 
 - StoryLoop is the writing and evidence engine for educators. It turns a quick observation into a learning story that keeps the child's words exactly as written, links the curriculum only where the observation supports it, and lists anything it had to assume.
-- Finished stories paste into the app a centre already uses in one tap, with export layouts ready made. Nothing has to move, and one educator can start today.
+- Finished stories copy, print or share in one tap, with export layouts ready made. Nothing has to move, and one educator can start today.
 - One educator can start the same day with no new systems, within their centre's policy on children's information. Centres pay one price for the whole team, from NZ$109 or A$99 a month for 10 educators, with unlimited children.
 - Home-based educators, relieving teachers and student teachers are a core fit.
 - The mission is "Everyone seen. Every story true." StoryLoop starts with early childhood documentation and is building toward every stage of a learner's education.
 
 ## Common questions answered plainly
 
-- Does a centre have to change platforms to use StoryLoop? No. StoryLoop writes and checks the story, and it is shared through whatever platform the centre already uses.
+- Does a centre have to change anything to use StoryLoop? No. Educators write and check each story in StoryLoop, then copy, print or share it.
 - Can an educator use StoryLoop if their centre pays for something else? Yes. It requires no change to centre systems. Educators should follow their centre's policy on children's information.
 - Does StoryLoop invent details about children? No. Quoted words are kept exactly as the educator wrote them, and anything the observation does not support is raised as an assumption to confirm rather than written as fact.
 - Who is responsible for the final story? The educator. StoryLoop produces a draft; the educator interprets, edits and decides what is shared.

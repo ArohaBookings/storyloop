@@ -11,6 +11,15 @@ export const metadata: Metadata = {
   description:
     "Source-linked practical guides for EYLF, Te Whāriki, learning stories, planning cycles, educator reflection, and responsible AI in ECE.",
   alternates: { canonical: "/resources" },
+  // 9 Dec 2026: without its own, the page shared the home page's preview and address.
+  openGraph: {
+    title: "Educator Resources | StoryLoop",
+    description: "Source-linked practical guides for EYLF, Te Whāriki, learning stories, planning cycles, educator reflection, and responsible AI in ECE.",
+    url: "https://storyloop.space/resources",
+    siteName: "StoryLoop",
+    type: "website",
+    locale: "en_AU",
+  },
 };
 
 function Card({ card, track }: { card: ResourceCard; track?: string }) {
@@ -24,7 +33,8 @@ function Card({ card, track }: { card: ResourceCard; track?: string }) {
       <h3 className="font-display text-2xl font-bold text-ink-900">{title}</h3>
       <p className="mt-3 flex-1 text-sm leading-relaxed text-ink-600">{description}</p>
       <Link href={href} className="mt-6 inline-flex min-h-[44px] items-center gap-1 text-sm font-bold text-clay-700" data-track={track}>
-        {cta} <ArrowRight className="h-4 w-4" />
+        {cta}
+        <span className="sr-only">: {title}</span> <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </Link>
     </article>
   );

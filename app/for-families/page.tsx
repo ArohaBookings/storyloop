@@ -33,7 +33,7 @@ const FAQS = [
   },
   {
     q: "Where will I see the stories?",
-    a: "Your centre decides how they share them: printed, on a wall card you can scan at pickup, by email or message, or through the app your centre uses. You do not need a new app or a login to read a wall card.",
+    a: "Your centre decides how they share them: printed, on a wall card you can scan at pickup, or by email or message. You do not need a new app or a login to read a wall card.",
   },
   {
     q: "Are photos of my child uploaded to StoryLoop?",

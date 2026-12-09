@@ -7,6 +7,7 @@ import { shouldForward, FORWARD_WINDOW_MS } from "../lib/auth/forward-guard";
 import { chargeDay, pauseViewOf, PAUSE_COOLDOWN_DAYS } from "../lib/billing-pause";
 import { checkoutTermsMessage, checkoutAuthorisationMessage } from "../lib/stripe-branding";
 import { renderLifecycleEmail } from "../lib/email/templates";
+import { referredCheckoutTrialDays } from "../lib/referrals";
 
 function memoryStore() {
   const m = new Map<string, string>();
@@ -69,6 +70,19 @@ test("a referred educator is told the first month after the trial is free, with 
   const plain = checkoutTermsMessage({ plan: "educator", currency: "NZD", trialDays: 7, noCardNeeded: false, founding: false, offer: null, now });
   assert.match(plain, /Nothing is charged until 26 October 2026/);
   assert.match(checkoutAuthorisationMessage({ trialDays: 7, noCardNeeded: false, firstMonthFree: true, now }) ?? "", /from 26 November 2026/);
+});
+
+test("a referred checkout has no free week, so the once coupon lands on a real month (9 Dec 2026)", () => {
+  assert.equal(referredCheckoutTrialDays(7, true), 0);
+  assert.equal(referredCheckoutTrialDays(7, false), 7);
+  assert.equal(referredCheckoutTrialDays(0, false), 0);
+  const now = new Date("2026-12-10T00:00:00Z");
+  const terms = checkoutTermsMessage({ plan: "educator", currency: "NZD", trialDays: 0, noCardNeeded: false, founding: false, offer: null, firstMonthFree: true, now });
+  assert.match(terms, /^Your first month is free, thanks to the educator who referred you\. Nothing is charged until 10 January 2027, then NZ\$21 a month\./);
+  assert.doesNotMatch(terms, /0-day/);
+  assert.match(checkoutAuthorisationMessage({ trialDays: 0, noCardNeeded: false, firstMonthFree: true, now }) ?? "", /from 10 January 2027/);
+  const checkout = fs.readFileSync("app/api/stripe/checkout/route.ts", "utf8");
+  assert.match(checkout, /referredCheckoutTrialDays\(baseTerms\.trialDays, Boolean\(referralCoupon\)\)/);
 });
 
 test("the trial-ending email is honest for a referred educator", () => {

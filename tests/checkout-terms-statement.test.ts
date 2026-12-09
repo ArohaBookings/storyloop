@@ -10,7 +10,7 @@ test("the statement wall's checkout has no free week; the story wall keeps its 7
   assert.equal(statementWallPaysToday({ switchOn: true, wall: "statement", specialOffer: true, centrePlan: false }), false);
   assert.equal(statementWallPaysToday({ switchOn: true, wall: "statement", specialOffer: false, centrePlan: true }), false);
   const route = readFileSync("app/api/stripe/checkout/route.ts", "utf8");
-  assert.match(route, /\? \{ \.\.\.baseTerms, trialDays: 0 \}\s*: baseTerms;/);
+  assert.match(route, /const terms = paysToday\s*\? \{ \.\.\.baseTerms, trialDays: 0 \}\s*: \{ \.\.\.baseTerms, trialDays: referredCheckoutTrialDays\(baseTerms\.trialDays, Boolean\(referralCoupon\)\) \};/);
   // Stripe refuses trial_period_days: 0, so none is sent.
   assert.match(route, /terms\.trialDays > 0 \? \{ trial_period_days: terms\.trialDays \} : \{\}/);
 });

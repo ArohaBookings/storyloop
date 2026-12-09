@@ -73,7 +73,7 @@ export default function FeaturesPage() {
         answer={
           <p>
             At its heart, StoryLoop turns a quick note, a voice memo or a photo of your written notes into a checked learning story with Te Whāriki or EYLF
-            V2.0 links, ready to copy into the app your centre uses. Around that are tools for the rest of the day: following each child&apos;s learning, sharing with
+            V2.0 links, ready to copy, print or share. Around that are tools for the rest of the day: following each child&apos;s learning, sharing with
             families in their own language, and running a centre on one price with unlimited children.
           </p>
         }

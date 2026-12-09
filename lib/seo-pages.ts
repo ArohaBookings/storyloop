@@ -859,7 +859,7 @@ export const SEO_PAGES: Record<string, SeoPage> = {
       { question: "Will it make things up that I did not see?", answer: "Interpretation is allowed; invention is not. Drafts stay anchored to your observation, and anything the note does not support is raised as an assumption for you to confirm rather than written in as fact." },
       { question: "What happens with sensitive or difficult moments?", answer: "Every draft is scanned before you see it. Diagnosis language, other children's identifying details, sensitive family information, and physical safety incidents are flagged for your review against your own centre's process." },
       { question: "Will every story sound the same?", answer: "They are written to read one of a kind. Run the same note twice and you get two genuinely different stories, because a folder of near-identical documentation helps nobody." },
-      { question: "Am I locked in?", answer: "No. Your stories stay yours, editable and exportable into the format your centre already uses. Cancel whenever you like and everything you have written stays in your account." },
+      { question: "Am I locked in?", answer: "No. Your stories stay yours, editable and yours to copy, print or download. Cancel whenever you like and everything you have written stays in your account." },
     ],
   },
   "eylf-planning-cycle": {
@@ -1208,6 +1208,8 @@ export const SEO_PAGES: Record<string, SeoPage> = {
         { label: "How children's information is kept", href: "/safety" },
         { label: "How to check a learning story", href: "/how-to-check-a-learning-story" },
         { label: "A free AI policy for your service", href: "/ai-policy" },
+        { label: "The two-minute message your educators can send you", href: "/show-your-leader" },
+        { label: "Professional Growth Cycle evidence from your team's stories", href: "/professional-growth-cycle-evidence" },
       ],
     },
     sections: [

@@ -62,7 +62,8 @@ export function activationMonthly(price: number): number {
  * The one line for a wall or the "1 free story left" prompt: what checkout will
  * really charge this account, as money. Pure.
  *   activation: "7 days free, then NZ$10.50 a month for 2 months, then NZ$21 a month."
- *   referral:   "7 days free, then your first month free, then NZ$21 a month."
+ *   referral:   "Your first month free, then NZ$21 a month." (no separate free week:
+ *               the free month is the first invoice, lib/referrals.ts referredCheckoutTrialDays)
  *   none:       "7 days free, then NZ$21 a month."
  */
 export function educatorCheckoutLine(currency: CurrencyCode, discount: EducatorDiscount, plan: IndividualPlan = "educator"): string {
@@ -73,7 +74,7 @@ export function educatorCheckoutLine(currency: CurrencyCode, discount: EducatorD
     const half = moneyLabel(activationMonthly(offer.price), currency);
     return sentence(`${start}${half} a month for ${ACTIVATION_MONTHS} months, then ${offer.perMonth}.`);
   }
-  if (discount === "referral") return sentence(`${start}your first month free, then ${offer.perMonth}.`);
+  if (discount === "referral") return sentence(`your first month free, then ${offer.perMonth}.`);
   return offer.offerLine;
 }
 

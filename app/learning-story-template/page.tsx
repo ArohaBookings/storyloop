@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   // usually want something to print. The page now has A4 PDFs as well.
   title: { absolute: "Free Learning Story Template: PDF or Copy (Te Whāriki, EYLF)" },
   description:
-    "Free learning story templates for Te Whāriki and EYLF V2.0: print the A4 PDF or copy into Word, Docs, Canva or any platform. A prompt under every heading.",
+    "Free learning story templates for Te Whāriki and EYLF V2.0: print the A4 PDF or copy the headings into your own document. A prompt under every heading.",
   alternates: { canonical: "https://storyloop.space/learning-story-template" },
   openGraph: { title: "Learning story template, free PDF or copy", description: "Te Whāriki and EYLF versions with a prompt under every heading.", url: "https://storyloop.space/learning-story-template", type: "article" },
 };
@@ -59,8 +59,8 @@ const FAQS = [
     a: "Yes. Print the A4 PDF or copy the text, change it and use it in your service. No signup, no email.",
   },
   {
-    q: "Can I use it in Word, Google Docs or Canva?",
-    a: "Yes. The copy button copies plain text, so it pastes cleanly anywhere. In Canva, paste each heading into its own text box on your service's story layout.",
+    q: "Can I copy it into my own document?",
+    a: "Yes. The copy button copies plain text, so it pastes cleanly anywhere. Paste each heading into its own box on your service's story layout.",
   },
   {
     q: "Can I use it in the app my centre uses?",
@@ -91,7 +91,7 @@ export default function LearningStoryTemplatePage() {
           <p>
             Print it, or skip the template and put your note in the box below. Two versions, one for Te Whāriki in Aotearoa New Zealand and one for the EYLF V2.0 in Australia. Each follows
             notice, recognise, respond: what happened, what learning it shows, and where to next, with a prompt under every
-            heading. Copy it into Word, Google Docs, Canva or the app your centre uses.
+            heading. Print it, or copy the headings into your own document.
           </p>
         }
       >

@@ -48,7 +48,7 @@ test("checkout marks only the statement wall's pay-today checkout, and the webho
   const { readFileSync } = await import("node:fs");
   const checkout = readFileSync("app/api/stripe/checkout/route.ts", "utf8");
   assert.match(checkout, /\.\.\.\(paysToday \? \{ \[STATEMENT_WALL_KEY\]: "true" \} : \{\}\)/);
-  assert.match(checkout, /const terms = paysToday \? \{ \.\.\.baseTerms, trialDays: 0 \} : baseTerms;/);
+  assert.match(checkout, /const terms = paysToday\s*\? \{ \.\.\.baseTerms, trialDays: 0 \}\s*: \{ \.\.\.baseTerms, trialDays: referredCheckoutTrialDays\(baseTerms\.trialDays, Boolean\(referralCoupon\)\) \};/);
   const webhook = readFileSync("app/api/stripe/webhook/route.ts", "utf8");
   assert.match(webhook, /statementPlanStartedFromCheckout\(session\)/);
   assert.match(webhook, /event: "statement_plan_started"/);

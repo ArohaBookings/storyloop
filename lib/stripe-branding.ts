@@ -112,6 +112,11 @@ export function checkoutTermsMessage(input: {
     const share = 1 - WINBACK_PERCENT_OFF / 100;
     return `Welcome back: ${planName} is ${WINBACK_PERCENT_OFF === 50 ? "half price" : `${WINBACK_PERCENT_OFF}% off`} for your first ${WINBACK_MONTHS} months, ${money(input.plan, input.currency, share)} a month, then ${price} a month. Cancel any time in StoryLoop Billing. ${STATEMENT_LINE}`;
   }
+  if (input.firstMonthFree && input.trialDays <= 0) {
+    // A referred educator's checkout has no free week: the first month is the
+    // free month (lib/referrals.ts referredCheckoutTrialDays).
+    return `Your first month is free, thanks to the educator who referred you. Nothing is charged until ${day(addMonth(now), input.currency)}, then ${price} a month. Cancel before then in StoryLoop Billing and you pay nothing. ${STATEMENT_LINE}`;
+  }
   if (input.trialDays <= 0) {
     return `${planName}, ${price} a month. Cancel any time in StoryLoop Billing. ${STATEMENT_LINE}`;
   }
