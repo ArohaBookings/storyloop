@@ -274,7 +274,7 @@ export const SEO_DEEP_DIVES: Record<string, Array<{ heading: string; paragraphs:
     {
       heading: "What a centre is actually buying",
       paragraphs: [
-        "Time back for the writing. StoryLoop turns what an educator noticed into a learning story draft worth editing, linked to your curriculum, and ready to paste into the app your centre uses. Families see it where they always do, and nobody has to move a record or learn a new system to start.",
+        "Time back for the writing. StoryLoop turns what an educator noticed into a learning story draft worth editing, linked to your curriculum, and ready to copy, print or share. Nobody has to move a record or learn a new system to start.",
         "The flat price is the part that matters to a budget. Per-child pricing punishes you for enrolling children, which is the opposite of how a service earns. Centre Starter covers ten educators and unlimited children for NZ$109 a month, Centre Growth twenty-five educators for NZ$219. Per educator that is about half the individual plan, and it does not move when your roll does.",
       ],
     },

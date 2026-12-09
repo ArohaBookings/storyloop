@@ -13,7 +13,7 @@ import StoryDemo from "./StoryDemo";
 const TRUST = [
   { icon: Quote, text: "Children's words kept exactly. See the test results", href: "/accuracy" },
   { icon: ShieldCheck, text: "Stored in Sydney, never used to train AI", href: "/safety" },
-  { icon: Layers, text: "Pastes into the app your centre already uses", href: "/features#families" },
+  { icon: Layers, text: "Ready to copy, print or share", href: "/features#families" },
 ];
 
 /**

@@ -136,7 +136,8 @@ const KNOWN_OUT_OF_BOUNDS = [{ file: "components/landing/Pricing.tsx", words: "a
  * only: the same words anywhere else, or any other claim on /join, still fail the sweep.
  */
 const JOIN_LIVE_SENTENCES = [
-  "Your centre can see that you are writing and when, and nothing more, unless you choose to share.",
+  // F4 (9 Dec 2026): "how many stories", as the leader sees a count (the deliberate rewording).
+  "Your centre can see how many stories you write and when, and nothing more, unless you choose to share.",
   "Leadership sees that you are documenting, not what you documented, until you turn sharing on yourself.",
 ];
 const KNOWN_TRUE_FOR_EVERY_READER = JOIN_LIVE_SENTENCES.map((words) => ({ file: "app/join/page.tsx", words: words.toLowerCase() }));

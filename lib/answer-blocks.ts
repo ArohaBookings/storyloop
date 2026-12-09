@@ -65,7 +65,7 @@ export const ANSWER_BLOCKS: Record<AnswerBlockId, AnswerBlock> = {
     id: "B",
     question: "Can I use StoryLoop if my centre has not bought it?",
     answer:
-      `Yes. You sign up yourself, free, and copy each finished story into the app your centre uses. Nothing changes for your centre or for families. If you want more than 3 stories a month, the Educator plan is ${educator.nz} or ${educator.au} a month${trialDays > 0 ? `, after a ${trialDays}-day free trial` : ""}.`,
+      `Yes. You sign up yourself, free, and copy, print or share each finished story. Nothing changes for your centre or for families. If you want more than 3 stories a month, the Educator plan is ${educator.nz} or ${educator.au} a month${trialDays > 0 ? `, after a ${trialDays}-day free trial` : ""}.`,
     where: ["/learning-story-generator", "/ai-for-early-childhood-educators", "/faq"],
   },
   C: {

@@ -45,7 +45,7 @@ const PRINCIPLES = [
   },
   {
     title: "Your work stays yours.",
-    body: "Everything you write stays in your account, editable and exportable into whatever system your centre already uses. Cancel any time and it is all still there. We are not interested in holding documentation hostage to keep a subscription, and a product that needs to do that has already failed.",
+    body: "Everything you write stays in your account, editable and yours to copy, print or download. Cancel any time and it is all still there. We are not interested in holding documentation hostage to keep a subscription, and a product that needs to do that has already failed.",
   },
 ];
 

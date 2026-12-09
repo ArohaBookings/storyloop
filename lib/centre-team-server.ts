@@ -21,6 +21,7 @@ import {
   type SameNameSuggestion,
 } from "@/lib/centre-team";
 import { educatorFirstName } from "@/lib/story-check";
+import { tickJoinedIds } from "@/lib/centre-roster-privacy";
 import { checkMyStory } from "@/lib/check-my-story";
 import { recordServerEvent } from "@/lib/analytics/server";
 import type { AuthorReviewView, TeamQueueItem, TeamReviewView } from "@/lib/team-queue";
@@ -116,6 +117,18 @@ export async function getTeamContext(viewerId: string): Promise<TeamContext> {
     const scope = access.kind === "team"
       ? decideTeamScope({ viewerId, viewer, access, readableIds: await listReadableAuthorIds(viewerId), members })
       : null;
+    // F3 (9 Dec 2026): someone added by the tick beside Send who does not share shows no
+    // activity numbers on /centre (lib/centre-roster-privacy.ts, R2-4), so she is left out
+    // of the private total on /team and /evidence too, which would otherwise count her stories.
+    let shownScope = scope;
+    if (scope && scope.privateMemberIds.length) {
+      const memberIds = members.map((member) => member.userId);
+      const ticked = await Promise.all((["story_checks", "leader_sets"] as const).map((table) =>
+        admin.from(table).select("user_id, offer_claimed_by, join_consent").in("offer_claimed_by", memberIds).eq("join_consent", true)));
+      const tickedOffers = ticked.flatMap((result) => (result.data ?? []) as { user_id: string | null; offer_claimed_by: string | null; join_consent: boolean | null }[]);
+      const hidden = tickJoinedIds({ memberIds, tickedOffers });
+      if (hidden.size) shownScope = { ...scope, privateMemberIds: scope.privateMemberIds.filter((id) => !hidden.has(id)) };
+    }
     const otherMembers = members.filter((member) => member.userId !== viewerId).length;
     const isLeader = access.kind === "team" || access.kind === "lapsed";
     return {
@@ -123,7 +136,7 @@ export async function getTeamContext(viewerId: string): Promise<TeamContext> {
       viewer,
       access,
       centre: { id: centreRow.id, name: centreRow.name, sampleTeamAt: centreRow.sample_team_at ?? null },
-      scope,
+      scope: shownScope,
       otherMembers,
       pendingInvites: pending ?? 0,
       isLeader,

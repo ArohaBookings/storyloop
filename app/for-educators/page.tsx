@@ -40,8 +40,8 @@ const FAQS = [
     q: "My centre already has an app for stories. Can I still use this?",
     a: (
       <>
-        Yes. You can start on your own today (check your centre&apos;s policy on children&apos;s information first), and any story pastes into the app your centre
-        uses in one tap. Nothing has to change for anyone else, and nothing is shared until you choose.
+        Yes. You can start on your own today (check your centre&apos;s policy on children&apos;s information first), and any story copies, prints or
+        shares in one tap. Nothing has to change for anyone else, and nothing is shared until you choose.
       </>
     ),
   },

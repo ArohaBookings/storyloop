@@ -76,8 +76,8 @@ export default function ShowYourLeaderPage() {
         title={<>Show your leader, <span className="italic text-clay-700">in two minutes.</span></>}
         answer={
           <p>
-            Your leader wants to know two things: that the stories are still yours, and that children&apos;s information is safe. Copy the
-            message below, add their name and yours, and send it. Then send them one of your own stories, with your note beside it.
+            Copy the message below, add your leader&apos;s name and yours, and send it: it answers the two things leaders ask, that the
+            stories are still yours and that children&apos;s information is safe. Then send them one of your own stories, with your note beside it.
           </p>
         }
       >

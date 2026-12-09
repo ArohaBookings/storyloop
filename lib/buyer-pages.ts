@@ -568,7 +568,8 @@ const PAGES = {
       "A free AI policy for your early learning service in Aotearoa: what kaiako may use AI for, what never goes in, and how you tell whānau. Ten minutes.",
     kicker: "For services in Aotearoa New Zealand",
     h1: "A free AI policy for your service in Aotearoa, ready in ten minutes.",
-    lead: "Answer a few questions and the policy is written as you go. Nothing you type leaves your browser.",
+    // 9 Dec 2026: the facts first (they sat under "Do you have to have one?"), then the action.
+    lead: "No New Zealand rule requires a service to have an AI policy (checked 18 November 2026), but the Privacy Act 2020 applies whenever your team uses an AI tool, so a written policy is good practice. Answer a few questions and yours is written as you go; nothing you type leaves your browser.",
     action: { kind: "policy" },
     sampleCentre: true,
     sections: [
