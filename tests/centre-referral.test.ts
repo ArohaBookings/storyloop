@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import type Stripe from "stripe";
 import { CENTRE_REFERRAL_MONTHS, MAX_REFERRAL_CREDITS, planMonthlyAmountCents, referralCreditCurrency, referralCreditMonths } from "../lib/referrals";
 
@@ -51,4 +52,16 @@ test("a referral credit is only ever issued in the referrer's own billing curren
   assert.equal(referralCreditCurrency(customer(null)), null);
   assert.equal(referralCreditCurrency(customer("usd")), null);
   assert.equal(referralCreditCurrency({ id: "cus_x", object: "customer", deleted: true } as Stripe.DeletedCustomer), null);
+});
+
+// Regression: QA 15 Dec 2026 (polish 2). The educator's centre-link card said the same reward twice in a row
+// ("If your centre subscribes on your code, you get 3 months..." then "If a centre plan starts on your link,
+// 3 months of your own subscription are credited..."). Say the condition once; keep every fact.
+test("the centre-link card states the reward condition once, with every fact kept", () => {
+  const source = readFileSync(new URL("../components/app/CentreReferralCard.tsx", import.meta.url), "utf8");
+  assert.equal((source.match(/If a centre plan starts on your link/g) ?? []).length, 0, "the repeated condition is gone");
+  assert.equal((source.match(/If your centre subscribes on your code, you get \{months\} months of your own plan, free\./g) ?? []).length, 2, "the one condition, in both layouts");
+  for (const fact of ["with no card needed", "credited to your own subscription automatically", "nothing to claim and nothing to chase", "On the free plan they are held for you"]) {
+    assert.ok(source.includes(fact), `still says: ${fact}`);
+  }
 });

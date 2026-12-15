@@ -84,8 +84,7 @@ export default function CentreReferralCard({ months = 3, embedded = false }: { m
   const reward = (
     <>
       Your centre can start {freeFor} with no card needed{founding ? ", and the first ten centres then pay half for three months" : ""}.
-      If a centre plan starts on your link, {months} months of your own subscription are credited automatically,
-      so there is nothing to claim and nothing to chase. On the free plan they are held for you and applied the
+      The months are credited to your own subscription automatically, so there is nothing to claim and nothing to chase. On the free plan they are held for you and applied the
       moment you start a plan.
     </>
   );
