@@ -56,6 +56,7 @@ MIGRATIONS=(
   "supabase/migrations/20261119_centre_sharing_since.sql"
   "supabase/migrations/20261125_leader_path.sql"
   "supabase/migrations/20261126_leader_stop_list.sql"
+  "supabase/migrations/20261216_blog_post_revisions.sql"
 )
 TESTS=(
   "supabase/tests/centre_team_model.test.sql"
