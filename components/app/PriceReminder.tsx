@@ -7,6 +7,7 @@ import { trackEvent } from "@/lib/analytics/track-event";
 import { dismissPriceReminder, readWallMemory, shouldShowPriceReminder, wallSeenThisVisit, type AppWall } from "@/lib/app-wall";
 import { browserCurrency, educatorOffer, type EducatorOffer } from "@/lib/offer-wording";
 import { useEducatorCheckoutLine } from "@/components/app/useEducatorCheckoutLine";
+import { educatorCheckoutButton } from "@/lib/wall-offer";
 
 /**
  * After she has met a free-limit wall, later visits show this one quiet line:
@@ -18,7 +19,7 @@ import { useEducatorCheckoutLine } from "@/components/app/useEducatorCheckoutLin
 export default function PriceReminder({ free, returnTo, className = "" }: { free: boolean; returnTo?: string; className?: string }) {
   const [shown, setShown] = useState<{ offer: EducatorOffer; wall: AppWall } | null>(null);
   const [busy, setBusy] = useState(false);
-  const { line } = useEducatorCheckoutLine(Boolean(shown) && free);
+  const { line, discount } = useEducatorCheckoutLine(Boolean(shown) && free);
 
   useEffect(() => {
     const memory = readWallMemory();
@@ -68,7 +69,7 @@ export default function PriceReminder({ free, returnTo, className = "" }: { free
           data-testid="price-reminder-start"
         >
           {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          {offer.trialDays > 0 ? `Start ${offer.trialDays} days free` : "Start Educator"}
+          {educatorCheckoutButton(offer.trialDays, discount) ?? "Start Educator"}
         </button>
       </p>
       <button type="button" onClick={close} className="flex h-11 w-11 flex-none items-center justify-center text-ink-400 hover:text-ink-800" aria-label="Close the price reminder" data-testid="price-reminder-close">

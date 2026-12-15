@@ -11,7 +11,7 @@ import { useEducatorCheckoutLine } from "@/components/app/useEducatorCheckoutLin
 import SendToLeader from "@/components/app/SendToLeader";
 import type { ClassPiece } from "@/lib/class-set";
 import { STATEMENTS_PAY_TODAY } from "@/lib/build-switches";
-import { statementTodayLine } from "@/lib/wall-offer";
+import { educatorCheckoutButton, statementTodayLine } from "@/lib/wall-offer";
 
 /** What "Start my plan today" will charge a trialing account, from Stripe's preview (app/api/stripe/start-today). */
 type StartToday = { eligible: true; line: string; currency: "NZD" | "AUD"; planName: string } | { eligible: false; failed?: boolean; billing?: boolean };
@@ -426,7 +426,7 @@ export default function AppLimitWall({
         data-testid="wall-checkout"
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-        {offer && offer.trialDays > 0 ? `Start ${offer.trialDays} days free` : "Continue"}
+        {(offer && educatorCheckoutButton(offer.trialDays, discount)) ?? "Continue"}
         {!busy && <ArrowRight className="h-4 w-4" />}
       </button>
       {failed && (
