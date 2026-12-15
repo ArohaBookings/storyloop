@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { activationMonthly, educatorCheckoutDiscount, educatorCheckoutLine, moneyLabel, type DiscountFacts } from "../lib/wall-offer";
+import { activationMonthly, educatorCheckoutButton, educatorCheckoutDiscount, educatorCheckoutLine, moneyLabel, type DiscountFacts } from "../lib/wall-offer";
 import { getPlanByKey } from "../lib/plans";
 
 // The wall states the money checkout will really charge that account (release decision 1, 19 Nov 2026).
@@ -17,6 +17,21 @@ test("a referral's first month free, and the plain price", () => {
   assert.equal(educatorCheckoutLine("NZD", "referral"), "Your first month free, then NZ$21 a month.");
   assert.equal(educatorCheckoutLine("NZD", "none"), "7 days free, then NZ$21 a month.");
   assert.equal(educatorCheckoutLine("AUD", "none"), "7 days free, then A$19 a month.");
+});
+
+// Regression: QA 15 Dec 2026 (polish 1). A referred educator's wall said "Your first month free"
+// but its button said "Start 7 days free", a free week checkout has not given her since 9 Dec.
+test("the wall's button promises what checkout gives: a referral's button names the free month, not a free week", () => {
+  assert.equal(educatorCheckoutButton(7, "referral"), "Start my free month");
+  assert.equal(educatorCheckoutButton(7, "activation"), "Start 7 days free");
+  assert.equal(educatorCheckoutButton(7, "none"), "Start 7 days free");
+  assert.equal(educatorCheckoutButton(7, null), "Start 7 days free", "before the discount is read: the plain offer");
+  assert.equal(educatorCheckoutButton(0, "none"), null, "no free days: the caller keeps its own word");
+  for (const file of ["components/app/AppLimitWall.tsx", "components/app/PriceReminder.tsx"]) {
+    const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+    assert.ok(source.includes("educatorCheckoutButton("), `${file} takes its button words from the same rule`);
+    assert.ok(!/`Start \$\{offer\.trialDays\} days free`/.test(source), `${file} no longer builds the free-week words itself`);
+  }
 });
 
 test("the numbers come from the locked plan prices, never typed", () => {

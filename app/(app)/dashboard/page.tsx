@@ -21,6 +21,7 @@ import SeasonCard from "@/components/app/SeasonCard";
 import { SEASON_PUSH_ON } from "@/lib/build-switches";
 import { inSummarySeason, seasonCard, type SeasonCardFacts } from "@/lib/season";
 import { buildYearBoard, teachingYear, yearStart, type YearChild, type YearStory } from "@/lib/year-board";
+import { storyPreview } from "@/lib/story-preview";
 
 export const metadata = { title: "Dashboard" };
 
@@ -438,7 +439,7 @@ export default async function DashboardPage({
                   </p>
                   <span className="text-xs text-ink-400 flex-shrink-0">{new Date(s.created_at).toLocaleDateString("en-AU")}</span>
                 </div>
-                <p className="text-sm text-ink-600 line-clamp-2">{s.story_text?.slice(0, 180)}...</p>
+                <p className="text-sm text-ink-600 line-clamp-2">{storyPreview(s.story_text, 180)}</p>
                 {s.outcomes?.length > 0 && (
                   <div className="flex gap-1.5 mt-2 flex-wrap">
                     {s.outcomes.slice(0, 3).map((o: string) => (

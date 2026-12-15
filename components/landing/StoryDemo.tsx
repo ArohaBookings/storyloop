@@ -201,6 +201,7 @@ export default function StoryDemo({
   const [basicDraft, setBasicDraft] = useState(false);
   // The free try is used: offer to keep what they wrote rather than a dead end.
   const [limitHit, setLimitHit] = useState(false);
+  const limitNotice = useRef<HTMLDivElement>(null);
   // Phones: the visitor tapped "watch it write one" above the box, so the story
   // panel moves above the box and they see it being written without scrolling.
   const [exampleFirst, setExampleFirst] = useState(false);
@@ -240,6 +241,26 @@ export default function StoryDemo({
   const showStoryPanel = () => {
     if (typeof window === "undefined" || window.innerWidth >= 640) return;
     window.setTimeout(() => document.getElementById(guide ? "guide-demo-story" : "demo-story")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
+
+  /**
+   * The free try is used: show the one-button offer. It opens under the button,
+   * which on a phone can be behind the keyboard. From 1 to 15 December 2026 four
+   * visitors hit this and tapped the button 13 times between them, one of them 7
+   * times in 40 seconds. So the keyboard is closed (only a text box is blurred,
+   * never the button a keyboard user is on) and the notice is brought into view.
+   */
+  const showLimit = () => {
+    setError("");
+    setLimitHit(true);
+    track("demo_limit");
+    trackEvent("wall_shown", { wall: "demo" });
+    if (typeof window === "undefined") return;
+    const active = document.activeElement;
+    if (active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement) active.blur();
+    // No glide for someone who asked for less motion, as the walls inside the app do (AppLimitWall).
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    window.setTimeout(() => limitNotice.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" }), 80);
   };
 
   const playExample = async () => {
@@ -282,10 +303,7 @@ export default function StoryDemo({
     }
 
     if (usage >= 1) {
-      setError("");
-      setLimitHit(true);
-      track("demo_limit");
-      trackEvent("wall_shown", { wall: "demo" });
+      showLimit();
       return;
     }
     setLoading(true); setError(""); setOutput(""); setClarify(null);
@@ -306,9 +324,7 @@ export default function StoryDemo({
       // The server's own limit (this hour's tries, or the day's): the same
       // one-button offer as the limit above, not an error with nowhere to go.
       if (res.status === 429) {
-        setLimitHit(true);
-        track("demo_limit");
-        trackEvent("wall_shown", { wall: "demo" });
+        showLimit();
         return;
       }
       if (!res.ok) throw new Error(data.error ?? "Something went wrong. Please try again.");
@@ -425,7 +441,7 @@ export default function StoryDemo({
           <div className="mt-3 rounded-lg border border-clay-200 bg-clay-50 px-3 py-2 text-xs text-clay-700">{error}</div>
         )}
         {limitHit && (
-          <div className="mt-3 rounded-xl border border-sage-200 bg-sage-50 px-3 py-3 text-sm text-ink-800" data-testid="demo-limit">
+          <div ref={limitNotice} role="status" className="mt-3 scroll-mb-4 rounded-xl border border-sage-200 bg-sage-50 px-3 py-3 text-sm text-ink-800" data-testid="demo-limit">
             <p>
               {newNote
                 ? "That was your free try here. Keep this note and write it in your own free account."

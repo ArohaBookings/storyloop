@@ -4,11 +4,14 @@ import { BookOpenCheck, Mic, MessageCircleHeart, QrCode, UsersRound, Wand2, Came
 import { GuideCta, GuideFaq, GuideFigure, GuideHero, GuidePage, GuideSection, RELATED, RelatedGuides } from "@/components/marketing/Guide";
 import { ACCURACY_REPORT as R } from "@/lib/accuracy-report";
 import { heldPageOn } from "@/lib/held-pages";
+import EducatorQuotes from "@/components/landing/EducatorQuotes";
 
 export const metadata: Metadata = {
-  title: { absolute: "Learning stories without the late nights | StoryLoop" },
+  // 15 Dec 2026 re-aim at "learning stories app": in the 28 days to 13 Dec this page had 45 impressions, 1 click
+  // and position 14.1, and no page of ours had "app" in its title while we sat at #12 for "learning stories app nz".
+  title: { absolute: "Learning stories app for educators | StoryLoop" },
   description:
-    "Turn a quick note or voice memo into a learning story draft with Te Whāriki or EYLF links, then check every word. Free for 3 stories a month.",
+    "A learning stories app for educators: type, say or photograph a note, get a draft with Te Whāriki or EYLF links, then check every word. 3 stories a month free.",
   alternates: { canonical: "https://storyloop.space/for-educators" },
   openGraph: { title: "StoryLoop for educators", description: "Finish the learning story before you leave, not at 9pm.", url: "https://storyloop.space/for-educators", type: "website" },
 };
@@ -74,7 +77,8 @@ export default function ForEducatorsPage() {
         title={<>Finish the learning story <span className="italic text-clay-700">before you leave.</span></>}
         answer={
           <p>
-            Jot a few quick points, record a voice memo after play, or photograph the notes you wrote on paper. StoryLoop drafts the learning story in about{" "}
+            StoryLoop is a learning stories app that runs in your browser, with nothing to install. Jot a few quick points, record a voice memo after
+            play, or photograph the notes you wrote on paper. It drafts the learning story in about{" "}
             {Math.round(R.medianSeconds)} seconds, with Te Whāriki or EYLF links and where to next. You check every word,
             then publish it wherever your centre does. Free for 3 stories a month.
           </p>
@@ -144,6 +148,7 @@ export default function ForEducatorsPage() {
         <GuideFaq items={FAQS} />
       </GuideSection>
 
+      <EducatorQuotes className="pt-8" />
       <GuideCta />
       <RelatedGuides links={[RELATED.generator, RELATED.examples, RELATED.template, RELATED.whatIs, RELATED.safety, RELATED.accuracy]} />
     </GuidePage>

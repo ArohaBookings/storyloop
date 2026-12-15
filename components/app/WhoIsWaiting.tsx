@@ -1,18 +1,20 @@
-import Link from "next/link";
 import { Clock3 } from "lucide-react";
 import type { WaitingView } from "@/lib/who-is-waiting";
+import { WaitingShown, WaitingWriteLink } from "@/components/app/WhoIsWaitingEvents";
 
 const SHOWN = 8;
 
 /**
  * History: the children not written about for three weeks or more (lib/who-is-waiting.ts).
- * Reads names and dates from the educator's own stories only. Server-rendered, no script.
+ * Reads names and dates from the educator's own stories only. Server-rendered; the only
+ * script counts that the card showed and that its button was tapped (WhoIsWaitingEvents).
  */
 export default function WhoIsWaiting({ view }: { view: WaitingView }) {
   const shown = view.waiting.slice(0, SHOWN);
   const more = view.waiting.length - shown.length;
   return (
     <section className="card mb-5 p-5" data-testid="who-is-waiting" aria-labelledby="who-is-waiting-title">
+      <WaitingShown n={view.waiting.length} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-clay-100 text-clay-700">
@@ -25,7 +27,7 @@ export default function WhoIsWaiting({ view }: { view: WaitingView }) {
             </p>
           </div>
         </div>
-        <Link href="/generate" className="btn-secondary shrink-0 self-start text-sm">Write a story</Link>
+        <WaitingWriteLink />
       </div>
       <ul className="mt-4 flex flex-wrap gap-2">
         {shown.map((child) => (

@@ -11,6 +11,7 @@ import { trackEvent } from "@/lib/analytics/track-event";
 import { LEADER_SEND_PLACES } from "@/lib/analytics/events";
 import { LEADER_EMAIL_ON, LEADER_SOURCES_ON } from "@/lib/build-switches";
 import LeaderCheckPage from "@/components/marketing/LeaderCheckPage";
+import { useCentreFreeClause } from "@/components/centre/CentreTrialWords";
 import { sourceCounts, sourcePiecesOfView } from "@/lib/source-lines";
 import { oncePerTab, useSeen } from "@/lib/use-seen";
 
@@ -80,6 +81,8 @@ type Email = { asked: false } | { asked: true; sent: true } | { asked: true; sen
 
 export default function SendToLeader(props: SendToLeaderProps) {
   const [step, setStep] = useState<Step>("form");
+  // What a centre gets if it starts today (lib/centre-offer.ts), not a fixed date.
+  const centreFree = useCentreFreeClause();
   const onDoneChange = props.onDoneChange;
   useEffect(() => { onDoneChange?.(step === "done"); }, [step, onDoneChange]);
   const [centreName, setCentreName] = useState("");
@@ -299,7 +302,7 @@ export default function SendToLeader(props: SendToLeaderProps) {
             // From "Ask my centre to pay": the leader is asked to check, never to pay (no offer in the
             // email, CONDUCTOR rule 6), so she is told to ask herself (R3-3, R4-8).
             <p className="text-sm leading-relaxed text-ink-700" data-testid="leader-wall-ask">
-              Your leader gets these statements to check. Ask her yourself if the centre will pay: centres are free on StoryLoop until 31 January 2027.
+              Your leader gets these statements to check. Ask her yourself if the centre will pay: {centreFree}.
             </p>
           )}
           <label htmlFor={`leader-centre-${id}`} className="text-xs font-semibold text-ink-700">

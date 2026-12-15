@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { centreTrialWords, centreTrialWordsCapital } from "@/lib/centre-offer";
+import { centreFreeClause, centreTrialWords, centreTrialWordsCapital } from "@/lib/centre-offer";
 import { centreOfferWording, type CentreOfferWording } from "@/lib/offer-wording";
 
 /**
@@ -26,6 +26,19 @@ export function useCentreTrialWords(initial?: string, capital = false) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [capital]);
   return words;
+}
+
+/**
+ * "centres are free on StoryLoop until 31 January 2027", or from 1 January 2027
+ * "a centre's first 30 days on StoryLoop are free" (lib/centre-offer.ts
+ * centreFreeClause), for the day it is read in this browser.
+ */
+export function useCentreFreeClause(capital = false): string {
+  const [clause, setClause] = useState(() => centreFreeClause(new Date(), capital));
+  useEffect(() => {
+    setClause(centreFreeClause(new Date(), capital));
+  }, [capital]);
+  return clause;
 }
 
 /** Everything lib/offer-wording.ts says about the centre offer, for the day it is read in this browser. */

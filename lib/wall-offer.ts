@@ -79,6 +79,17 @@ export function educatorCheckoutLine(currency: CurrencyCode, discount: EducatorD
 }
 
 /**
+ * The words on the button under that line, from the same rule (QA 15 Dec 2026):
+ * a referred first subscription has no free week (the free month is the first
+ * invoice), so its button names the free month. Null when there are no free
+ * days and no referral: the caller keeps its own word ("Continue", "Start Educator"). Pure.
+ */
+export function educatorCheckoutButton(trialDays: number, discount: EducatorDiscount | null): string | null {
+  if (discount === "referral") return "Start my free month";
+  return trialDays > 0 ? `Start ${trialDays} days free` : null;
+}
+
+/**
  * The statement wall pays today (25 Nov 2026, STATEMENTS_PAY_TODAY): its
  * checkout has no free week. Only for Educator from that wall, never a special
  * offer or a centre plan. Pure.
