@@ -36,6 +36,7 @@ import {
 } from "@/lib/story-options";
 import { isInternationalFramework, normalizeAnyFramework, type AnyFrameworkId } from "@/lib/international-frameworks";
 import type { PrivacyGuardianResult } from "@/lib/privacy-guardian";
+import { storyPreview } from "@/lib/story-preview";
 
 type StoryHistoryItemProps = {
   /** Where this story's leader check stands (lib/story-check.ts). */
@@ -404,7 +405,7 @@ export default function StoryHistoryItem({ story, plan = "free", check, centreRe
             {wasEdited && <span className="text-xs text-clay-600">· Edited {formatDate(currentUpdatedAt, mounted)}</span>}
             {centreReview && <CentreReviewNote review={centreReview} compact />}
           </div>
-          <p className="text-sm text-ink-600 line-clamp-2">{storyText.slice(0, 200)}...</p>
+          <p className="text-sm text-ink-600 line-clamp-2">{storyPreview(storyText, 200)}</p>
           {currentOutcomes.length > 0 && (
             <div className="flex gap-1.5 mt-2 flex-wrap">
               {currentOutcomes.map((outcome) => (
