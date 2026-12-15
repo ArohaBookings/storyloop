@@ -1,5 +1,6 @@
 import EngagementTracker from "@/components/analytics/EngagementTracker";
 import ReviewProof from "@/components/landing/ReviewProof";
+import EducatorQuotes from "@/components/landing/EducatorQuotes";
 import SignupForm from "./SignupForm";
 
 export default async function SignupPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -17,6 +18,8 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
       />
       {/* Real published reviews, under the form and never above it: nothing at all until one exists. */}
       <ReviewProof />
+      {/* An educator's own words from an email, no name, no stars (lib/educator-quotes.ts). */}
+      <EducatorQuotes />
     </>
   );
 }

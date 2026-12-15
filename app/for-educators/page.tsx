@@ -4,6 +4,7 @@ import { BookOpenCheck, Mic, MessageCircleHeart, QrCode, UsersRound, Wand2, Came
 import { GuideCta, GuideFaq, GuideFigure, GuideHero, GuidePage, GuideSection, RELATED, RelatedGuides } from "@/components/marketing/Guide";
 import { ACCURACY_REPORT as R } from "@/lib/accuracy-report";
 import { heldPageOn } from "@/lib/held-pages";
+import EducatorQuotes from "@/components/landing/EducatorQuotes";
 
 export const metadata: Metadata = {
   // 15 Dec 2026 re-aim at "learning stories app": in the 28 days to 13 Dec this page had 45 impressions, 1 click
@@ -147,6 +148,7 @@ export default function ForEducatorsPage() {
         <GuideFaq items={FAQS} />
       </GuideSection>
 
+      <EducatorQuotes className="pt-8" />
       <GuideCta />
       <RelatedGuides links={[RELATED.generator, RELATED.examples, RELATED.template, RELATED.whatIs, RELATED.safety, RELATED.accuracy]} />
     </GuidePage>

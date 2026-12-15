@@ -1,12 +1,13 @@
 import { Star } from "lucide-react";
 import { listPublishedReviews } from "@/lib/reviews";
+import { QUOTE_ROLE_DEFAULT } from "@/lib/educator-quotes";
 
 /**
  * Real reviews, for public pages such as signup (proposal U, 18 Nov 2026).
  *
  * Only reviews StoryLoop has published from admin (the reviews table, status
- * "published"), shown as written, with the name shortened the way the
- * reviewer chose. Renders nothing at all until one exists: never a made-up
+ * "published"), shown as written, with the reviewer's role and never her name
+ * (Leo, 16 Dec 2026: "don't add their name"). Renders nothing at all until one exists: never a made-up
  * review, never a placeholder, and never a number (no count of reviews, no
  * average, no "educators use it"), so nothing here can be counted up.
  */
@@ -26,8 +27,7 @@ export default async function ReviewProof({ limit = 2, className = "" }: { limit
             </div>
             <blockquote className="story-safe text-sm leading-relaxed text-ink-700">{review.body}</blockquote>
             <figcaption className="mt-2 text-xs text-ink-600">
-              <span className="font-bold text-ink-900">{review.displayName}</span>
-              {review.role && <span>, {review.role}</span>}
+              <span>{review.role?.trim() || QUOTE_ROLE_DEFAULT}</span>
             </figcaption>
           </figure>
         ))}
