@@ -289,7 +289,13 @@ test("titles, headings and descriptions the check said to keep are unchanged", (
   assert.match(policy, /"Generate a responsible AI in documentation policy for your early childhood centre or kindergarten in New Zealand or Australia\. Free, no signup, ready to adopt\."/);
   assert.match(policy, /Your service&apos;s AI policy, written in ten minutes\./);
   assert.equal(SEO_PAGES["nsw-transition-to-school-statement"].title, "NSW Transition to School Statement 2026: Login and Examples", "C16");
-  assert.match(source("app/for-educators/page.tsx"), /"Learning stories without the late nights \| StoryLoop"/, "C21");
+  // C21 kept "Learning stories without the late nights" on 18 Nov. Re-aimed 15 Dec 2026 at the buyer's word "app":
+  // 45 impressions, 1 click and position 14.1 in 28 days, and #12 for "learning stories app nz". The heading stays.
+  const forEducators = source("app/for-educators/page.tsx");
+  assert.match(forEducators, /title: \{ absolute: "Learning stories app for educators \| StoryLoop" \}/, "C21, re-aimed 15 Dec 2026");
+  assert.match(forEducators, /"A learning stories app for educators: [^"]{60,125}"/, "the description opens with the same words and fits 160 characters");
+  assert.match(forEducators, /StoryLoop is a learning stories app that runs in your browser, with nothing to install\./, "the first answer says it, and that nothing installs");
+  assert.match(forEducators, /Finish the learning story <span className="italic text-clay-700">before you leave\.<\/span>/, "the heading is unchanged");
   assert.equal(SEO_PAGES["for-centres"].heading, "Learning story software for childcare centres, every line traced to the note.", "re-aimed 8 Dec 2026 at the words leaders search");
   assert.equal(SEO_PAGES.pricing.heading, "Start free. Upgrade when it is worth it.");
   assert.equal(SEO_PAGES["learning-story-software-cost-for-centres"].heading, "What does learning story software cost a centre?");
