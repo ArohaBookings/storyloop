@@ -243,6 +243,7 @@ export const MARKETING_MCP_INSTRUCTIONS = [
   "Prices are locked: free plan 3 stories a month; Educator NZ$21 (A$19) a month; Educator Pro NZ$33 (A$29); Centre Starter NZ$109 (A$99) for up to 10 educators; Centre Growth NZ$219 (A$199) for up to 25. For the centre free offer, link to https://storyloop.space/for-centres rather than stating dates.",
   "Never use a real child's or real centre's name. Examples are made up and say so.",
   "House style: New Zealand English, short plain sentences, no em or en dashes. Answer the reader's question in the first two sentences, then explain. Headings that match how people search. Link with full https://storyloop.space/... addresses.",
+  "What gets a page quoted in AI answers: link the official source for any fact you state (Ministry of Education, ERO, ACECQA, the Te Whāriki or EYLF documents), checked live before you link it; date anything that can change (\"prices as at December 2026\"); and end with two or three questions the reader would ask next, each answered directly in two or three sentences, only where the page truly answers them.",
   "Work order: site_pages and list_posts first (no duplicate topics); search_traffic to see what brings visitors; save_draft; fix every problem it reports; publish_post (at most 3 a day). After changing a live page, request_indexing. Every change is kept; list_revisions and restore_revision undo one.",
 ].join("\n");
 
