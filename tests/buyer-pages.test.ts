@@ -332,7 +332,8 @@ test("the re-aimed product pages open on the product, and the cost and checklist
   assert.match(branch, /<CentreTrialWords initial=\{centreTrialWordsCapital\(new Date\(\)\)\} capital \/>, no card\./);
   assert.match(branch, /<CentrePriceWords \/>, unlimited children\./);
   const price = source("components/buyer/CentrePriceWords.tsx");
-  assert.match(price, /getPlanByKey\("centre_starter"\)/, "the price comes from lib/plans.ts");
+  // 15 Dec 2026: the plan is a prop so the page can also state the larger plan; Centre Starter stays the default.
+  assert.match(price, /plan: planKey = "centre_starter"[\s\S]*getPlanByKey\(planKey\)/, "the price comes from lib/plans.ts, Centre Starter unless asked");
   assert.match(price, /browserCurrency\(\)/, "in her currency, picked as checkout picks it");
   // Nothing that lists what StoryLoop lacks on the centre landing.
   const centre = [intro, ...SEO_PAGES["for-centres"].sections.map((section) => section.body)].join("\n");

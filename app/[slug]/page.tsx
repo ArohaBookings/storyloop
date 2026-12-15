@@ -463,6 +463,10 @@ export default async function SeoPage({ params }: PageProps) {
                     <span className="text-center text-sm text-ink-600" data-testid="guide-centre-price">
                       <CentrePriceWords />, unlimited children.
                     </span>
+                    {/* 15 Dec 2026: a manager with more than 10 educators could not find the larger plan from this screen. */}
+                    <span className="text-center text-sm text-ink-600" data-testid="guide-centre-price-growth">
+                      A bigger team: <CentrePriceWords plan="centre_growth" />.
+                    </span>
                     {/* B2 (9 Dec 2026): what a leader needs before she presses it: one proof from /accuracy and what happens next. */}
                     <CentreProofLine trialWords={centreTrialWords(new Date())} className="mt-2 max-w-md" />
                   </div>
