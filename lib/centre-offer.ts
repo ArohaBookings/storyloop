@@ -116,6 +116,20 @@ export function centreTrialWordsCapital(at: Date): string {
   const words = centreTrialWords(at);
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
+
+/**
+ * What an educator is told to pass on to her leader, for a centre that would
+ * start at `at`: "centres are free on StoryLoop until 31 January 2027" before
+ * the cut-off, "a centre's first 30 days on StoryLoop are free" from 1 January
+ * 2027. No full stop; lower case to follow a colon, `capital` to open a
+ * sentence. From centreTrialEnd, so it is what checkout gives that day. Pure.
+ */
+export function centreFreeClause(at: Date, capital = false): string {
+  const clause = centreTrialEnd(at)
+    ? "centres are free on StoryLoop until 31 January 2027"
+    : `a centre's first ${CENTRE_TRIAL_DAYS} days on StoryLoop are free`;
+  return capital ? clause.charAt(0).toUpperCase() + clause.slice(1) : clause;
+}
 export const INDIVIDUAL_TRIAL_DAYS = 7;
 export const FOUNDING_CENTRE_SPOTS = 10;
 export const FOUNDING_DISCOUNT_PERCENT = 50;

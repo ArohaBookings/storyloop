@@ -9,6 +9,7 @@ import { WALL_STOP_CHOICES, rememberWall, type AppWall, type WallStopReason } fr
 import { browserCurrency, educatorOffer, type EducatorOffer } from "@/lib/offer-wording";
 import { useEducatorCheckoutLine } from "@/components/app/useEducatorCheckoutLine";
 import SendToLeader from "@/components/app/SendToLeader";
+import { useCentreFreeClause } from "@/components/centre/CentreTrialWords";
 import type { ClassPiece } from "@/lib/class-set";
 import { STATEMENTS_PAY_TODAY } from "@/lib/build-switches";
 import { educatorCheckoutButton, statementTodayLine } from "@/lib/wall-offer";
@@ -70,6 +71,8 @@ export default function AppLimitWall({
   const [failed, setFailed] = useState(false);
   const [reason, setReason] = useState<WallStopReason | null>(null);
   const card = useRef<HTMLDivElement>(null);
+  // What a centre gets if it starts today (lib/centre-offer.ts), not a fixed date.
+  const centreFree = useCentreFreeClause(true);
   const { line: priceLine, discount, currency: lineCurrency } = useEducatorCheckoutLine();
   const [leaderUrl, setLeaderUrl] = useState("");
   const [leaderBusy, setLeaderBusy] = useState(false);
@@ -356,7 +359,7 @@ export default function AppLimitWall({
                 ) : (
                   <div data-testid="wall-centre-page">
                     <p className="flex items-start gap-1.5 text-sm text-sage-800" data-testid="wall-reason-thanks">
-                      <Check className="mt-0.5 h-4 w-4 flex-none" /> Send your leader this page. Centres are free on StoryLoop until 31 January 2027.
+                      <Check className="mt-0.5 h-4 w-4 flex-none" /> Send your leader this page. {centreFree}.
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <input readOnly value={centrePageUrl} onFocus={(e) => e.currentTarget.select()} className="input min-w-0 flex-1 font-mono text-xs" aria-label="The page for your leader" data-testid="wall-centre-page-link" />
