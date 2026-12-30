@@ -1,10 +1,10 @@
 import { nameFrom, readProfiles } from "@/lib/app/children";
 import type { AppPerson } from "@/lib/app/guard";
 import { moveStory } from "@/lib/app/move";
+import { isOneChild } from "@/lib/app/one-child";
 import { asAge, row } from "@/lib/app/reading";
 import { sameName, spokenName } from "@/lib/child-names";
 import { isStoryId } from "@/lib/following-on-server";
-import { looksLikeAName } from "@/lib/whole-room";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
 type Named = { child_id: string | null; child_name: string | null; age_group: string | null };
@@ -43,7 +43,7 @@ export async function whoseStory(person: AppPerson, storyId: string, { picked, s
     if (share) id = !name || called.some((child) => child.id === share.child_id) ? share.child_id : null;
     else if (called.length === 1 && saved.filter((child) => sameName(spokenName(child.name), name)).length < 2) id = called[0].id;
     // "Mia and Tama" and "The group" are on stories too, and are nobody to save.
-    else if (save && !called.length && looksLikeAName(name) && (own || !saved.some((child) => sameName(spokenName(child.name), spokenName(name))))) id = (await row<{ id: string }>(supabase.from("child_profiles").insert({ user_id: user.id, name, age_group: asAge(story.age_group), updated_at: new Date().toISOString() }).select("id").single()))?.id ?? null;
+    else if (save && !called.length && isOneChild(name, { told: own }) && (own || !saved.some((child) => sameName(spokenName(child.name), spokenName(name))))) id = (await row<{ id: string }>(supabase.from("child_profiles").insert({ user_id: user.id, name, age_group: asAge(story.age_group), updated_at: new Date().toISOString() }).select("id").single()))?.id ?? null;
   }
   return id && (await moveStory(person, storyId, { childId: id })).ok ? id : null;
 }

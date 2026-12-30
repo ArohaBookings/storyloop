@@ -1,7 +1,6 @@
 import { answer, refuse } from "@/lib/app/answers";
 import { counted } from "@/lib/app/count";
 import { appPerson } from "@/lib/app/guard";
-import { asList } from "@/lib/app/reading";
 import { happenedAt, titleOf } from "@/lib/app/story-view";
 import { countPrivateStories, getTeamContext, loadTeamQueue, type TeamContext } from "@/lib/centre-team-server";
 import { childWordsOf } from "@/lib/check-my-story";
@@ -38,7 +37,7 @@ export async function getTeam({ person: who, now }: Deps = LIVE): Promise<Respon
       isSample: false,
       waiting: waitingCount(stories),
       stories: stories.map((story) => ({
-        ...story, check: { ...story.check, childWords: childWordsOf(story.storyText, wordsBehind(story.note, saved.get(story.id)), { everyQuote: true }) },
+        ...story, check: { ...story.check, childWords: childWordsOf(story.storyText, story.note ?? "", { everyQuote: true }) },
         happenedAt: happenedAt(saved.get(story.id)?.observed_at, story.createdAt),
         title: titleOf({ text: story.storyText, storedTitle: saved.get(story.id)?.stored_title, childName: story.childName }),
       })),
@@ -70,11 +69,10 @@ async function makeSureItIsEmpty(ctx: TeamContext): Promise<void> {
   if (authors.length) await counted(admin.from("stories").select("id", { count: "exact", head: true }).in("user_id", authors));
 }
 
-/** The three things the website's queue does not fetch, what they answered to the writer's question among them. Without them the first line and the child's name still make a title, and the day it was written is the day. */
-type Kept = { id: string; stored_title: unknown; observed_at: unknown; answers: unknown };
-const wordsBehind = (note: string | null, kept: Kept | undefined) => (note ? [note, ...asList(kept?.answers)].join("\n") : "");
+/** The two things the website's queue does not fetch. Without them the first line and the child's name still make a title, and the day it was written is the day. */
+type Kept = { id: string; stored_title: unknown; observed_at: unknown };
 async function readKept(ids: string[]): Promise<Map<string, Kept>> {
   if (!ids.length) return new Map();
-  const { data } = await createAdminSupabase().from("stories").select("id, stored_title:metadata->>storyTitle, observed_at:metadata->>observedAt, answers:metadata->clarificationAnswers").in("id", ids);
+  const { data } = await createAdminSupabase().from("stories").select("id, stored_title:metadata->>storyTitle, observed_at:metadata->>observedAt").in("id", ids);
   return new Map(((data ?? []) as Kept[]).map((row) => [row.id, row]));
 }

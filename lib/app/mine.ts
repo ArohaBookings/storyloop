@@ -1,6 +1,7 @@
 import { answer, refuse } from "@/lib/app/answers";
 import { NEWEST, readProfiles, withAnOwner } from "@/lib/app/children";
 import type { AppPerson } from "@/lib/app/guard";
+import { isOneChild } from "@/lib/app/one-child";
 import { howMany, rows } from "@/lib/app/reading";
 import { readServiceDay } from "@/lib/app/service-day";
 import { knownChildren } from "@/lib/known-children";
@@ -68,7 +69,7 @@ export async function readMine(person: AppPerson, asked: string | null = null): 
     today,
     weeks,
     stories: { month: thisMonth.filter((one) => dayOf(one.created_at) >= month).length, year: stories.length, ever },
-    children: knownChildren(profiles, withAnOwner(stories, profiles)).filter((child) => child.stories > 0).length,
+    children: knownChildren(profiles, withAnOwner(stories, profiles), isOneChild).filter((child) => child.stories > 0).length,
     words: { notes, stories: words, saved },
     families: { shared: shares.filter((one) => inTime(one.shared_at)).length, replies: replies.filter((one) => inTime(one.created_at)).length },
     leader: { yes: yes.size },

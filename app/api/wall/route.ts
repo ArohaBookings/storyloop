@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isOneChild } from "@/lib/app/one-child";
+import { fold } from "@/lib/child-names";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { getAccessProfile } from "@/lib/supabase/profiles";
 import { hasFeatureAccess } from "@/lib/plans";
 import { buildWallCard, generateWallCode, isWallCode, type PublicWallCard, type ScrubReport } from "@/lib/wall-card";
 import { translateWallCard } from "@/lib/wall-translate";
-import { childrenInNote, isFirstName, looksLikeAName } from "@/lib/whole-room";
+import { childrenInNote, isFirstName, nameOrWord } from "@/lib/whole-room";
+import { COMMON_CAPITALS, GROWN_UP_NAMES, NEVER_NAMES, WORD_NAMES } from "@/lib/whole-room-words";
 
 /**
  * Creating, publishing and revoking wall cards.
@@ -20,8 +23,23 @@ export const dynamic = "force-dynamic";
 
 const MAX_CARDS = 200;
 
-/** A name in the title that nobody has saved, "Zoe's idea". A title is never held back, so the card gets the plain heading. */
-const namesSomebody = (title: string) => (title.match(/\p{Lu}[\p{L}\p{M}'’ʻʼ-]+/gu) ?? []).some((word) => isFirstName(word.replace(/['’]s$/, "")));
+/**
+ * A name in the title that nobody has saved, "Zoe's idea". A title is never held back, so the card gets the plain heading.
+ * River, Kai and Matariki are words as well: "Matariki lanterns" and "Down by the River" are about no child, "River's idea" is.
+ */
+const namesSomebody = (title: string) => [...title.matchAll(/\p{Lu}[\p{L}\p{M}'’ʻʼ-]+/gu)].some(({ 0: found, index }) => {
+  const word = found.replace(/['’]s$/, "");
+  if (!isFirstName(word) || !WORD_NAMES.has(fold(word))) return isFirstName(word);
+  if (found === word && /\b(?:the|an?|our|some|more)\s+$/i.test(title.slice(0, index))) return false;
+  if (index + found.length === title.length && found === word && (COMMON_CAPITALS.has(fold(word)) || NEVER_NAMES.has(fold(word)))) return false;
+  return nameOrWord(title.slice(index), word) === "name";
+});
+
+/** A name that opens a line or a sentence. The scrub never flags one, because there its capital says nothing. */
+const firstInSentence = (text: string) => text.split(/(?<=[.!?]["'”’]?)\s+|\n+/).flatMap((sentence) => {
+  const word = /^["'“‘(]*(\p{Lu}[\p{L}\p{M}'’ʻʼ-]+)/u.exec(sentence)?.[1].replace(/['’]s$/, "");
+  return word && (isFirstName(word) || GROWN_UP_NAMES.has(fold(word))) && nameOrWord(sentence.replace(/^["'“‘(]+/, ""), word) === "name" ? [word] : [];
+});
 
 function readMetadata(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -89,12 +107,13 @@ export async function POST(request: NextRequest) {
   const metadata = readMetadata(story.metadata);
   const names = (children ?? []).map((c) => String(c.name ?? "")).filter(Boolean);
   const title = typeof metadata.storyTitle === "string" ? metadata.storyTitle : null;
-  // Most children are only a name on a story, and the first word of a sentence is never flagged. So the children in the story
-  // are looked for as the note reader does it (lib/whole-room.ts), and taken out like the saved ones. One name each and never a
-  // pair, or every "and" would go too. With no saved child at all the card is held back, as it always was.
+  // Most children are only a name on a story, and the first word of a sentence is never flagged. So the child it is about, the
+  // children the note reader finds in it (lib/whole-room.ts) and every name a sentence opens with are taken out like the saved
+  // ones. One name each and never a pair, or every "and" would go too. With no saved child at all the card is held back, as it
+  // always was.
   const text = typeof story.story_text === "string" ? story.story_text : "";
-  const only = String(story.child_name ?? "").trim();
-  if (names.length) names.push(...(looksLikeAName(only) ? [only] : []), ...childrenInNote(text, { known: names.map((name) => ({ name })) }).map((child) => child.name));
+  const about = String(story.child_name ?? "").split(/\s+(?:and|&|\+)\s+|[,&+/]/i).map((one) => one.trim()).filter((one) => isOneChild(one, { told: !one.includes(" ") }));
+  if (names.length) names.push(...about, ...childrenInNote(text, { known: names.map((name) => ({ name })) }).map((child) => child.name), ...firstInSentence(text));
   const build = buildWallCard({
     storyText: typeof story.story_text === "string" ? story.story_text : "",
     title: title && namesSomebody(title) ? null : title,

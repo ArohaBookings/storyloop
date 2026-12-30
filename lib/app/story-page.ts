@@ -128,7 +128,8 @@ export function storyPage(saved: PageRow, around: Around, plan: string | null) {
   // What they answered to the writer's question went to the writer and not into the note. It is their words just the same.
   const told = [note, ...asList(more.clarificationAnswers)].join("\n");
   const kept = childWordsOf(saved.story_text, told, { everyQuote: true });
-  const own = checkMyStory({ story: saved.story_text, note: told, outcomes, curriculumLinks, childName: saved.child_name });
+  // A leader is shown the note and never the answers, so what they will ask about is worked out from the note alone.
+  const own = withEveryQuote(checkMyStory({ story: saved.story_text, note, outcomes, curriculumLinks, childName: saved.child_name }), childWordsOf(saved.story_text, note, { everyQuote: true }).notInNote);
   const may = (feature: Parameters<typeof hasFeatureAccess>[1]) => hasFeatureAccess(plan, feature);
   const access = {
     layouts: may("exportPacks"), wallCards: may("wallCards"), familyPack: may("familyConnectionPack"), assistant: may("storyAssistant"),
@@ -179,7 +180,7 @@ export function storyPage(saved: PageRow, around: Around, plan: string | null) {
     sources: sourcesOf(note, saved.story_text, saved.child_name),
     // Most notes have no quote marks in them, and a quote the note does not have is worst just there.
     wordsKept: kept.total > 0 || kept.notInNote.length > 0 ? { kept: kept.kept, total: kept.total, leftOut: kept.leftOut, notInNote: kept.notInNote } : null,
-    ownCheck: withEveryQuote(own, kept.notInNote),
+    ownCheck: own,
     family: around.family,
     leader: around.leader,
     centreReview: around.centreReview,

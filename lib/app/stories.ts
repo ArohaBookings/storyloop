@@ -2,6 +2,7 @@ import { answer, notFound, refuse } from "@/lib/app/answers";
 import { hasNoName, NEWEST, readChildren, readProfiles, storiesOfChild, withAnOwner } from "@/lib/app/children";
 import { foundIn, wordToFind } from "@/lib/app/find";
 import type { AppPerson } from "@/lib/app/guard";
+import { isOneChild } from "@/lib/app/one-child";
 import { howMany, row, rows, rowsAndCount } from "@/lib/app/reading";
 import { leaderMarks, leftToCheck, listTitle, pageFrom, readLimit, readPlace, ROW_COLUMNS, sharedStories, SPARE, storyRows, TO_CHECK_COLUMNS, type Match, type ToCheck, type WholeRow } from "@/lib/app/story-rows";
 import { fold } from "@/lib/child-names";
@@ -108,6 +109,6 @@ export async function searchStories(person: AppPerson, body: unknown): Promise<R
   const [profiles, { rows: saved, count }] = await Promise.all([readProfiles(person), rowsAndCount<SearchedRow>(mine(person, `${ROW_COLUMNS}, observations`).limit(NEWEST))]);
   const matches = new Map(saved.flatMap((one): Array<[string, Match]> => { const match = matchIn(one, word); return match ? [[one.id, match]] : []; }));
   const { page, nextCursor } = pageFrom(saved.filter((one) => matches.has(one.id)), place, limit);
-  const children = knownChildren(profiles, withAnOwner(saved, profiles)).filter((child) => fold(child.name).startsWith(word)).map((child) => ({ id: child.childId, name: child.name, storyCount: child.stories, lastStoryAt: child.lastAt }));
+  const children = knownChildren(profiles, withAnOwner(saved, profiles), isOneChild).filter((child) => fold(child.name).startsWith(word)).map((child) => ({ id: child.childId, name: child.name, storyCount: child.stories, lastStoryAt: child.lastAt }));
   return answerWith(await storyRows(person, page, matches), { nextCursor, total: matches.size, children, searchedAll: count <= NEWEST });
 }

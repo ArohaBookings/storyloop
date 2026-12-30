@@ -144,12 +144,12 @@ async function storiesNamed({ supabase, user }: AppPerson) {
   }
 }
 
-/** Every one of these becomes the saved child's. One that has a saved child by now is left alone, so nothing moves twice. */
+/** Every one of these becomes the saved child's. One that has a saved child by now is left alone, so nothing moves twice. No new time on them: the website would call each of them edited today. */
 async function giveStories(person: AppPerson, stories: OnlyNamed[], child: { id: string; name: string }): Promise<number> {
   let moved = 0;
   for (const part of inParts(stories.map((story) => story.id))) {
     await leaveOtherFamilies(person, part, child.id);
-    moved += (await rows(person.supabase.from("stories").update({ child_id: child.id, child_name: child.name, updated_at: new Date().toISOString() }).eq("user_id", person.user.id).in("id", part).is("child_id", null).select("id"))).length;
+    moved += (await rows(person.supabase.from("stories").update({ child_id: child.id, child_name: child.name }).eq("user_id", person.user.id).in("id", part).is("child_id", null).select("id"))).length;
   }
   return moved;
 }

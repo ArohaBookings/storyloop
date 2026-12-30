@@ -1,5 +1,6 @@
 import { refuse } from "@/lib/app/answers";
 import type { AppPerson } from "@/lib/app/guard";
+import { isOneChild } from "@/lib/app/one-child";
 import { cut, rows, rowsAndCount } from "@/lib/app/reading";
 import { fold, sameName } from "@/lib/child-names";
 import { storiesOf } from "@/lib/following-on";
@@ -32,7 +33,7 @@ export async function readChildren(person: Reader): Promise<Everyone> {
     rowsAndCount<NamedStory>(supabase.from("stories").select("id, child_id, child_name, created_at, observed_at:metadata->>observedAt", { count: "exact" }).eq("user_id", user.id).order("created_at", { ascending: false }).limit(NEWEST)),
   ]);
   const stories = withAnOwner(saved.rows, profiles);
-  return { known: knownChildren(profiles, stories), profiles, stories, storyCount: saved.count, partial: saved.count > saved.rows.length };
+  return { known: knownChildren(profiles, stories, isOneChild), profiles, stories, storyCount: saved.count, partial: saved.count > saved.rows.length };
 }
 
 /**

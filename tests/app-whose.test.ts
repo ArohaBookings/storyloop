@@ -1,6 +1,7 @@
 import { person, setClock, startServer, uuid, type Row } from "./fixtures/app-server";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { GET as everybody } from "../app/api/app/library/route";
 import { GET as page } from "../app/api/app/stories/[id]/route";
 import { GET as passport } from "../app/api/app/children/[id]/passport/route";
 import { POST as join } from "../app/api/centres/invites/accept/route";
@@ -133,6 +134,28 @@ test("a story about two children, or a group, saves nobody called that", async (
   }
 });
 
+test("Lola, Syed and Winifred are children: our own lists took them for a grandmother and two verbs", async () => {
+  for (const name of ["Lola", "Lola R", "Syed", "Syed Ali", "Muhammed", "Waleed", "Winifred", "Xing"]) {
+    const server = room([story(1, name)]);
+    assert.deepEqual([(await send(server)).body.child?.name, server.tables.child_profiles.length], [name, 2], name);
+  }
+  // Another word asks first. When somebody says it is a child, it is one: a pair, a group and a number never are.
+  for (const [name, is] of [["Rain", true], ["Papa", true], ["Mia and Tama", false], ["The group", false], ["Kōwhai room", false], ["Room 3", false]] as const) {
+    const server = room([story(1, name)]);
+    assert.equal((await send(server)).status, 400, name);
+    const told = await send(server, { own: true });
+    assert.deepEqual([told.status, server.tables.child_profiles.length], is ? [200, 2] : [400, 1], name);
+  }
+});
+
+test("and they are in the list of children, and in the year, when they are only a name on a story", async () => {
+  const server = room([story(1, "Syed"), story(2, "Syed"), story(3, "Lola"), story(4, "The group")], { child_profiles: [] });
+  const { body } = await server.as(PANIA).get("/api/app/library", everybody);
+  assert.deepEqual((body.children as Row[]).map((child) => child.name).sort(), ["Lola", "Syed"]);
+  const board = boardOf([], [{ child_id: null, child_name: "Syed", created_at: "2026-03-10T00:00:00Z", outcomes: [], next_steps: [] }], new Date("2026-07-01T00:00:00Z"));
+  assert.deepEqual(board.rows.map((row) => row.name), ["Syed"]);
+});
+
 test("a child of somebody else's is nobody", async () => {
   const theirs = uuid(8, "c");
   const server = room([story(1, null)], { child_profiles: [{ id: TAMA, user_id: PANIA.id, name: "Tama" }, { id: theirs, user_id: JOSH.id, name: "Wren" }] });
@@ -178,6 +201,9 @@ test("the passport has the stories from before the child was saved, on the page 
   // The first Tama is Tama R now, and one of his stories still says Tama: then the ones with only the name could be his.
   const renamed = room([story(1, "Tama"), story(2, "Tama", { child_id: uuid(2, "c") }), story(3, "Tama", { child_id: TAMA })], { child_profiles: [{ id: uuid(2, "c"), user_id: PANIA.id, name: "Tama R" }, { id: TAMA, user_id: PANIA.id, name: "Tama" }] });
   assert.equal((await renamed.as(PANIA).get(`/api/app/children/${TAMA}/passport`, passport, { params: { id: TAMA } })).body.record.period.storyCount, 1);
+  // Nothing hangs on Tama R yet, so nothing says that he was called Tama once. The file goes to a family: only what is surely his.
+  const unsure = room([story(1, "Tama"), story(3, "Tama", { child_id: TAMA })], { child_profiles: [{ id: uuid(2, "c"), user_id: PANIA.id, name: "Tama R" }, { id: TAMA, user_id: PANIA.id, name: "Tama" }] });
+  assert.equal((await unsure.as(PANIA).get(`/api/app/children/${TAMA}/passport`, passport, { params: { id: TAMA } })).body.record.period.storyCount, 1);
 });
 
 test("the year: whole names, everybody counted, and nobody put with somebody else", () => {
@@ -235,6 +261,14 @@ test("a wall card: the name on the story goes too, and never an ordinary word", 
   assert.doesNotMatch(JSON.stringify(friend.card), /Zoe/, "nobody has saved Zoe, and the first word of a sentence is never flagged");
   assert.equal((await card({ child_name: "Tama", story_text: LEARNED, metadata: { storyTitle: "Zoe's idea" } })).card.heading, "What was happening here", "a name nobody has saved, first in the title");
   assert.equal((await card({ child_name: "Tama", story_text: LEARNED, metadata: { storyTitle: "Twice to the sandpit" } })).card.heading, "Twice to the sandpit");
+  for (const title of ["Matariki lanterns", "Kai time together", "Getting ready for Matariki", "Down by the River"]) assert.equal((await card({ child_name: "Tama", story_text: LEARNED, metadata: { storyTitle: title } })).card.heading, title, "a word that is also a name is a word here");
+  for (const title of ["River's idea", "Kai builds a tower", "Digging with River", "Rachel's garden"]) assert.equal((await card({ child_name: "Tama", story_text: LEARNED, metadata: { storyTitle: title } })).card.heading, "What was happening here", title);
+  const syed = await card({ child_name: "Syed", story_text: LEARNED.replaceAll("Tama", "Syed"), metadata: { storyTitle: "Syed and the red bucket" } });
+  assert.doesNotMatch(JSON.stringify(syed.card), /Syed/, "the name on the story is known, whatever our lists make of it");
+  const owner = await card({ child_name: "Tama", story_text: ["Learning Story", "Tama built with the blocks for a long time. Zoe's tower fell over twice. Rachel asked what would happen next.", "", "What learning we noticed", "Tama stayed with it."].join("\n"), metadata: {} });
+  assert.doesNotMatch(JSON.stringify(owner.card), /Zoe|Rachel/, "one that only owns something, and one who teaches: a name first in a sentence is never flagged");
+  const group = await card({ child_name: "The group", story_text: LEARNED.replaceAll("Tama", "Everybody"), metadata: {} });
+  assert.match(group.card.body.join(" "), / the /, "a group is no name, and its words stay");
   assert.equal((await card({}, { child_profiles: [] })).scrub_report.safe, false, "with nobody saved it is held back, as it always was");
   assert.doesNotMatch(JSON.stringify((await card({}, {}, ELSEWHERE)).card), /Mia/, "the website as well: until this release its cards came out empty");
 });
@@ -285,7 +319,9 @@ test("words in quote marks that are not in the note are named, also when the not
 test("what they answered to the writer's question is their own words", async () => {
   const text = ["Learning Story", "Tama dug a big hole. \"It's my volcano\", he said.", "", "What learning we noticed", "Tama stayed with it."].join("\n");
   const one = (metadata: Row) => room([story(1, "Tama", { story_text: text, observations: "Tama played in the sandpit.", metadata })]).as(PANIA).get(`/api/app/stories/${STORY}`, page, at);
-  assert.equal((await one({ clarificationAnswers: ["He made a big hole and said it's my volcano."] })).body.wordsKept, null);
+  const answered = (await one({ clarificationAnswers: ["He made a big hole and said it's my volcano."] })).body;
+  assert.equal(answered.wordsKept, null);
+  assert.equal(answered.ownCheck.items.find((item: Row) => item.id === "invented").status, "look", "a leader has only the note, and will ask");
   assert.deepEqual((await one({})).body.wordsKept.notInNote, ["It's my volcano"]);
 });
 

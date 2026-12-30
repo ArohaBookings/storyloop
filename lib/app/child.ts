@@ -6,7 +6,7 @@ import { readServiceDay, type ServiceDay } from "@/lib/app/service-day";
 import { nextStepsOf } from "@/lib/app/story-page";
 import { LIST_COLUMNS, listTitle, pageFrom, ROW_COLUMNS, storyRows, type ListRow, type WholeRow } from "@/lib/app/story-rows";
 import { happenedAt } from "@/lib/app/story-view";
-import { fold, sameName } from "@/lib/child-names";
+import { fold, sameName, spokenName } from "@/lib/child-names";
 import { familyLinkState, quotedPhrases, type FamilyLinkRow } from "@/lib/family-link";
 import { lastTime } from "@/lib/following-on";
 import { isStoryId } from "@/lib/following-on-server";
@@ -177,11 +177,13 @@ type PassportStory = { id: string; created_at: string; next_steps: unknown; meta
 const PASSPORT_STORIES = 300;
 /**
  * Every story about them for the passport, newest first, with those from before they were saved, which have only the name. By
- * the rule of their own page to the letter (storiesOfChild), so the two say the same number, and a story that could be
- * another Tama's is in neither.
+ * the rule of their own page (storiesOfChild), and one step more careful, because the file goes to a family: when another
+ * saved child has the same first name, only the stories that hang on this one.
  */
 export async function passportStories({ supabase, user }: Pick<AppPerson, "supabase" | "user">, child: { id: string; name: string }): Promise<PassportStory[]> {
-  const ids = storiesOfChild(await readChildren({ supabase, user }), child).slice(0, PASSPORT_STORIES).map((story) => story.id);
+  const everyone = await readChildren({ supabase, user });
+  const alone = everyone.profiles.filter((one) => sameName(spokenName(one.name), spokenName(child.name))).length < 2;
+  const ids = storiesOfChild(everyone, child).filter((story) => story.child_id || alone).slice(0, PASSPORT_STORIES).map((story) => story.id);
   const parts = await Promise.all(Array.from({ length: Math.ceil(ids.length / 100) }, (_, n) =>
     rows<PassportStory>(supabase.from("stories").select("id, created_at, next_steps, metadata").eq("user_id", user.id).in("id", ids.slice(n * 100, (n + 1) * 100)))));
   return parts.flat().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
