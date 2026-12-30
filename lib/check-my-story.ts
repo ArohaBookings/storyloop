@@ -310,7 +310,11 @@ export function noteQuotes(note: string) {
  * Known limit, kept from childQuotePreserved: a quote the story splits with
  * "she said" in the middle counts as not kept. Pure.
  */
-/** leftOut: the child's words the story does not have, as the note has them. Only the iPhone app lists them. */
+/**
+ * leftOut: the child's words the story does not have, as the note has them. Only the iPhone app lists them.
+ * everyQuote: in what happened, any quote at all that the note does not have, not only the four words and more the
+ * guard looks at. Only the iPhone app asks for it; the website does from the January release on.
+ */
 export type ChildWords = { kept: number; total: number; leftOut: string[]; notInNote: string[] };
 
 const FAMILY = "(?:wh[aā]nau|famil(?:y|ies)|parents?|caregivers?)";
@@ -336,9 +340,23 @@ export function isFamilyQuestion(quote: string, leadIn: string): boolean {
   return /\?\s*$/.test(quote) && FAMILY_FRAMING.test(near);
 }
 
+/** Where the story stops saying what happened and starts on the learning. */
+const AFTER_WHAT_HAPPENED = /^\s*(?:what learning we noticed|curriculum links?|eylf links?|where to next\b.*|responding\b.*|next steps?|family link|wh[aā]nau link|family connection|this (?:also )?links with\b.*)\s*$/im;
+const flatWords = (text: string) => ` ${text.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase().replace(/['‘’]/g, "").replace(/[^a-z0-9]+/g, " ").trim()} `;
+
+/** Every quote in what happened that the note does not have word for word, in quote marks or not. Pure. */
+function quotesNotInNote(story: string, note: string): string[] {
+  const end = AFTER_WHAT_HAPPENED.exec(story)?.index ?? story.length;
+  const inNote = flatWords(note);
+  return [...story.slice(0, end).matchAll(/["“”]([^"“”]{1,160})["“”]/g)]
+    .filter((match) => !isFamilyQuestion(match[1], story.slice(0, match.index ?? 0)))
+    .map((match) => match[1].trim().replace(/[\s,;:]+$/, ""))
+    .filter((quote) => /[\p{L}\d]/u.test(quote) && !inNote.includes(flatWords(quote)));
+}
+
 const quoteKey = (quote: string) => quote.toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
 
-export function childWordsOf(storyText: string, noteText: string): ChildWords {
+export function childWordsOf(storyText: string, noteText: string, { everyQuote = false } = {}): ChildWords {
   const story = (storyText ?? "").replace(/\r\n?/g, "\n");
   const note = (noteText ?? "").replace(/\r\n?/g, "\n");
   if (!note.trim() || !story.trim()) return { kept: 0, total: 0, leftOut: [], notInNote: [] };
@@ -360,14 +378,14 @@ export function childWordsOf(storyText: string, noteText: string): ChildWords {
     if (verdict) kept += 1;
     else leftOut.push(quote);
   }
-  const notInNote = getUnsupportedStoryDetails(guardResult(story), note)
+  const guarded = getUnsupportedStoryDetails(guardResult(story), note)
     .map((issue) => (/"(.+)"$/.exec(issue)?.[1] ?? "").replace(/[\s,;:]+$/, ""))
     .filter(Boolean)
     .filter((quote) => {
       const at = story.indexOf(quote);
       return !isFamilyQuestion(quote, at > 0 ? story.slice(0, at) : "");
     });
-  return { kept, total, leftOut: leftOut.slice(0, 50), notInNote: [...new Set(notInNote)].slice(0, 50) };
+  return { kept, total, leftOut: leftOut.slice(0, 50), notInNote: [...new Set([...(everyQuote ? quotesNotInNote(story, note) : []), ...guarded])].slice(0, 50) };
 }
 
 /** The chip's words: null when the note has no child's words in quote marks (no chip). Pure. */

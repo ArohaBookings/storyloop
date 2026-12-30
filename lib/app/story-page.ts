@@ -109,7 +109,7 @@ export function storyPage(saved: PageRow, around: Around, plan: string | null) {
   const familyQuestion = asText(more.familyQuestion);
   const learningSummary = asText(more.learningSummary);
   const ticks = asRecord(more.reviewChecklist);
-  const kept = childWordsOf(saved.story_text, note);
+  const kept = childWordsOf(saved.story_text, note, { everyQuote: true });
   const own = checkMyStory({ story: saved.story_text, note, outcomes, curriculumLinks, childName: saved.child_name });
   const may = (feature: Parameters<typeof hasFeatureAccess>[1]) => hasFeatureAccess(plan, feature);
   const access = {

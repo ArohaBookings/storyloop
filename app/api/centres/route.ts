@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { appPlatform } from "@/lib/supabase/app-token";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { getMembership, getCentre, countActiveMembers, canManageTeam, seatsRemaining } from "@/lib/centres";
@@ -26,7 +27,7 @@ import { CENTRE_START_NO_CHECKOUT } from "@/lib/build-switches";
  * them.
  */
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -75,11 +76,30 @@ export async function GET() {
       },
       members,
       team: canManageTeam(membership) ? await teamSummary(user.id) : null,
+      // The last of a leader's first steps on the iPhone app's team page. The website asks for it from the January release on.
+      ...(appPlatform(request.headers) === "ios" && canManageTeam(membership) ? { storyChecked: await anyStoryChecked(centre.id, user.id) } : {}),
     });
   } catch (error) {
     console.error("Centre fetch error:", error);
     return NextResponse.json({ error: "Could not load centre" }, { status: 500 });
   }
+}
+
+/**
+ * Has a leader here answered one story yet (the last of the first steps
+ * on the app's team page)? Either way of checking counts: Team stories, or
+ * the private link an educator in this team sent. A yes or no, never a story.
+ */
+async function anyStoryChecked(centreId: string, leaderId: string): Promise<boolean> {
+  const admin = createAdminSupabase();
+  const { data: reviewed } = await admin.from("centre_story_reviews").select("id").eq("centre_id", centreId).limit(1);
+  if (reviewed?.length) return true;
+  const { data: team } = await admin.from("centre_members").select("user_id, joined_at").eq("centre_id", centreId).eq("status", "active").neq("user_id", leaderId);
+  if (!team?.length) return false;
+  // Only answers since they joined: a check from before is between that educator and whoever they asked.
+  const joined = new Map(team.map((member) => [member.user_id as string, Date.parse(String(member.joined_at ?? ""))]));
+  const { data: checks } = await admin.from("story_checks").select("user_id, decided_at").in("user_id", [...joined.keys()]).in("status", ["approved", "changes"]).order("decided_at", { ascending: false }).limit(50);
+  return (checks ?? []).some((check) => Date.parse(String(check.decided_at)) >= (joined.get(check.user_id as string) ?? Infinity));
 }
 
 /**

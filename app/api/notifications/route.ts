@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { appPlatform } from "@/lib/supabase/app-token";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { getAccessProfile } from "@/lib/supabase/profiles";
 import { getMonthlyStoryLimit } from "@/lib/story-limits";
 import { hasFeatureAccess, normalizePlanKey } from "@/lib/plans";
 import { verifiedEmailOf } from "@/lib/leader-join";
-import { buildNotifications, inviteTokenFor, mergeSeen, unseenCount, type NotificationFacts } from "@/lib/notifications";
+import { buildNotifications, inviteTokenFor, LEADER_ANSWER_DAYS, mergeSeen, unseenCount, type NotificationFacts } from "@/lib/notifications";
 import { parseTermSettings } from "@/lib/term-settings";
 import { buildQuietChildRadar } from "@/lib/quiet-radar";
 import { currentOrNextTerm, localDate } from "@/lib/terms";
@@ -38,7 +39,7 @@ async function settle<T>(query: PromiseLike<SettledRows<T>>): Promise<T[]> {
   }
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Sign in" }, { status: 401 });
@@ -165,7 +166,23 @@ export async function GET() {
     }
   }
 
+  // What a leader answered: a story sent by link, or a team story they read. The iPhone app says it there. The website's
+  // bell says it from the January release on.
+  let leaderAnswers: NonNullable<NotificationFacts["leaderAnswers"]> = [];
+  if (appPlatform(request.headers) === "ios") {
+    const since = new Date(now.getTime() - LEADER_ANSWER_DAYS * 86_400_000).toISOString();
+    const [checks, reviews] = await Promise.all([
+      settle(admin.from("story_checks").select("id, story_id, decided_at").eq("user_id", user.id).in("status", ["approved", "changes"]).gte("decided_at", since).order("decided_at", { ascending: false }).limit(5)),
+      settle(admin.from("centre_story_reviews").select("id, story_id, updated_at").eq("author_id", user.id).is("author_seen_at", null).gte("updated_at", since).order("updated_at", { ascending: false }).limit(5)),
+    ]);
+    leaderAnswers = [
+      ...(checks as Array<{ id: string; story_id: string | null; decided_at: string }>).map((row) => ({ id: `${row.id}:${row.decided_at}`, storyId: row.story_id, at: row.decided_at })),
+      ...(reviews as Array<{ id: string; story_id: string | null; updated_at: string }>).map((row) => ({ id: `${row.id}:${row.updated_at}`, storyId: row.story_id, at: row.updated_at })),
+    ];
+  }
+
   const items = buildNotifications({
+    leaderAnswers,
     trialCardOnFile,
     billingCurrency,
     now,

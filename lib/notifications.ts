@@ -26,7 +26,7 @@ import { hasFeatureAccess, type PlanKey } from "@/lib/plans";
 import { billingDay } from "@/lib/billing-dates";
 import { APP_STORE_TRIAL_LINE, appStoreNote } from "@/lib/plan-source";
 
-export type NotificationKind = "billing" | "trial" | "referral" | "quiet" | "wall" | "term" | "allowance" | "invite" | "family" | "team";
+export type NotificationKind = "billing" | "trial" | "referral" | "quiet" | "wall" | "term" | "allowance" | "invite" | "family" | "team" | "leader";
 
 export type AppNotification = {
   /** Stable. Read state is keyed on it, so the same fact is never "new" twice. */
@@ -100,6 +100,8 @@ export type NotificationFacts = {
   tickJoins?: Array<{ centreId: string; centreName: string; joinedAt: string }>;
   /** What families wrote back through a Family link and the educator has not read yet (lib/family-link.ts). */
   familyReplies?: Array<{ id: string; storyId: string | null; childName: string; at: string }>;
+  /** What a leader answered in the last 30 days: a story sent by link, or a team story they read. Asked for by the iPhone app only. */
+  leaderAnswers?: Array<{ id: string; storyId: string | null; at: string }>;
 };
 
 export const WALL_MILESTONES = [1, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
@@ -109,6 +111,8 @@ export const TRIAL_NOTICE_DAYS = 3;
 export const TERM_NOTICE_DAYS = 10;
 /** How long the "you are in the team" note stays in the bell after her tick added her. */
 export const TICK_JOIN_NOTICE_DAYS = 30;
+/** How long "your leader answered" stays in the bell. */
+export const LEADER_ANSWER_DAYS = 30;
 /** The bell never shows more than this many; older ones drop off. */
 export const MAX_NOTIFICATIONS = 8;
 
@@ -259,6 +263,20 @@ export function buildNotifications(facts: NotificationFacts): AppNotification[] 
         date: referral.qualifiedAt,
       });
     }
+  }
+
+  // One note for each answer, whatever the answer was: the words are beside the story.
+  for (const answer of facts.leaderAnswers ?? []) {
+    const at = Date.parse(answer.at);
+    if (!Number.isFinite(at) || now.getTime() - at > LEADER_ANSWER_DAYS * DAY) continue;
+    out.push({
+      id: `leader:${answer.id}`,
+      kind: "leader",
+      title: "Your leader answered",
+      body: "Their answer is beside the story you sent.",
+      href: answer.storyId ? `/history#${answer.storyId}` : "/history",
+      date: answer.at,
+    });
   }
 
   // A family wrote back. One note per story, newest reply first, leading to the story it answers.

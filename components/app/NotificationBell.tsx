@@ -94,6 +94,8 @@ const ICONS: Record<NotificationKind, typeof Bell> = {
   invite: Users,
   family: HeartHandshake,
   team: Users,
+  // Only the iPhone app is sent this kind until the January release (app/api/notifications).
+  leader: Users,
 };
 
 function ago(date: string) {
