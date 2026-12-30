@@ -1,4 +1,5 @@
 import { vouchesForAddress } from "@/lib/auth/apple-identity";
+import { PROVED_AT, stamped } from "@/lib/auth/proved-mark";
 import { recipientHash } from "@/lib/leader-email";
 
 /**
@@ -25,13 +26,14 @@ export type AccountForJoin = {
  * null. A password signup is created confirmed without any email being opened
  * (app/api/auth/signup), so it does not count. Google and Apple check the address
  * they hand over (a hidden Apple one proves nothing); an "Email me a link" signup (app_metadata, written only by the
- * server) was finished from the inbox.
+ * server) was finished from the inbox, and so was a code typed in the iPhone app (30 Dec 2026, for that address only).
  */
 export function verifiedEmailOf(account: AccountForJoin | null | undefined): string | null {
   const email = (account?.email ?? "").trim().toLowerCase();
   if (!email) return null;
   if ((account?.identities ?? []).some((identity) => vouchesForAddress(identity, email))) return email;
   if (account?.app_metadata?.signup_method === "link") return email;
+  if (account && stamped(account, PROVED_AT)) return email;
   return null;
 }
 

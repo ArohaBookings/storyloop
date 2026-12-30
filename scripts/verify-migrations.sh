@@ -85,6 +85,7 @@ TESTS=(
   "supabase/tests/owner_numbers.test.sql"
   "supabase/tests/app_people.test.sql"
   "supabase/tests/app_owner.test.sql"
+  "supabase/tests/service_rights.test.sql"
 )
 
 # A free port, checked rather than assumed: another project's database may be

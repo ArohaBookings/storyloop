@@ -239,7 +239,7 @@ test("something is in it: the phone asks whose it is, and nothing is touched unt
   const other = db.signIn(REWA);
   const { status, body } = await complete(app("apple"));
   assert.equal(status, 200);
-  assert.deepEqual(body.whose, { madeAt: "2026-09-02T21:14:09.118Z", stories: 2, lastTitle: "More sand", lastAt: "2026-12-22T01:00:00.000Z" });
+  assert.deepEqual(body.whose, { madeAt: "2026-09-02T21:14:09.118Z", stories: 2, children: 0, lastTitle: "More sand", lastAt: "2026-12-22T01:00:00.000Z" });
   assert.equal(body.passwordEnded, undefined);
   assert.deepEqual([login().test_password, db.sessions.has(other), db.sessions.has(token), login().app_metadata.storyloop_address_proved_at], ["in-use", true, true, undefined]);
 });
@@ -292,6 +292,31 @@ test("the website cannot ask yet: an account with something in it is joined as i
   const { complete, login } = written("google");
   assert.deepEqual((await complete({ intent: "login" })).body, { isNew: false, linked: true, email: "rewa.tane@example.nz" });
   assert.deepEqual([login().test_password, login().app_metadata.storyloop_address_proved_at], ["in-use", undefined]);
+});
+
+test("no story, and still something they would miss: nothing is ended, and the phone asks", async () => {
+  const there: Array<[string, Row]> = [
+    ["child_profiles", { id: "c1", user_id: REWA, name: "Tama" }],
+    ["daily_captures", { id: "m1", user_id: REWA, note: "Tama at the sandpit" }],
+    ["leader_sets", { id: "l1", user_id: REWA, token_hash: "h", revoked_at: null }],
+    ["centre_members", { centre_id: "k1", user_id: REWA, role: "owner", status: "active", shares_stories: false }],
+  ];
+  for (const [table, row] of there) for (const on of ["website", "app"]) {
+    const { db, complete, login } = written("google", {}, []);
+    db.tables.set(table, [{ ...row }]);
+    const computer = db.signIn(REWA);
+    const { body } = await complete(on === "app" ? app("google") : { intent: "login" });
+    assert.deepEqual([body.passwordEnded, login().test_password, db.sessions.has(computer)], [undefined, "in-use", true], `${table}, ${on}`);
+    assert.equal(body.whose?.stories, on === "app" ? 0 : undefined, `${table}, ${on}`);
+    if (table === "leader_sets") assert.equal(db.tables.get("leader_sets")![0].revoked_at, null, "what they sent their leader still opens");
+  }
+});
+
+test("being put in somebody's team is not something of theirs", async () => {
+  const { db, complete, login } = written("google", {}, []);
+  db.tables.set("centre_members", [{ centre_id: "k1", user_id: REWA, role: "educator", status: "active", shares_stories: true }]);
+  assert.equal((await complete({ intent: "login" })).body.passwordEnded, true);
+  assert.notEqual(login().test_password, "in-use");
 });
 
 test("the website is told when an old password has gone, so its page can say what is true", async () => {

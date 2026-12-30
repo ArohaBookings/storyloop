@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   buildNotifications,
   fortnightKey,
+  inviteTokenFor,
   mergeSeen,
   unseenCount,
   MAX_NOTIFICATIONS,
@@ -144,6 +145,22 @@ test("an invite links to the join page with its token", () => {
   );
   assert.equal(invite.href, "/join?token=abc%2F123");
   assert.match(invite.body, /never what you wrote/);
+});
+
+test("an account made after the invitation, with an address nobody has checked, is sent to the email for it", () => {
+  // Email signup confirms no address, so a stranger who knows an invited one could take a leader's seat from the bell.
+  const invite = { token: "secret", createdAt: "2027-01-12T00:00:00Z" };
+  assert.equal(inviteTokenFor(invite, { createdAt: "2027-01-12T09:00:00Z", providers: ["email"] }), null);
+  assert.equal(inviteTokenFor(invite, { createdAt: undefined, providers: [] }), null, "unknown is not a yes");
+  assert.equal(inviteTokenFor(invite, { createdAt: "2026-11-02T00:00:00Z", providers: ["email"] }), "secret", "here before the invitation");
+  assert.equal(inviteTokenFor(invite, { createdAt: "2027-01-12T09:00:00Z", providers: ["email", "apple"], verifiedEmail: null }), null, "an Apple ID may hide its address, so the button alone says nothing");
+  assert.equal(inviteTokenFor(invite, { createdAt: "2027-01-12T09:00:00Z", providers: ["email", "apple"], verifiedEmail: "jo@kowhai.nz" }), "secret", "Apple vouches for it");
+  assert.equal(inviteTokenFor(invite, { createdAt: "2027-01-12T09:00:00Z", providers: ["email", "google"], verifiedEmail: "jo@kowhai.nz" }), "secret", "Google vouches for the address");
+  // Since the iPhone app a Google account with ANY address can be joined to an account, so the button alone says nothing there either.
+  assert.equal(inviteTokenFor(invite, { createdAt: "2027-01-12T09:00:00Z", providers: ["email", "google"], verifiedEmail: null }), null, "somebody else's Google is no proof");
+  const [item] = buildNotifications(facts({ invites: [{ id: "i1", centreName: "Kowhai Kindergarten", token: null, createdAt: invite.createdAt }] }));
+  assert.ok(!item.href.includes("token"));
+  assert.match(item.body, /Open the invitation in your email/);
 });
 
 test("the bell is capped, newest first after anything urgent", () => {

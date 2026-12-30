@@ -72,6 +72,8 @@ alter table public.job_runs enable row level security;
 revoke all on table public.search_snapshots from anon, authenticated;
 revoke all on table public.search_snapshot_revisions from anon, authenticated;
 revoke all on table public.job_runs from anon, authenticated;
+-- In so many words: Supabase has said it stops giving new tables to the server by itself.
+grant all on table public.search_snapshots, public.search_snapshot_revisions, public.job_runs to service_role;
 
 create or replace function public.record_job_run(p_job text, p_ok boolean, p_note text default null)
 returns void language sql security definer set search_path = public as $$

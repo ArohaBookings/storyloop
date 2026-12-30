@@ -110,6 +110,9 @@ alter table public.app_store_subscriptions enable row level security;
 alter table public.app_store_events enable row level security;
 revoke all on table public.app_store_subscriptions from anon, authenticated;
 revoke all on table public.app_store_events from anon, authenticated;
+-- In so many words: Supabase has said it stops giving new tables to the server by itself, and without
+-- this right every checkout and every Stripe message that writes a plan would fail.
+grant all on table public.app_store_subscriptions, public.app_store_events to service_role;
 
 comment on table public.stripe_webhook_events is
   'Every payment event. Stripe''s own, and since 29 Dec 2026 the App Store''s real ones (event_id starts with apple:), written with the same types, so everything that counts money counts both.';

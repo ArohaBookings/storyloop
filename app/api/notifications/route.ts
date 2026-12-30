@@ -4,7 +4,8 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import { getAccessProfile } from "@/lib/supabase/profiles";
 import { getMonthlyStoryLimit } from "@/lib/story-limits";
 import { hasFeatureAccess, normalizePlanKey } from "@/lib/plans";
-import { buildNotifications, mergeSeen, unseenCount, type NotificationFacts } from "@/lib/notifications";
+import { verifiedEmailOf } from "@/lib/leader-join";
+import { buildNotifications, inviteTokenFor, mergeSeen, unseenCount, type NotificationFacts } from "@/lib/notifications";
 import { parseTermSettings } from "@/lib/term-settings";
 import { buildQuietChildRadar } from "@/lib/quiet-radar";
 import { currentOrNextTerm, localDate } from "@/lib/terms";
@@ -191,7 +192,8 @@ export async function GET() {
     }),
     invites: (invites as Array<{ id: string; token: string; created_at: string; centres: { name?: string } | Array<{ name?: string }> | null }>).map((row) => {
       const centre = Array.isArray(row.centres) ? row.centres[0] : row.centres;
-      return { id: row.id, token: row.token, createdAt: row.created_at, centreName: centre?.name?.trim() || "A centre" };
+      const token = inviteTokenFor({ token: row.token, createdAt: row.created_at }, { createdAt: user.created_at, providers: (user.identities ?? []).map((one) => one.provider), verifiedEmail: verifiedEmailOf(user) });
+      return { id: row.id, token, createdAt: row.created_at, centreName: centre?.name?.trim() || "A centre" };
     }),
   });
 

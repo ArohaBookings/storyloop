@@ -1,19 +1,16 @@
 import { randomBytes } from "node:crypto";
 import type { User } from "@supabase/supabase-js";
 import { vouchesForAddress } from "@/lib/auth/apple-identity";
+import { PROVED_ADDRESS, PROVED_AT, stamped } from "@/lib/auth/proved-mark";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
-/** Written on a login when its address has been proved and nothing of somebody else is left on it. */
-export const PROVED_AT = "storyloop_address_proved_at";
+/** PROVED_AT is written on a login when its address has been proved and nothing of somebody else is left on it. */
+export { PROVED_AT, stamped };
 /** The password on its own, so that finishing the rest later never ends one they have chosen since. */
 const PASSWORD_ENDED_AT = "storyloop_old_password_ended_at";
-/** Which address it was. An account can be given another one later, and nothing has been proved about that. */
-const ADDRESS = "storyloop_proved_address";
-
-export const stamped = (user: User, what: string): boolean => Boolean(user.app_metadata?.[what]) && user.app_metadata?.[ADDRESS] === user.email;
 
 export async function stamp(user: User, what: string): Promise<void> {
-  const { error } = await createAdminSupabase().auth.admin.updateUserById(user.id, { app_metadata: { [what]: new Date().toISOString(), [ADDRESS]: user.email } });
+  const { error } = await createAdminSupabase().auth.admin.updateUserById(user.id, { app_metadata: { [what]: new Date().toISOString(), [PROVED_ADDRESS]: user.email } });
   if (error) throw error;
 }
 

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAccessProfile } from "@/lib/supabase/profiles";
 import { hasFeatureAccess, requiredPlanForFeature } from "@/lib/plans";
 import { keepFirstText } from "@/lib/app/first-text";
+import { appPlatform } from "@/lib/supabase/app-token";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -173,7 +174,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
             }
           : {}),
         // The writer's own words, the first time they are changed (lib/app/first-text.ts).
-        ...keepFirstText({ text: existingStory?.story_text, details: existingMetadata }, nextStoryText),
+        ...keepFirstText({ text: existingStory?.story_text, details: existingMetadata }, nextStoryText, appPlatform(request.headers) === "ios"),
         editedAt: updatedAt,
       },
       updated_at: updatedAt,

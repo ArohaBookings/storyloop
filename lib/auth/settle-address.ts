@@ -26,7 +26,8 @@ import { getOrCreateProfile } from "@/lib/supabase/profiles";
  * life, when its address is proved for the first time:
  *
  *   somebody pays for it     it is theirs. Nothing changes
- *   something is in it       they are asked. They know their own stories at a glance
+ *   something is in it       they are asked. They know their own stories at a glance. A child, a caught moment,
+ *                            what they sent their leader or a centre they lead counts as well (30 Dec 2026)
  *   nothing is in it         every way in that was there before is ended
  *
  * An account can hold two sign ins of one kind, and Supabase does not say which
@@ -37,7 +38,7 @@ import { getOrCreateProfile } from "@/lib/supabase/profiles";
  * "No, that wasn't me" locks it for everybody at once and destroys nothing: if it
  * was pressed by mistake the owner of StoryLoop opens it again.
  */
-export type Whose = { madeAt: string; stories: number; lastTitle: string | null; lastAt: string | null };
+export type Whose = { madeAt: string; stories: number; /** So that somebody with no story yet can still tell. */ children: number; lastTitle: string | null; lastAt: string | null };
 export type Settled =
   /** `inbox`: whoever this is has to read a letter sent to the address first (lib/app/proved.ts). */
   | { kind: "nothing" | "kept" | "locked" | "failed" | "inbox" }
@@ -65,7 +66,7 @@ export async function settleAddress({ user, proof, sure = true, accessToken, min
     const profile = await getOrCreateProfile(user);
     if ((hasLiveStripeSubscription(profile) || isAppStorePlan(profile)) && PAYS.has(profile.subscription_status ?? "")) return await keep(user);
     const whose = await whatIsInIt(user);
-    if (whose.stories > 0 || normalizePlanKey(profile.plan) !== "free") {
+    if (whose.stories > 0 || whose.children > 0 || normalizePlanKey(profile.plan) !== "free" || (await holdsMore(user.id))) {
       if (!sure) return { kind: asks ? "inbox" : "nothing" };
       if (mine === true) return await keep(user);
       if (mine === false) return await lock(user, whose);
@@ -87,13 +88,29 @@ async function keep(user: User): Promise<Settled> {
 
 async function whatIsInIt(user: User): Promise<Whose> {
   const admin = createAdminSupabase();
-  const [stories, last] = await Promise.all([
+  const [stories, children, last] = await Promise.all([
     counted(admin.from("stories").select("id", { count: "exact", head: true }).eq("user_id", user.id)),
+    counted(admin.from("child_profiles").select("id", { count: "exact", head: true }).eq("user_id", user.id)),
     admin.from("stories").select(LIST_COLUMNS).eq("user_id", user.id).order("created_at", { ascending: false }).limit(1),
   ]);
   if (last.error) throw new Error(last.error.message);
   const story = (last.data as unknown as ListRow[] | null)?.[0];
-  return { madeAt: new Date(user.created_at).toISOString(), stories, lastTitle: story ? listTitle(story) : null, lastAt: story ? new Date(story.created_at).toISOString() : null };
+  return { madeAt: new Date(user.created_at).toISOString(), stories, children, lastTitle: story ? listTitle(story) : null, lastAt: story ? new Date(story.created_at).toISOString() : null };
+}
+
+/**
+ * Anything else they would miss although no story is saved: somebody who only drafts statements has a set their leader is
+ * reading, and a leader often writes nothing. A place in a team as an educator does not count, because whoever
+ * made the account can have put it there.
+ */
+async function holdsMore(userId: string): Promise<boolean> {
+  const admin = createAdminSupabase();
+  const mine = (table: string) => counted(admin.from(table).select("id", { count: "exact", head: true }).eq("user_id", userId));
+  const found = await Promise.all([
+    mine("daily_captures"), mine("leader_sets"),
+    counted(admin.from("centre_members").select("user_id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "active").in("role", ["owner", "admin"])),
+  ]);
+  return found.some((count) => count > 0);
 }
 
 async function lock(user: User, whose: Whose): Promise<Settled> {

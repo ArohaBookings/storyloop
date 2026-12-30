@@ -40,6 +40,22 @@ export type AppNotification = {
   urgent?: boolean;
 };
 
+/**
+ * The invitation's own token, or null when this account must open it from the email instead.
+ *
+ * An email signup is not asked to prove its address (app/api/auth/signup), so anyone who knows an
+ * invited address could make an account with it and take the seat, a leader's one included, from the
+ * bell. The token is handed over only to an account that was here before the invitation was sent, or
+ * one whose own address Google or Apple vouches for (23 Dec 2026, review 1): verifiedEmail is
+ * lib/leader-join.ts verifiedEmailOf(). That a Google or Apple button is on the account says nothing
+ * by itself: since the iPhone app one with any address can be joined to it (29 Dec 2026). Pure.
+ */
+export function inviteTokenFor(invite: { token: string; createdAt: string }, account: { createdAt: string | null | undefined; providers: readonly unknown[]; verifiedEmail?: string | null }): string | null {
+  if (account.verifiedEmail) return invite.token;
+  const made = Date.parse(account.createdAt ?? "");
+  return Number.isFinite(made) && made < Date.parse(invite.createdAt) ? invite.token : null;
+}
+
 export type NotificationFacts = {
   now: Date;
   plan: PlanKey;
@@ -74,7 +90,8 @@ export type NotificationFacts = {
   wall: { scans: number; lastScannedAt: string | null } | null;
   /** Only passed when the term calendar is known to be the educator's own. */
   term: { number: number; end: string; childrenWithNoMomentThisTerm: number | null } | null;
-  invites: Array<{ id: string; centreName: string; token: string; createdAt: string }>;
+  /** token null: this account has not shown the address is theirs (inviteTokenFor), so the bell says where the invitation is, not what it holds. */
+  invites: Array<{ id: string; centreName: string; token: string | null; createdAt: string }>;
   /**
    * Centres she was added to by her own tick when she sent her leader a check
    * (centre_members.joined_via = 'leader_tick', MERGE2 2c). She never accepted
@@ -201,8 +218,10 @@ export function buildNotifications(facts: NotificationFacts): AppNotification[] 
       id: `invite:${invite.id}`,
       kind: "invite",
       title: `${invite.centreName} has invited you to their team`,
-      body: "Joining shares who is writing and when, never what you wrote, unless you turn sharing on yourself.",
-      href: `/join?token=${encodeURIComponent(invite.token)}`,
+      body: invite.token
+        ? "Joining shares who is writing and when, never what you wrote, unless you turn sharing on yourself."
+        : "Open the invitation in your email and tap Join. If you cannot find it, ask them to send it again.",
+      href: invite.token ? `/join?token=${encodeURIComponent(invite.token)}` : "/centre",
       date: invite.createdAt,
     });
   }

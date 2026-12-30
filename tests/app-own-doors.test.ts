@@ -196,3 +196,25 @@ test("nothing heard, nothing sent, a model that is down, too many in an hour, an
     openAI.close();
   }
 });
+
+test("one account's day has an end, and a recording longer than the app ever sends is not listened to", async () => {
+  const openAI = await pretendOpenAI(() => ({ json: { text: "Tama dug a hole." } }));
+  try {
+    const on = room();
+    // The app cuts at four and a half minutes, and a note about the whole room at a little over one.
+    assert.deepEqual([(await say(on, { file: recording(5 * 1024 * 1024 + 1) })).body.code, (await say(on, { file: recording(2 * 1024 * 1024 + 1), mode: "room" })).body.code, openAI.asked.length], ["too_large", "too_large", 0]);
+    for (const [mode, anHour, aDay] of [[undefined, 30, 100], ["room", 90, 300]] as const) {
+      let heard = 0;
+      for (let hour = 0; hour < 12; hour += 1) {
+        setClock(new Date(Date.parse("2026-12-30T03:00:00Z") + hour * 3_601_000).toISOString());
+        for (let n = 0; n < anHour; n += 1) if ((await say(on, { mode })).status === 200) heard += 1;
+      }
+      assert.equal(heard, aDay, String(mode));
+      const last = await say(on, { mode });
+      assert.deepEqual([last.status, last.body.code], [429, "too_many"]);
+    }
+  } finally {
+    setClock("2026-12-30T03:00:00Z");
+    openAI.close();
+  }
+});

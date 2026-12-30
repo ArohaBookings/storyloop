@@ -16,7 +16,15 @@ import { hear, tidyHeard } from "@/lib/voice-words";
  * account (lib/voice-words.ts), the same hint for the country and the same allowance as the website's route.
  * The sound is held for this one request and never kept.
  */
-const MAX_BYTES = 25 * 1024 * 1024;
+/**
+ * The app cuts a recording at four and a half minutes, and a note about the whole room at a little over one: about one megabyte
+ * and a third of one as it records, more when the phone has to pack it another way. Longer sound costs more, and one account
+ * could send it all day, so nothing longer is listened to.
+ */
+const MAX_BYTES = 5 * 1024 * 1024;
+const ROOM_MAX_BYTES = 2 * 1024 * 1024;
+/** What one account can ask for in 24 hours, over the allowance by the hour: far more than a day of writing, and an end to the bill. */
+const A_DAY = { note: 100, room: 300 };
 const getOpenAI = () => new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 export async function voiceToWords(request: NextRequest, { user, profile }: AppPerson): Promise<Response> {
@@ -24,15 +32,14 @@ export async function voiceToWords(request: NextRequest, { user, profile }: AppP
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
   if (!form || !file || typeof file === "string" || file.size === 0) return refuse(400, "invalid", "The recording was empty. Please try again.");
-  if (file.size > MAX_BYTES) return refuse(400, "too_large", "That recording is too long. Say it in two shorter ones.");
-
-  // A note about the whole room comes in pieces of under a minute, so it has an allowance of its own.
+  // A note about the whole room comes in pieces of about a minute, so it has an allowance of its own.
   const room = form.get("mode") === "room";
+  if (file.size > (room ? ROOM_MAX_BYTES : MAX_BYTES)) return refuse(400, "too_large", "That recording is too long. Say it in two shorter ones.");
   const allowed = await consumeRateLimit(
     room
       ? { scope: "room-transcription", key: user.id, limit: 90, windowSeconds: 60 * 60 }
       : { scope: "voice-transcription", key: user.id, limit: 30, windowSeconds: 60 * 60 },
-  );
+  ) && await consumeRateLimit({ scope: room ? "app-room-voice-day" : "app-voice-day", key: user.id, limit: room ? A_DAY.room : A_DAY.note, windowSeconds: 24 * 60 * 60 });
   if (!allowed) return refuse(429, "too_many", "That is a lot of voice notes in one hour. Try again soon, or type it.");
 
   const sent = form.get("framework");

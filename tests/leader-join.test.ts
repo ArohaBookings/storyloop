@@ -15,6 +15,11 @@ test("a verified address is a Google identity on the same address, or a link sig
   assert.equal(verifiedEmailOf({ email: "jo@kowhai.nz", app_metadata: { signup_method: "link" } }), "jo@kowhai.nz");
   assert.equal(verifiedEmailOf({ email: "jo@kowhai.nz", app_metadata: {} }), null);
   assert.equal(verifiedEmailOf(null), null);
+  // A code from the inbox, typed in the app (lib/auth/prove-address.ts). It counts for that address and for no other.
+  const mark = { storyloop_address_proved_at: "2026-12-30T01:00:00Z", storyloop_proved_address: "jo@kowhai.nz" };
+  assert.equal(verifiedEmailOf({ email: "jo@kowhai.nz", app_metadata: { signup_method: "email", ...mark } }), "jo@kowhai.nz", "they have read a letter sent there");
+  assert.equal(verifiedEmailOf({ email: "other@kowhai.nz", app_metadata: { signup_method: "email", ...mark } }), null, "the account has another address since");
+  assert.equal(verifiedEmailOf({ email: "jo@kowhai.nz", app_metadata: { storyloop_proved_address: "jo@kowhai.nz" } }), null, "an address with no date is no proof");
   assert.equal(verifiedEmailOf({ email: "" , identities: [{ provider: "google", identity_data: { email: "" } }] }), null);
 });
 

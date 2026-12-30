@@ -38,7 +38,7 @@ test("they came to join, and nothing is in the account that was there: every old
 test("they came to join, and something is in it: whose is it?", async () => {
   const { proved, login } = world({ stories: [STORY] });
   const { body } = await proved({ joining: true });
-  assert.deepEqual(body, { ok: true, whose: { madeAt: "2026-09-02T21:14:09.118Z", stories: 1, lastTitle: "More sand", lastAt: "2026-12-22T01:00:00.000Z" } });
+  assert.deepEqual(body, { ok: true, whose: { madeAt: "2026-09-02T21:14:09.118Z", stories: 1, children: 0, lastTitle: "More sand", lastAt: "2026-12-22T01:00:00.000Z" } });
   assert.equal(login().test_password, "from-before");
   assert.deepEqual((await proved({ joining: true, mine: true })).body, { ok: true });
   assert.equal(login().test_password, "from-before");
@@ -132,16 +132,22 @@ test("an address proved for one account is not proved for the next one it is giv
 });
 
 test("what a stranger set up to look in from outside stops working too", async () => {
-  // A child called Mia and a family link, made before the owner came, and no story: nothing to ask about.
+  // A family link, made before the owner came, and nothing else: nothing to ask about.
   const link = (n: number, over: Row = {}): Row => ({ id: `7d3b1c52-ffff-4000-8000-00000000000${n}`, user_id: REWA, child_id: "7d3b1c52-cccc-4000-8000-000000000001", token_hash: `h${n}`, expires_at: "2027-06-01T00:00:00Z", revoked_at: null, ...over });
   const { db, proved } = world();
   db.tables.set("family_links", [link(1), link(2, { revoked_at: "2026-12-01T00:00:00.000Z" }), link(3, { user_id: MOANA })]);
-  db.tables.set("leader_sets", [{ id: "s1", user_id: REWA, token_hash: "s", expires_at: "2027-06-01T00:00:00Z", revoked_at: null }]);
   assert.equal((await proved({ joining: true })).body.passwordEnded, true);
   const [mine, before, moanas] = db.rows("family_links");
   assert.ok(mine.revoked_at);
   assert.deepEqual([before.revoked_at, moanas.revoked_at], ["2026-12-01T00:00:00.000Z", null]);
-  assert.ok(db.rows("leader_sets")[0].revoked_at);
+  // Statements sent to a leader are what somebody may really have here with no story saved, so they are asked first, and
+  // told what is in it. Said not to be theirs, it is locked for everybody, whoever has a link.
+  const sent = world();
+  sent.db.tables.set("leader_sets", [{ id: "s1", user_id: REWA, token_hash: "s", expires_at: "2027-06-01T00:00:00Z", revoked_at: null }]);
+  sent.db.tables.set("child_profiles", [{ id: "7d3b1c52-cccc-4000-8000-000000000001", user_id: REWA, name: "Mia" }]);
+  const asked = (await sent.proved({ joining: true })).body;
+  assert.deepEqual([asked.whose.stories, asked.whose.children, asked.passwordEnded, sent.db.rows("leader_sets")[0].revoked_at], [0, 1, undefined, null]);
+  assert.equal((await sent.proved({ joining: true, mine: false })).body.locked, true);
   // Somebody who says "Yes, that was me" keeps every link their families have.
   const own = world({ stories: [STORY] });
   own.db.tables.set("family_links", [link(1)]);

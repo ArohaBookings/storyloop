@@ -1,9 +1,11 @@
 import { dbTime, loggedBy, person, setClock, startServer, uuid, type Row } from "./fixtures/app-server";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { DELETE, GET } from "../app/api/app/stories/[id]/route";
 import { GET as exportAll } from "../app/api/stories/export/route";
 import { PATCH as edit } from "../app/api/stories/[id]/route";
+import { keepFirstText } from "../lib/app/first-text";
 
 /** One story, everything on its screen, and taking it away. Made-up people only. */
 setClock("2026-12-29T00:42:00Z");
@@ -146,6 +148,19 @@ test("a story that was saved before we kept them never says somebody's changed w
   const again = room({ stories: [story({ metadata: { ...WRITER, app: "ios", editedAt: "2026-12-11T00:00:00.000Z" } })] });
   await save(again, { story: CHANGED });
   assert.equal(await firstText(again), TEXT);
+});
+
+test("a change made on the website keeps no copy of the old words, and afterwards nobody's words are taken for the writer's", async () => {
+  const website = (details: Row, next: string) => keepFirstText({ text: TEXT, details }, next, false);
+  assert.deepEqual(website({ ...WRITER }, CHANGED), {}, "as it was before the app");
+  assert.deepEqual(website({ ...WRITER, app: "ios" }, TEXT), {}, "the same words again");
+  assert.deepEqual(website({ ...WRITER, app: "ios", firstText: TEXT }, CHANGED), {}, "kept already, by the app");
+  // Written or ticked in the app, changed on the website: only that is written down, and none of the words.
+  assert.deepEqual([website({ ...WRITER, app: "ios" }, CHANGED), website({ ...WRITER, asWritten: true }, CHANGED)], [{ asWritten: false }, { asWritten: false }]);
+  const since = room({ stories: [story({ metadata: { ...WRITER, app: "ios", asWritten: false, editedAt: "2026-12-11T00:00:00.000Z" } })] });
+  await save(since, { story: CHANGED });
+  assert.equal(await firstText(since), null);
+  assert.match(readFileSync("app/api/stories/[id]/route.ts", "utf8"), /\.\.\.keepFirstText\(.*, appPlatform\(request\.headers\) === "ios"\),/);
 });
 
 test("two changes at once keep the same first words", async () => {
