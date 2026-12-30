@@ -3,6 +3,7 @@ import { NEWEST, withAnOwner, withChild } from "@/lib/app/children";
 import type { AppPerson } from "@/lib/app/guard";
 import { asList, asRecord, asText, howMany, rows } from "@/lib/app/reading";
 import { fold } from "@/lib/child-names";
+import { looksLikeAName } from "@/lib/whole-room";
 import { buildCurriculumCompass } from "@/lib/curriculum-compass";
 import { storiesOf } from "@/lib/following-on";
 import { normalizeAnyFramework, type AnyFrameworkId } from "@/lib/international-frameworks";
@@ -55,12 +56,13 @@ const ONLY_A_NAME = "name:";
 /**
  * The website's board knows a child by a number, or by the first word of the name: "Te Ao" is "Te", and Mia R's stories are
  * put with Mia T's. In the app most children are only a name, so each is given a number for the sums, by the whole name,
- * and it is taken off again. A name that two saved children share stays by itself, and nobody guesses. Pure.
+ * and it is taken off again. A name that two saved children share stays by itself, and nobody guesses. "Mia and Tama" and
+ * "The group" are no child, here as in the class list: those stories are counted in the year and under nobody. Pure.
  */
 export function boardOf(children: YearChild[], stories: YearStory[], when: Date) {
   const key = (name: string | null) => fold(name ?? "").replace(/\s+/g, " ");
   const saved = new Set(children.map((child) => key(child.name)));
-  const own = withChild(stories, children).map((story) => (story.child_id || !key(story.child_name) || saved.has(key(story.child_name)) ? story : { ...story, child_id: `${ONLY_A_NAME}${key(story.child_name)}` }));
+  const own = withChild(stories, children).map((story) => (!story.child_id && !looksLikeAName(story.child_name ?? "") ? { ...story, child_name: null } : story.child_id || !key(story.child_name) || saved.has(key(story.child_name)) ? story : { ...story, child_id: `${ONLY_A_NAME}${key(story.child_name)}` }));
   // The oldest story comes first, so the name is spelled as it was the last time.
   const named = new Map(own.flatMap((story): Array<[string, YearChild]> => (story.child_id?.startsWith(ONLY_A_NAME) ? [[story.child_id, { id: story.child_id, name: (story.child_name ?? "").replace(/\s+/g, " ").trim(), age_group: null, interests: [], home_languages: [] }]] : [])));
   const board = buildYearBoard([...children, ...named.values()], own, when);

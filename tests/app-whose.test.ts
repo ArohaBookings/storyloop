@@ -194,6 +194,9 @@ test("the year: whole names, everybody counted, and nobody put with somebody els
   assert.deepEqual(seen(apart), [["Mia T", "t", 2], ["Mia R", null, 3]]);
   assert.deepEqual([apart.ready, apart.children], [1, 2]);
 
+  const pair = boardOf([], [...wrote("Mia and Tama", 2), ...wrote("Mia", 1), ...wrote("The group", 1)], when);
+  assert.deepEqual([seen(pair), pair.stories], [[["Mia", null, 1]], 4], "a pair and a group are no child, and their stories are still in the year");
+
   const twins = boardOf([child("a", "Ruby"), child("b", "Ruby")], [...wrote("Ruby", 2), ...wrote("Ruby", 1, "a")], when);
   assert.deepEqual(seen(twins), [["Ruby", "b", 0], ["Ruby", "a", 1], ["Ruby", null, 2]], "two Rubys: it stays apart, and nobody guesses");
 });
