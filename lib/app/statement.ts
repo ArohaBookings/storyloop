@@ -33,10 +33,17 @@ function firstPlace(zone: string | null, saved: string | null | undefined): Tran
   return statementFrameworkFor(saved) ?? "EYLF";
 }
 
-export async function readStatementScreen({ user, profile }: AppPerson, zone: string | null): Promise<Response> {
+/** Three a month: on a free account, and in the free week of an account's own. The same test as the website's page. Null: not counted. */
+export async function countedByMonth({ user, profile }: AppPerson): Promise<"free account" | "free week" | null> {
+  if (!ONE_FREE_STATEMENT_ON) return null;
+  if (!hasFeatureAccess(profile.plan, "transitionPack")) return "free account";
+  return !profile.plan_via_centre && (await isGatedFreeWeek(user.id, profile).catch(() => false)) ? "free week" : null;
+}
+
+export async function readStatementScreen(person: AppPerson, zone: string | null): Promise<Response> {
+  const { user, profile } = person;
   const paid = hasFeatureAccess(profile.plan, "transitionPack");
-  // The same test as the website's page: three a month on a free account, and in the free week of an account's own.
-  const counted = ONE_FREE_STATEMENT_ON && (!paid || (!profile.plan_via_centre && (await isGatedFreeWeek(user.id, profile).catch(() => false))));
+  const counted = await countedByMonth(person);
   const again = freeAgainOn(new Date()).toISOString();
   const left = counted ? await readFreeStatementsLeft(user.id) : null;
   return answer({
