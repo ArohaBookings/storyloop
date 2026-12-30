@@ -11,7 +11,7 @@ import { DELETE as unshare, GET as family, POST as share } from "../app/api/stor
 import { POST as again } from "../app/api/stories/[id]/regenerate/route";
 import { PATCH as change } from "../app/api/stories/[id]/route";
 import { GET as everything } from "../app/api/stories/export/route";
-import { POST as wall } from "../app/api/wall/route";
+import { POST as makeCard } from "../app/api/wall/route";
 import { boardOf } from "../lib/app/over-time";
 import { nextStepsOf, withEveryQuote } from "../lib/app/story-page";
 import { childWordsOf } from "../lib/check-my-story";
@@ -36,6 +36,7 @@ const room = (stories: Row[], more: Record<string, Row[]> = {}) => startServer({
   tables: { profiles: [{ id: PANIA.id, email: PANIA.email, full_name: "Pania", plan: "educator_pro", subscription_status: "active", story_preferences: { defaultFramework: "NZ" } }], child_profiles: [{ id: TAMA, user_id: PANIA.id, name: "Tama" }], family_links: [link], stories, ...more },
 });
 type Room = ReturnType<typeof room>;
+const wall = async (request: Parameters<typeof makeCard>[0]) => (await makeCard(request)) as Response;
 const at = { params: { id: STORY } };
 const send = (server: Room, body: Row = {}, extra = {}) => server.as(PANIA).post(`/api/stories/${STORY}/family`, share, body, { ...at, ...extra });
 const see = (server: Room, extra = {}) => server.as(PANIA).get(`/api/stories/${STORY}/family`, family, { ...at, ...extra });
