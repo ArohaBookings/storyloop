@@ -6,7 +6,6 @@ import { POST as photoRoute } from "../app/api/app/first-story/photo/route";
 import { POST as firstStory } from "../app/api/app/first-story/route";
 import { POST as voiceRoute } from "../app/api/app/first-story/voice/route";
 import { POST as generate } from "../app/api/generate/route";
-import { POST as transcribe } from "../app/api/transcribe/route";
 import { FIRST } from "../lib/app/first-gate";
 import { firstPhoto } from "../lib/app/first-words";
 import { runOpen } from "../lib/app/run";
