@@ -1,7 +1,9 @@
 import "./fixtures/admin-email";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { getAccount } from "../lib/app/account";
+import { JOBS } from "../lib/job-runs";
 import { readOwner, readOwnerPeople, readOwnerPerson, reopenPerson } from "../lib/app/owner-people";
 import { CENTRE, MOANA, REWA, TUI, ask, signedInAs, told, user } from "./fixtures/app-person";
 import { MemorySupabase, type Row } from "./fixtures/memory-supabase";
@@ -30,8 +32,12 @@ function world(tables: Record<string, Row[]> = {}) {
         { event_type: "app_story_copied", user_id: REWA, session_id: "a", created_at: ago(2, 2), metadata: {} }, { event_type: "scroll_depth", user_id: REWA, session_id: "a", created_at: ago(2), metadata: {} },
         { event_type: "checkout_started", user_id: MOANA, session_id: "b", created_at: ago(1), metadata: {} },
       ],
-      stripe_webhook_events: [{ event_id: "evt_1", type: "invoice.paid", user_id: REWA, amount: 2100, currency: "nzd", summary: "Paid NZ$21.00", stripe_created_at: ago(15), processing_status: "processed" }],
-      email_events: [{ id: "e1", email_type: "welcome", user_id: REWA, recipient: "rewa@example.nz", subject: "Welcome, Rewa", delivery_status: "delivered", sent_at: ago(90) }],
+      stripe_webhook_events: [{ event_id: "evt_1", type: "invoice.paid", user_id: REWA, amount: 2100, currency: "nzd", summary: "Paid NZ$21.00", stripe_created_at: ago(15), processing_status: "processed" },
+        // Stripe says every payment twice, a second apart.
+        { event_id: "evt_2", type: "invoice.payment_succeeded", user_id: REWA, amount: 2100, currency: "nzd", summary: "Paid NZ$21.00", stripe_created_at: ago(15), processing_status: "processed" }],
+      email_events: [{ id: "e1", email_type: "welcome", user_id: REWA, recipient: "rewa@example.nz", subject: "Welcome, Rewa", delivery_status: "sent", sent_at: ago(90) },
+        // Held back, so it never left. The log keeps these as well, with a time.
+        { id: "e2", email_type: "weekly_tip", user_id: REWA, recipient: "rewa@example.nz", subject: "A tip", delivery_status: "skipped_frequency_cap", sent_at: ago(40) }],
       centres: [{ id: CENTRE, name: "Kererū Kindergarten" }],
       centre_members: [{ centre_id: CENTRE, user_id: REWA, role: "educator", status: "active", joined_at: ago(20) }],
       feedback_submissions: [
@@ -118,5 +124,14 @@ test("a plan from Apple's test shop is never said to be paid for", async () => {
     Object.assign(db.rows("profiles").find((one) => one.id === REWA)!, { plan_source: "apple", stripe_subscription_id: null });
     const { body } = await told(await readOwnerPerson({ person: signedInAs(db, LEO), now: () => NOW }, REWA));
     assert.match(body.plan.words, words);
+  }
+});
+
+test("every timed job notes that it ran, so the owner's page shows one that stopped", () => {
+  const crons = (JSON.parse(readFileSync("vercel.json", "utf8")) as { crons: Array<{ path: string }> }).crons.map((one) => one.path.replace("/api/cron/", "")).sort();
+  assert.deepEqual(JOBS.map((job) => job.key).sort(), crons, "every timed job in vercel.json is watched");
+  for (const job of crons) {
+    const code = readFileSync(`app/api/cron/${job}/route.ts`, "utf8");
+    for (const ok of ["true", "false"]) assert.match(code, new RegExp(`recordJobRun\\("${job}", ${ok}`), `${job} says so when it ${ok === "true" ? "ran" : "stopped"}`);
   }
 });

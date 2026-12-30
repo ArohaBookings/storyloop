@@ -115,3 +115,34 @@ begin
   delete from public.admin_audit_log; delete from private.access_codes; delete from auth.users where id in (staying, inviter, stranger); delete from public.centres where id = team;
   raise notice 'all 27 checks passed';
 end $$;
+
+-- A leader's address (app/data-sheet/page.tsx: "kept for about two days at most"). The log would not let it go, and nobody read the
+-- error: it stayed there after it had gone from leader_emails. This starts from there and runs the file. Everything is put back.
+begin;
+update public.email_events set recipient = 'nobody@example.nz' where recipient is null;
+alter table public.email_events alter column recipient set not null;
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000000f1');
+insert into public.profiles (id, email) values ('00000000-0000-4000-8000-0000000000f1', 'asked@example.test');
+insert into public.stories (id, user_id, content) values ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-0000000000f1', 'A story');
+insert into public.story_checks (id, story_id, user_id, token_hash, expires_at) values
+  ('00000000-0000-4000-8000-0000000000f3', '00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-0000000000f1', 'hash-of-this-link', now() + interval '1 day'),
+  ('00000000-0000-4000-8000-0000000000f6', '00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-0000000000f1', 'hash-of-that-link', now() + interval '1 day');
+insert into public.leader_emails (id, user_id, check_id, recipient, recipient_hash) values
+  ('00000000-0000-4000-8000-0000000000f4', '00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000f3', null, 'forgotten'),
+  ('00000000-0000-4000-8000-0000000000f5', '00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000f6', 'waiting@example.test', 'waiting');
+insert into public.email_events (email_type, user_id, recipient, metadata) values
+  ('leader_check', null, 'forgotten@example.test', '{"kind": "leader", "send_id": "00000000-0000-4000-8000-0000000000f4"}'),
+  ('leader_check', null, 'waiting@example.test', '{"kind": "leader", "send_id": "00000000-0000-4000-8000-0000000000f5"}'),
+  ('welcome', '00000000-0000-4000-8000-0000000000f1', 'asked@example.test', '{}');
+\i supabase/migrations/20261229_app_people.sql
+do $$
+begin
+  assert not exists (select 1 from public.email_events where recipient = 'forgotten@example.test'), 'an address we said was gone is still in the log';
+  assert (select count(*) from public.email_events where recipient in ('waiting@example.test', 'asked@example.test')) = 2, 'nobody else''s is touched';
+  assert (select count(*) from public.email_events where metadata->>'send_id' = '00000000-0000-4000-8000-0000000000f4') = 1, 'the row itself stays, so what was sent is still counted';
+  -- What lib/email/leader-check.ts does when the leader opens the link.
+  update public.email_events set recipient = null where metadata->>'send_id' = '00000000-0000-4000-8000-0000000000f5';
+  assert not exists (select 1 from public.email_events where recipient = 'waiting@example.test'), 'and the next one goes when it should';
+  raise notice 'all 4 checks of a leader''s address passed';
+end $$;
+rollback;

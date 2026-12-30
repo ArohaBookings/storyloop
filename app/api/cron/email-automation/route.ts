@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordJobRun } from "@/lib/job-runs";
 
 import { runLifecycleAutomation } from "@/lib/email/automation";
 import { settleAllFoundingDiscounts } from "@/lib/centre-offer";
@@ -66,9 +67,11 @@ export async function GET(request: Request) {
     // happened (P15, Nov 2026). Counts by outcome only: no address, no name.
     console.log(`[email-cron] ran ${ranAt} ${JSON.stringify({ summary: result.summary, errors: result.errors.length, founding: founding && "error" in founding ? "error" : founding ? founding.checked : null, leader, appStoreEnded })}`);
 
+    await recordJobRun("email-automation", true);
     return NextResponse.json({ ...result, founding, leader, appStoreEnded, ran_at: ranAt });
   } catch (error) {
     console.error("Email automation error:", error);
+    await recordJobRun("email-automation", false, "it stopped part way");
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Email automation failed" },
       { status: 500 }

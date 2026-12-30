@@ -14,7 +14,7 @@ import { buildLearningRecord, passportFilename, type PassportOwnWords } from "@/
 import { hasFeatureAccess } from "@/lib/plans";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { buildTermWeather } from "@/lib/term-weather";
-import { addDays, JURISDICTION_LABEL, termSoFar } from "@/lib/terms";
+import { addDays, JURISDICTION_LABEL } from "@/lib/terms";
 import { buildTransitionPack, cleanDestination, MAX_PACK_STORIES, packStoryFromRow, resolvePackSelection } from "@/lib/transition-pack";
 
 type ChildRow = {
@@ -149,12 +149,11 @@ const FALLBACK_WEEKS = 10;
 /** The report on app/(app)/children/[id]/term, from every story about the child: that page misses one written before the child was saved. */
 export async function readTermReport(person: AppPerson, id: string): Promise<Response> {
   const { supabase, user } = person;
-  const [child, { settings, today, dayOf }, children] = await Promise.all([
+  const [child, { settings, today, dayOf, term }, children] = await Promise.all([
     readChild(person, id), readServiceDay(person),
     rows<{ id: string; name: string }>(supabase.from("child_profiles").select("id, name").eq("user_id", user.id).limit(200)),
   ]);
   if (!child) return notFound("child");
-  const term = termSoFar(today, settings.jurisdiction);
   const period = term ?? { label: `the last ${FALLBACK_WEEKS} weeks`, start: addDays(today, -FALLBACK_WEEKS * 7), end: today };
   const saved = await rows<{ child_id: string | null; child_name: string | null; created_at: string; metadata: unknown }>(supabase.from("stories").select("child_id, child_name, created_at, metadata").eq("user_id", user.id)
     .gte("created_at", `${addDays(period.start, -1)}T00:00:00Z`).lte("created_at", `${addDays(period.end, WRITTEN_UP_WITHIN_DAYS)}T23:59:59Z`).order("created_at", { ascending: false }).limit(1000));

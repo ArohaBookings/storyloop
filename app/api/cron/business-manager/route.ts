@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runWeeklyReport } from "@/lib/business-manager";
+import { recordJobRun } from "@/lib/job-runs";
 
 // One model call at most per run (lib/business-manager.ts), plus Stripe and database reads.
 export const maxDuration = 120;
@@ -22,9 +23,12 @@ export async function GET(request: NextRequest) {
   try {
     const dryRun = request.nextUrl.searchParams.get("dryRun") === "1";
     const force = request.nextUrl.searchParams.get("force") === "1";
-    return NextResponse.json(await runWeeklyReport({ dryRun, force }));
+    const result = await runWeeklyReport({ dryRun, force });
+    if (!dryRun) await recordJobRun("business-manager", true);
+    return NextResponse.json(result);
   } catch (error) {
     console.error("Weekly business report failed:", error);
+    await recordJobRun("business-manager", false, "it stopped part way");
     return NextResponse.json({ error: error instanceof Error ? error.message : "failed" }, { status: 500 });
   }
 }

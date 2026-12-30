@@ -280,6 +280,13 @@ test("evidence: an educator in a centre cannot see the team's, whatever they ask
   assert.deepEqual([body.scope, body.scopes, body.pack.storyCount, body.team], ["mine", ["mine"], 2, null]);
 });
 
+test("evidence: \"this term\" is only said where the term is known to be theirs", async () => {
+  const label = async (location: string, profile: Row) => (await get(room({ stories: [story(1, HEMI, "Hēmi", "2026-12-10T01:00:00Z", {}, { location })] }, { story_preferences: {}, ...profile }), "evidence?scope=mine", evidence)).body.pack.periodLabel;
+  assert.equal(await label("NZ", {}), "Term 4 2026 and the break", "New Zealand has one calendar, and what they write says they are there");
+  assert.equal(await label("AU", {}), "Last 90 days", "Australia has eight, and nobody was asked");
+  assert.match(await label("AU", { term_settings: { jurisdiction: "QLD", followsSchoolTerms: false } }), /^Term 4 2026/);
+});
+
 test("evidence: a leader with nobody yet can look at the made-up team, and it is called that", async () => {
   const { body } = await get(team({ centres: [{ id: CENTRE, name: "Rimu Street", created_by: LEADER.id, sample_team_at: "2026-12-01T00:00:00Z" }], centre_members: [{ centre_id: CENTRE, user_id: LEADER.id, role: "owner" }] }), "evidence?scope=sample", evidence, LEADER);
   assert.deepEqual([body.scope, body.scopes, body.team], ["sample", ["mine", "sample"], null]);

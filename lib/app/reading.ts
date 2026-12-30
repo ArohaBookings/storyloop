@@ -45,5 +45,11 @@ export const asText = (value: unknown): string | null => (typeof value === "stri
 export const asList = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item.trim().length > 0) : []);
 /** No longer than this, and never cut through the middle of an emoji: the database refuses half a character, and the whole row with it. */
 export const cut = (text: string, max: number): string => text.slice(0, max).replace(/[\ud800-\udbff]$/, "");
-/** An age as the educator gave it. "Not stated" is the writer's word for none. */
-export const asAge = (value: unknown): string | null => { const age = asText(value); return age && !/^not stated$/i.test(age) ? age : null; };
+/**
+ * An age as the educator gave it. With none in the note the writer gives back the words of its own question: "Not provided" stands on
+ * 131 of the 492 stories there were on 30 December 2026. That is no age. Neither is how it was worked out.
+ */
+export const asAge = (value: unknown): string | null => {
+  const age = asText(value)?.replace(/,? \(?based on\b.*$/i, "") || null;
+  return age && (/\d/.test(age) || !/\bnot (?:stated|provided|given|known|specified)\b|^unknown$|inferred age/i.test(age)) ? age : null;
+};

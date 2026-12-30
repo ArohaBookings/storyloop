@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { stopLeaderEmails } from "@/lib/email/leader-check";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { getRuntimeSecret } from "@/lib/runtime-secrets";
 
@@ -33,7 +34,7 @@ export async function suppressAddress(input: { userId: string | null; email: str
   }
 }
 
-type Row = { id: string; user_id: string | null; recipient: string; provider_message_id: string; metadata: Record<string, unknown> | null; opened_at: string | null; clicked_at: string | null };
+type Row = { id: string; user_id: string | null; /** Empty once a leader's address has done its work. */ recipient: string | null; provider_message_id: string; metadata: Record<string, unknown> | null; opened_at: string | null; clicked_at: string | null };
 
 export async function syncDeliveryStatus({ limit = 20, now = new Date() }: { limit?: number; now?: Date } = {}): Promise<SyncResult> {
   const apiKey = await getRuntimeSecret("RESEND_API_KEY", "resend_api_key");
@@ -87,7 +88,9 @@ export async function syncDeliveryStatus({ limit = 20, now = new Date() }: { lim
         if (leader && typeof row.metadata?.send_id === "string") {
           await sb.from("leader_emails").update({ status: "bounced", recipient: null }).eq("id", row.metadata.send_id);
         }
-        await suppressAddress({ userId: leader ? null : row.user_id, email: row.recipient, reason: status, eventId: row.id });
+        if (row.recipient) await suppressAddress({ userId: leader ? null : row.user_id, email: row.recipient, reason: status, eventId: row.id });
+        // No address any more, only its mark: that is what every leader email is checked against before it goes.
+        else if (leader && typeof row.metadata?.send_id === "string") await stopLeaderEmails(row.metadata.send_id);
         suppressed += 1;
       }
     } catch (syncError) {

@@ -138,7 +138,8 @@ alter table public.profiles drop constraint if exists profiles_id_fkey;
 alter table public.profiles add constraint profiles_id_fkey foreign key (id) references auth.users(id) on delete cascade;
 alter table public.stories drop constraint if exists stories_user_id_fkey;
 alter table public.stories add constraint stories_user_id_fkey foreign key (user_id) references public.profiles(id) on delete cascade;
-alter table public.email_events add column if not exists recipient text;
+-- As it stands live: the log has never let an address go.
+alter table public.email_events add column if not exists recipient text not null default 'nobody@example.nz';
 create table if not exists public.feedback_submissions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references public.profiles(id) on delete set null,

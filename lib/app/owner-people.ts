@@ -124,8 +124,10 @@ export const readOwnerPerson = (deps: OwnerDeps & { now: () => Date } = { ...LIV
     rows<{ created_at: string }>(admin.from("stories").select("created_at").eq("user_id", id).order("created_at", { ascending: false }).limit(1000)),
     howMany(admin.from("stories").select("id", { count: "exact", head: true }).eq("user_id", id)),
     rows<{ event_type: string; created_at: string }>(admin.from("page_events").select("event_type, created_at").eq("user_id", id).order("created_at", { ascending: false }).limit(400)),
-    rows<{ type: string | null; summary: string | null; stripe_created_at: string | null; received_at: string | null }>(admin.from("stripe_webhook_events").select("type, summary, stripe_created_at, received_at").eq("user_id", id).order("received_at", { ascending: false }).limit(60)),
-    rows<{ email_type: string; sent_at: string }>(admin.from("email_events").select("email_type, sent_at").eq("user_id", id).order("sent_at", { ascending: false }).limit(60)),
+    // Stripe says every payment twice, under two names. The totals count invoice.paid, and so does this.
+    rows<{ type: string | null; summary: string | null; stripe_created_at: string | null; received_at: string | null }>(admin.from("stripe_webhook_events").select("type, summary, stripe_created_at, received_at").eq("user_id", id).neq("type", "invoice.payment_succeeded").order("received_at", { ascending: false }).limit(60)),
+    // The log keeps the ones that were held back as well, with a time.
+    rows<{ email_type: string; sent_at: string }>(admin.from("email_events").select("email_type, sent_at").eq("user_id", id).eq("delivery_status", "sent").order("sent_at", { ascending: false }).limit(60)),
     row<{ centre_id: string; role: string }>(admin.from("centre_members").select("centre_id, role").eq("user_id", id).eq("status", "active").maybeSingle()),
   ]);
   const centre = member && (await row<{ name: string }>(admin.from("centres").select("name").eq("id", member.centre_id).maybeSingle()));

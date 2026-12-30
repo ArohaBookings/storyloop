@@ -271,6 +271,19 @@ test("the term report follows the place they chose", async () => {
   assert.equal(body.termStart, "2026-10-05");
 });
 
+// 47 of the 138 accounts on 30 December 2026 write for New Zealand and never saved a curriculum. Nobody has chosen a state yet.
+test("a term is only named where it is known: from what they write for New Zealand, and in Australia once they chose their state", async () => {
+  const told = async (location: string | null, profile: Row = {}) => {
+    const { body } = await seeTerm(room({ stories: [story(1, HEMI, "Hēmi", "2026-12-10T01:00:00Z", { location })], profiles: [{ id: PANIA.id, plan: "educator_pro", subscription_status: "active", ...profile }] }));
+    return [body.usesTermDates, body.termLabel, body.termStart, body.storiesInTerm];
+  };
+  assert.deepEqual(await told("NZ"), [true, "Term 4 2026 and the break", "2026-10-12", 1]);
+  const [uses, label, , counted] = await told("AU");
+  assert.deepEqual([uses, label, counted], [false, "the last 10 weeks", 1], "not somebody else's state");
+  assert.equal((await told("AU", { term_settings: { jurisdiction: "NSW", followsSchoolTerms: false } }))[0], true, "the same dates, once they are theirs");
+  assert.deepEqual((await told("AU", { story_preferences: { defaultFramework: "NZ" } })).slice(0, 2), [true, "Term 4 2026 and the break"], "what they saved goes before what they wrote last");
+});
+
 test("a tool that is not on the plan says so in the app's own words, and offers it only when the app can sell it", async () => {
   const { status, body } = await seeTerm(room({}, "educator"));
   assert.equal(status, 403);

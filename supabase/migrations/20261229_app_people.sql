@@ -9,7 +9,8 @@
 --    message, so a message Apple sends twice counts once.
 -- 3. referrals: a colleague who deletes their account no longer takes away the free
 --    month somebody earned by inviting them.
--- 4. forget_person(): everything a deleted account leaves behind that does not go
+-- 4. email_events.recipient: an address may leave the log, as we say it does.
+-- 5. forget_person(): everything a deleted account leaves behind that does not go
 --    with it by itself, in one step that happens whole or not at all.
 --
 -- Reached through the service role only. Safe to run twice, and safe before or
@@ -123,7 +124,16 @@ alter table public.referrals drop constraint if exists referrals_referred_user_i
 alter table public.referrals add constraint referrals_referred_user_id_fkey
   foreign key (referred_user_id) references auth.users(id) on delete set null;
 
--- ---------------------------------------------------------------- 4. deleting an account
+-- ---------------------------------------------------------------- 4. an address that has done its work
+-- /data-sheet and /privacy say that a leader's address is deleted as soon as nothing more will be sent to it.
+-- leader_emails lets it go. This log did not: the column could not be empty, so every one of those updates
+-- failed, and nobody read the answer (found on 30 December 2026). First the column, then the ones already due.
+alter table public.email_events alter column recipient drop not null;
+update public.email_events e set recipient = null
+from public.leader_emails l
+where e.metadata->>'send_id' = l.id::text and l.recipient is null and e.recipient is not null;
+
+-- ---------------------------------------------------------------- 5. deleting an account
 -- p_proved: Google or Apple says the address is theirs. Joining by email asks for no
 -- proof, so somebody could join with another person's address and delete the account
 -- to destroy what was sent to its real owner. Without proof, what is still open at

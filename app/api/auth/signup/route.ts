@@ -2,6 +2,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { isAdminEmail } from "@/lib/admin-session";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { getOrCreateReferralCode, recordReferralSignup } from "@/lib/referrals";
+import { appPlatform } from "@/lib/supabase/app-token";
 import { createClient } from "@/lib/supabase/server";
 import { getOrCreateProfile } from "@/lib/supabase/profiles";
 import { incrementAccessCodeRedemption, resolveAccessCode } from "@/lib/access-codes";
@@ -15,16 +16,22 @@ import { verifyPass } from "@/lib/auth/human-pass";
 import { DISPOSABLE_EMAIL_MESSAGE, isDisposableEmail } from "@/lib/auth/disposable-email";
 
 const ALLOWED_PLANS = new Set(["free", "educator", "centre"]);
+/**
+ * A leader invites the team, and in the staff room they all open the app: one wifi is one address, and the largest
+ * plan is 25 people (30 Dec 2026). Counted apart from the website's eight. The quiet check below stands before each.
+ */
+const APP_JOINS_AN_HOUR = 25;
 
 export async function POST(request: NextRequest) {
   try {
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
       ?? request.headers.get("x-real-ip")
       ?? "unknown";
+    const fromApp = appPlatform(request.headers) !== null;
     const allowed = await consumeRateLimit({
-      scope: "signup",
+      scope: fromApp ? "signup-app" : "signup",
       key: ip,
-      limit: 8,
+      limit: fromApp ? APP_JOINS_AN_HOUR : 8,
       windowSeconds: 60 * 60,
     });
     if (!allowed) {

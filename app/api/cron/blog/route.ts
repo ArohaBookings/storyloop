@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { recordJobRun } from "@/lib/job-runs";
 import { writeNextGuide } from "@/lib/ai/blog-writer";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { recentlyChanged, submitToIndexNow } from "@/lib/indexnow";
@@ -90,9 +91,16 @@ export async function GET(request: NextRequest) {
     const dry = await writeNextGuide({ dryRun: true });
     return NextResponse.json({ dryRun: dry, changedPages: recentlyChanged(await sitemap().catch(() => [])) });
   }
-  const response = await publishNext();
+  let response: NextResponse;
+  try {
+    response = await publishNext();
+  } catch (error) {
+    await recordJobRun("blog", false, "it stopped part way");
+    throw error;
+  }
   const changedPages = await submitChangedPages();
   const body = await response.json().catch(() => ({}));
+  await recordJobRun("blog", true);
   return NextResponse.json({ ...body, changedPages }, { status: response.status });
 }
 

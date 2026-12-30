@@ -13,7 +13,7 @@ import { buildPlanningBoard } from "@/lib/planning-board";
 import { hasFeatureAccess } from "@/lib/plans";
 import { sampleCountryFor, sampleEvidence } from "@/lib/sample-team";
 import { createAdminSupabase } from "@/lib/supabase/admin";
-import { addDays, termSoFar } from "@/lib/terms";
+import { addDays } from "@/lib/terms";
 
 /**
  * The pages a centre's leader opens (29 December 2026): planning, evidence and
@@ -108,9 +108,9 @@ export async function readEvidence(person: AppPerson, asked: URLSearchParams): P
   const scope = pickTeamViewScope(asked.get("scope"), scopes);
   if (!scope) return lockedTool("evidencePack");
   const period = PERIODS.find((one) => one === asked.get("period")) ?? "term";
-  const { settings, today, dayOf } = await readServiceDay(person);
+  const { today, dayOf, term: now } = await readServiceDay(person);
   // "This term" only means something where the calendar knows the term: with none, the last 90 days, and it says so.
-  const term = period === "term" ? termSoFar(today, settings.jurisdiction) : null;
+  const term = period === "term" ? now : null;
   const window = term
     ? { periodStart: term.start, periodEnd: term.end, periodLabel: term.label }
     : { periodStart: addDays(today, period === "year" ? -365 : -90), periodEnd: today, periodLabel: period === "year" ? "Last 12 months" : "Last 90 days" };
