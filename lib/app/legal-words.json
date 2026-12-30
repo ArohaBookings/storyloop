@@ -1,0 +1,106 @@
+{
+ "terms": {
+  "title": "Terms",
+  "dated": "Last updated 30 December 2026",
+  "parts": [
+   {
+    "title": "Using StoryLoop",
+    "text": "By using StoryLoop, with or without an account, you agree to these terms. If you use StoryLoop for a centre or an organisation, you confirm you have authority to agree for them."
+   },
+   {
+    "title": "What StoryLoop is",
+    "text": "StoryLoop writes draft learning stories from the observations you give it. They are drafts, so you must review, edit and use your own professional judgement before you share them with families or anyone else. StoryLoop does not give legal or educational advice."
+   },
+   {
+    "title": "Plans bought in this app",
+    "text": "The free plan gives you 3 learning stories a month. Educator and Educator Pro are for one person. Centre Starter is for a team of up to 10 educators, and Centre Growth for up to 25. All four are monthly subscriptions. Payment is taken from your Apple Account when you confirm, or at the end of the 7 days free if Apple offers them to you. The plan renews by itself every month at the price shown, unless you stop it at least 24 hours before the month ends. You can stop or change it at any time in Settings on your device: tap your name, then Subscriptions. It stays open until the end of the month you have paid for. Apple handles payments and refunds."
+   },
+   {
+    "title": "Your content",
+    "text": "You own everything you put into StoryLoop: your observations, the names you type and the stories written from them. We only use it to provide the service. You can take a copy of it or delete it at any time."
+   },
+   {
+    "title": "Fair use",
+    "text": "Do not write about children you do not have authority to document. Do not try to take apart, copy or resell the AI behind StoryLoop. Do not share your account with people outside your centre."
+   },
+   {
+    "title": "Drafts written by AI",
+    "text": "Every learning story is a draft. You are responsible for it being right before it is shared. StoryLoop is not liable for errors or omissions in what it writes. Always read a story before you share it with a family or a regulator."
+   },
+   {
+    "title": "Keeping it running",
+    "text": "We work to keep StoryLoop running, but cannot promise it will never stop. We tell you about planned work where we can."
+   },
+   {
+    "title": "Liability",
+    "text": "As far as the law allows, our liability is limited to the amount you paid in the 12 months before the claim. We are not liable for indirect or consequential damages. This does not affect your rights under Australian Consumer Law or the New Zealand Consumer Guarantees Act."
+   },
+   {
+    "title": "Closing an account",
+    "text": "You can delete your account at any time: Me, then Settings, then Delete my account. We may close accounts that break these terms or are used for fraud."
+   },
+   {
+    "title": "Apple",
+    "text": "These terms are between you and StoryLoop, not Apple. Apple is not responsible for StoryLoop or what it writes. Apple's own standard licence for apps applies as well."
+   },
+   {
+    "title": "The law, and how to reach us",
+    "text": "These terms follow the laws of New Zealand, and disputes are settled in New Zealand courts. Questions: ariacareapp@gmail.com"
+   }
+  ]
+ },
+ "privacy": {
+  "title": "Privacy",
+  "dated": "Last updated 30 December 2026",
+  "parts": [
+   {
+    "title": "In short",
+    "text": "To write a story, StoryLoop sends your note to an AI. It does not sell your information, shows no advertising in this app, and does not follow you across other companies' apps or websites. This page is about the app. StoryLoop is a New Zealand business."
+   },
+   {
+    "title": "What we collect",
+    "text": "Your name, your email address, and your password in scrambled form if you use one. Your plan, and whether it is running. If you pick a writing day, the day and your time zone. The observations you write, say or photograph, the learning stories written from them, and the children you add. If you invite your team, or ask us to email your leader, the names and email addresses you give us for that. Your internet address, scrambled and for one day, so that the free stories are shared fairly. Before you have an account, a random number this app makes for your device, always scrambled, so that your first free stories are counted fairly and we can see what gets used. Which parts of StoryLoop you use, counted and never with your words, so we can see what works and fix what does not. You can switch the counting off: Me, then Settings."
+   },
+   {
+    "title": "Children's information",
+    "text": "Anything about a child is treated as sensitive. It is stored in our database in Sydney, Australia. We ask for first names only, and ask you to leave out surnames and other details that say who a child is. We never use children's information to train AI models, never sell it and never use it for advertising. A Family link is a private address you give to one child's family: it opens only the stories you chose to share about that child, and you can cancel it at any time. If you ask a leader to check a story, the link opens that one story for 14 days or until you cancel it."
+   },
+   {
+    "title": "AI",
+    "text": "To write a story, your note is sent to OpenAI or Anthropic in the United States. These go with it: the child's first name and age group, the educators' names if you add them, and how you like your stories to sound. On Educator Pro and the centre plans, what you keep about that child goes too (interests, learning focus, the family's hopes, home languages and notes), with short summaries of that child's recent stories. Never a photo or a video of a child. The same companies write a statement or a summary, and sort a note into one for each child. While you talk, this device turns it into words by itself. The recording then goes to OpenAI to be written down better. A photo of your written notes goes to OpenAI to be read. A photo of a class list is read on this device and is not sent. OpenAI also does every translation. StoryLoop does not keep the sound or the photo. Under their business terms these companies do not train their models on what we send, and keep it only for a limited time for safety."
+   },
+   {
+    "title": "On this device",
+    "text": "Notes you have not finished, moments you caught, and stories written before you had an account wait on this device. They are for your account only, and signing out removes them. How big the words are, the night screen and Face ID are settings of this device. StoryLoop never sees your face or your fingerprint: your device only tells the app yes or no."
+   },
+   {
+    "title": "Who else handles information",
+    "text": "Supabase stores our database, on Amazon Web Services in Sydney, Australia. Vercel runs our servers. Resend delivers our emails. OpenAI and Anthropic write drafts, as described above. Apple takes the payments made in this app and tells us only which plan you have. If you have a plan you started on our website, Stripe handles its payments. If you sign in with Apple or Google, they tell us your name and email address, or a private address if you ask Apple for one."
+   },
+   {
+    "title": "Information handled overseas",
+    "text": "Your stored records stay in Sydney, but some of these companies are based in the United States or handle information there. We use companies bound by contract to protect it, in line with the New Zealand Privacy Act 2020 (principle 12) and the Australian Privacy Principles (APP 8)."
+   },
+   {
+    "title": "Keeping it safe",
+    "text": "Information is encrypted on its way and where it is stored. Database rules mean each account can only reach its own records. Only the people who run StoryLoop can reach the systems behind it."
+   },
+   {
+    "title": "Your rights",
+    "text": "You can ask to see, correct or delete your personal information at any time by writing to ariacareapp@gmail.com. We answer within 30 days. You can save your stories from the app whenever you like."
+   },
+   {
+    "title": "Deleting",
+    "text": "Me, then Settings, then Delete my account: this deletes your account, your stories and the children you added, straight away. It cannot be undone. Backups are overwritten in turn after that. If you asked us to stop emailing you, or our emails could not reach you, we keep your address on that list, because it is what stops us. If you stop paying, nothing is deleted: your stories stay, so you can come back or take them with you."
+   },
+   {
+    "title": "If you are unhappy",
+    "text": "Tell us first and we will try to put it right. You can also complain to the Office of the Privacy Commissioner in New Zealand or the Office of the Australian Information Commissioner."
+   },
+   {
+    "title": "How to reach us",
+    "text": "Questions about privacy: ariacareapp@gmail.com. StoryLoop, Ōtautahi Christchurch, New Zealand."
+   }
+  ]
+ }
+}
