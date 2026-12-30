@@ -79,7 +79,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ chil
   // The day it happened, which the iPhone app asks for. A story written on the website has only the day it was written.
   const dayOf = (at: string) => localDate(at, settings.jurisdiction) ?? at.slice(0, 10);
   // The app's page counts the stories from before the child was saved, so the file it opens has them too (lib/app/child.ts).
-  const about = appPlatform(request.headers) === "ios" ? await passportStories({ supabase, user }, childId) : (storiesRes.data ?? []);
+  const about = appPlatform(request.headers) === "ios" ? await passportStories({ supabase, user }, { id: childId, name: child.name }) : (storiesRes.data ?? []);
   const stories = about.map((row) =>
     packStoryFromRow({
       id: row.id as string,

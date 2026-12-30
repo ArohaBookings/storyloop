@@ -56,7 +56,7 @@ async function changeStory({ supabase, user }: AppPerson, id: string, work: (sto
     const story = await row<Kept>(supabase.from("stories").select(KEPT_COLUMNS).eq("id", id).eq("user_id", user.id).maybeSingle());
     const change = story && (await work(story));
     if (!story || !change) return story;
-    const asked = supabase.from("stories").update({ ...change, updated_at: new Date().toISOString() }).eq("id", id).eq("user_id", user.id);
+    const asked = supabase.from("stories").update({ updated_at: new Date().toISOString(), ...change }).eq("id", id).eq("user_id", user.id);
     if (await row((story.updated_at ? asked.eq("updated_at", story.updated_at) : asked.is("updated_at", null)).select("id").maybeSingle())) return story;
   }
   throw new Error("the story kept changing");
@@ -100,7 +100,8 @@ export async function moveStory(person: AppPerson, id: string, body: Loose | nul
     const note = await noteBehind(person, { note: (story.observations ?? "").trim(), momentId: more.momentId });
     if (note.length) await rows(supabase.from("daily_captures").update({ child_id: child.id, child_name: child.name, updated_at: new Date().toISOString() }).in("id", note).eq("user_id", user.id).select("id"));
     // Saved at last, or spelled another way: nothing about the story was wrong.
-    if (isAbout(story, child)) return { child_id: child.id, child_name: child.name };
+    // The website says "Edited" with the day by this time, and nobody has edited anything.
+    if (isAbout(story, child)) return { child_id: child.id, child_name: child.name, updated_at: story.updated_at };
 
     await cutWhatFollows(person, id, child);
     const before = isStoryId(more.sourceStoryId) ? await row<Kept>(supabase.from("stories").select(KEPT_COLUMNS).eq("id", more.sourceStoryId).eq("user_id", user.id).maybeSingle()) : null;

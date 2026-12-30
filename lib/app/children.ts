@@ -15,7 +15,8 @@ export const nameFrom = (value: unknown): string => (typeof value === "string" ?
 /** Two saved children have this name, and a name alone cannot say which. */
 export const whichChild = (name: string) => refuse(409, "which_child", `More than one of your children is called ${name}. Choose the one you mean.`);
 
-export const readProfiles = ({ supabase, user }: AppPerson) =>
+type Reader = Pick<AppPerson, "supabase" | "user">;
+export const readProfiles = ({ supabase, user }: Reader) =>
   rows<ProfileRow>(supabase.from("child_profiles").select("id, name, age_group, created_at").eq("user_id", user.id).order("name").limit(200));
 
 /** A story as the class list reads it: whose it is and when, and none of its words. */
@@ -24,7 +25,7 @@ export type NamedStory = { id: string; child_id: string | null; child_name: stri
 export type Everyone = { known: KnownChildRow[]; profiles: ProfileRow[]; stories: NamedStory[]; storyCount: number; partial: boolean };
 
 /** Everyone this person has: saved children, then the names in their own stories. The same two reads as app/api/whos-next. */
-export async function readChildren(person: AppPerson): Promise<Everyone> {
+export async function readChildren(person: Reader): Promise<Everyone> {
   const { supabase, user } = person;
   const [profiles, saved] = await Promise.all([
     readProfiles(person),
@@ -83,8 +84,19 @@ export function childOfMoment<T extends { name: string; childId: string | null }
  * written before the child was saved only carries the name, and sharing with a
  * family saves a child without going back to it. Without this the pickup brief
  * would say nothing was written down on a day there was a story. The same rule
- * as a child's own page (lib/following-on.ts storiesOf). Pure.
+ * as a child's own page (lib/following-on.ts storiesOf): a name that is on
+ * another saved child's story as well, because they were called that once, is
+ * nobody's. Pure.
  */
 export function withChild<T extends { child_id: string | null; child_name: string | null }>(saved: T[], children: Array<{ id: string; name: string }>): T[] {
-  return saved.map((one) => (one.child_id ? one : { ...one, child_id: theOneNamed(children, one.child_name)?.id ?? null }));
+  const key = (name: string | null) => fold(name ?? "").replace(/\s+/g, " ");
+  const on = new Map<string, Set<string>>();
+  for (const one of saved) if (one.child_id && one.child_name) on.set(key(one.child_name), (on.get(key(one.child_name)) ?? new Set()).add(one.child_id));
+  const meant = new Map<string, string | null>();
+  const whose = (name: string | null) => {
+    const k = key(name);
+    if (!meant.has(k)) { const one = theOneNamed(children, name); meant.set(k, one && ![...(on.get(k) ?? [])].some((id) => id !== one.id) ? one.id : null); }
+    return meant.get(k) ?? null;
+  };
+  return saved.map((one) => (one.child_id ? one : { ...one, child_id: whose(one.child_name) }));
 }

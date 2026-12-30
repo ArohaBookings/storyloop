@@ -40,7 +40,7 @@ export function tablesFromMigrations(): Map<string, Table> {
 }
 
 const read = (row: Row, column: string): unknown => {
-  const [name, inner] = column.split("->>");
+  const [name, inner] = column.split(/->>?/);
   return inner ? ((row[name] ?? {}) as Row)[inner] : row[name];
 };
 const isDate = (value: string) => /^\d{4}-\d\d-\d\dT/.test(value);
@@ -170,7 +170,7 @@ export class MemorySupabase {
     const known = tablesFromMigrations().get(name);
     if (!known || this.missing.has(name)) return { status: 404, body: { code: "PGRST205", message: `Could not find the table 'public.${name}' in the schema cache` } };
     if (this.broken.has(name)) return { status: 500, body: { code: "XX000", message: `${name} is broken` } };
-    const has = (column: string) => known.columns.has(column.split("->>")[0]) && !this.missing.has(`${name}.${column}`);
+    const has = (column: string) => known.columns.has(column.split(/->>?/)[0]) && !this.missing.has(`${name}.${column}`);
     const noColumn = (column: string): Answer => ({ status: 400, body: { code: "42703", message: `column ${name}.${column} does not exist` } });
 
     // "name:column" gives a column another name in the answer.
@@ -182,7 +182,7 @@ export class MemorySupabase {
     const pass = (row: Row) => filters.every(([column, filter]) => matches(row, column, filter)) && (!either.length || either.some(([column, filter]) => matches(row, column, filter)));
     const show = (row: Row) => {
       const columns = wanted.some(([, column]) => column === "*") ? [...known.columns].filter(has).map((column) => [undefined, column] as const) : wanted;
-      return Object.fromEntries(columns.map(([name, column]) => [name ?? column.split("->>").at(-1)!, read(row, column) ?? null]));
+      return Object.fromEntries(columns.map(([name, column]) => [name ?? column.split(/->>?/).at(-1)!, read(row, column) ?? null]));
     };
     const prefer = headers.get("prefer") ?? "";
     const finish = (rows: Row[], status: number): Answer => {

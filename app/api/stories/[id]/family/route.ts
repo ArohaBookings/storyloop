@@ -77,7 +77,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       if (!now) return NextResponse.json({ error: "Story not found." }, { status: 404 });
       // The whole name or nobody: never another child's family. One that is shared already is only made new again, for whoever
       // reads it now: that moves nobody, and without it their translation would be gone after a change.
-      childId = (await whoseStory(person, id, { picked: childId, save: true })) ?? (now.shared ? now.child?.id : undefined);
+      childId = (await whoseStory(person, id, { picked: childId, save: true, own: body?.own === true })) ?? (now.shared ? now.child?.id : undefined);
       if (!childId) return NextResponse.json({ error: "Which child is this story about?", needsChild: true }, { status: 400 });
     }
     const result = await shareStoryWithFamily(user.id, id, childId);

@@ -5,8 +5,7 @@ import { getAccessProfile } from "@/lib/supabase/profiles";
 import { hasFeatureAccess } from "@/lib/plans";
 import { buildWallCard, generateWallCode, isWallCode, type PublicWallCard, type ScrubReport } from "@/lib/wall-card";
 import { translateWallCard } from "@/lib/wall-translate";
-import { appPlatform } from "@/lib/supabase/app-token";
-import { isFirstName, looksLikeAName } from "@/lib/whole-room";
+import { childrenInNote, isFirstName, looksLikeAName } from "@/lib/whole-room";
 
 /**
  * Creating, publishing and revoking wall cards.
@@ -90,14 +89,15 @@ export async function POST(request: NextRequest) {
   const metadata = readMetadata(story.metadata);
   const names = (children ?? []).map((c) => String(c.name ?? "")).filter(Boolean);
   const title = typeof metadata.storyTitle === "string" ? metadata.storyTitle : null;
-  // The app promises that the names are taken out first, and there a child may be only the name on this story. One name and
-  // never a pair, or every "and" would go too. With no saved child at all the card is held back, as it always was.
-  const fromApp = appPlatform(request.headers) === "ios";
+  // Most children are only a name on a story, and the first word of a sentence is never flagged. So the children in the story
+  // are looked for as the note reader does it (lib/whole-room.ts), and taken out like the saved ones. One name each and never a
+  // pair, or every "and" would go too. With no saved child at all the card is held back, as it always was.
+  const text = typeof story.story_text === "string" ? story.story_text : "";
   const only = String(story.child_name ?? "").trim();
-  if (fromApp && names.length && looksLikeAName(only)) names.push(only);
+  if (names.length) names.push(...(looksLikeAName(only) ? [only] : []), ...childrenInNote(text, { known: names.map((name) => ({ name })) }).map((child) => child.name));
   const build = buildWallCard({
     storyText: typeof story.story_text === "string" ? story.story_text : "",
-    title: fromApp && title && namesSomebody(title) ? null : title,
+    title: title && namesSomebody(title) ? null : title,
     outcomes: Array.isArray(story.outcomes) ? story.outcomes.filter((o): o is string => typeof o === "string") : [],
     dispositions: Array.isArray(metadata.learningDispositions)
       ? metadata.learningDispositions.filter((d): d is string => typeof d === "string")

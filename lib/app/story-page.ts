@@ -125,8 +125,10 @@ export function storyPage(saved: PageRow, around: Around, plan: string | null) {
   const familyQuestion = asText(more.familyQuestion);
   const learningSummary = asText(more.learningSummary);
   const ticks = asRecord(more.reviewChecklist);
-  const kept = childWordsOf(saved.story_text, note, { everyQuote: true });
-  const own = checkMyStory({ story: saved.story_text, note, outcomes, curriculumLinks, childName: saved.child_name });
+  // What they answered to the writer's question went to the writer and not into the note. It is their words just the same.
+  const told = [note, ...asList(more.clarificationAnswers)].join("\n");
+  const kept = childWordsOf(saved.story_text, told, { everyQuote: true });
+  const own = checkMyStory({ story: saved.story_text, note: told, outcomes, curriculumLinks, childName: saved.child_name });
   const may = (feature: Parameters<typeof hasFeatureAccess>[1]) => hasFeatureAccess(plan, feature);
   const access = {
     layouts: may("exportPacks"), wallCards: may("wallCards"), familyPack: may("familyConnectionPack"), assistant: may("storyAssistant"),

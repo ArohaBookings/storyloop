@@ -2,7 +2,7 @@ import { nameFrom, readProfiles } from "@/lib/app/children";
 import type { AppPerson } from "@/lib/app/guard";
 import { moveStory } from "@/lib/app/move";
 import { asAge, row } from "@/lib/app/reading";
-import { sameName } from "@/lib/child-names";
+import { sameName, spokenName } from "@/lib/child-names";
 import { isStoryId } from "@/lib/following-on-server";
 import { looksLikeAName } from "@/lib/whole-room";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -17,11 +17,14 @@ type Named = { child_id: string | null; child_name: string | null; age_group: st
  * is the whole name, with or without its macrons, or nobody. The story hangs on the child afterwards. Without that, "it goes
  * along when you next write about Tama" is not true: the writer reads only stories that hang on a saved child.
  *
- * `picked` is who they chose themselves. With `save`, a child who is only a name is saved now, which sharing always did.
- * Null when nobody can tell: there is no name, or more than one child's, two children have it, or it is with a family of another name. Then the app asks
+ * "Tama" when there is a Tama and a Tama R could be either: an older story often is. It is asked, as it always was.
+ *
+ * `picked` is who they chose themselves. With `save`, a child who is only a name is saved now, which sharing always did, when
+ * nobody saved is called that. `own`: they were asked, and it is a child of that name whom nobody has saved.
+ * Null when nobody can tell: there is no name, or more than one child's, two children could be meant, or it is with a family of another name. Then the app asks
  * which child it is.
  */
-export async function whoseStory(person: AppPerson, storyId: string, { picked, save }: { picked?: unknown; save: boolean }): Promise<string | null> {
+export async function whoseStory(person: AppPerson, storyId: string, { picked, save, own = false }: { picked?: unknown; save: boolean; own?: boolean }): Promise<string | null> {
   const { supabase, user } = person;
   if (!isStoryId(storyId)) return null;
   const story = await row<Named>(supabase.from("stories").select("child_id, child_name, age_group").eq("id", storyId).eq("user_id", user.id).maybeSingle());
@@ -38,9 +41,9 @@ export async function whoseStory(person: AppPerson, storyId: string, { picked, s
     // Shared before: the child whose family reads it, when that can be. "Tama R" with Tama's family is the website's first
     // word at work, or a name that was changed since. It stays as it is: nobody is moved for it, and nobody is saved.
     if (share) id = !name || called.some((child) => child.id === share.child_id) ? share.child_id : null;
-    else if (called.length === 1) id = called[0].id;
+    else if (called.length === 1 && saved.filter((child) => sameName(spokenName(child.name), name)).length < 2) id = called[0].id;
     // "Mia and Tama" and "The group" are on stories too, and are nobody to save.
-    else if (looksLikeAName(name) && !called.length && save) id = (await row<{ id: string }>(supabase.from("child_profiles").insert({ user_id: user.id, name, age_group: asAge(story.age_group), updated_at: new Date().toISOString() }).select("id").single()))?.id ?? null;
+    else if (save && !called.length && looksLikeAName(name) && (own || !saved.some((child) => sameName(spokenName(child.name), spokenName(name))))) id = (await row<{ id: string }>(supabase.from("child_profiles").insert({ user_id: user.id, name, age_group: asAge(story.age_group), updated_at: new Date().toISOString() }).select("id").single()))?.id ?? null;
   }
   return id && (await moveStory(person, storyId, { childId: id })).ok ? id : null;
 }

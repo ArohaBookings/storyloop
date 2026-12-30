@@ -59,7 +59,7 @@ export async function writeFirstStory(request: NextRequest): Promise<Response> {
     const said = { basicDraft: Boolean(result.aiUnavailable), ...Object.fromEntries(ANSWERED.map((key) => [key, result[key]])) };
     const name = childName || result.childNameUsed || null;
     const observedAt = whenItHappened(sent.observedAt);
-    const page = await pageOf("first story", rowFromWriter(said, { note, childName: name, childId: null, ageGroup: asAge(ageGroup) ?? asAge(result.childAge), framework, more: observedAt ? { observedAt } : {} }), null);
+    const page = await pageOf("first story", rowFromWriter(said, { note: [note, ...answers].join("\n"), childName: name, childId: null, ageGroup: asAge(ageGroup) ?? asAge(result.childAge), framework, more: observedAt ? { observedAt } : {} }), null);
     return answer({ ...said, childName: name, framework, left: place.left, page });
   } catch (error) {
     await place.giveBack();

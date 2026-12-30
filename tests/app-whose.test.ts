@@ -45,13 +45,40 @@ const childNamed = (server: Room, name: string) => server.tables.child_profiles.
 
 // ---- Whose family. ----
 
-test("a story about Tama R never goes to Tama's family: Tama R is saved as a child of his own", async () => {
+test("a story about Tama R never goes to Tama's family: the app asks, and a child of his own is an answer", async () => {
   const server = room([story(1, "Tama R")]);
-  const { status, body } = await send(server);
+  const asked = await send(server);
+  assert.deepEqual([asked.status, asked.body.needsChild, server.tables.family_shares.length, server.tables.child_profiles.length], [400, true, 0, 1], "they may be one child, and nobody guesses");
+  const { status, body } = await send(server, { own: true });
   assert.deepEqual([status, body.shared, body.child.name, body.family.links.length], [200, true, "Tama R", 0]);
   assert.deepEqual(server.tables.family_shares.map((row) => row.child_id), [childNamed(server, "Tama R")]);
   assert.notEqual(childNamed(server, "Tama R"), TAMA);
   assert.equal(kept(server).child_id, childNamed(server, "Tama R"), "and the story hangs on him from now on");
+});
+
+test("two children called Tama: an old story that only says Tama could be either, so a look moves nothing and a share asks", async () => {
+  const FIRST = uuid(2, "c");
+  const world = () => room([story(1, "Tama")], { child_profiles: [{ id: FIRST, user_id: PANIA.id, name: "Tama R" }, { id: TAMA, user_id: PANIA.id, name: "Tama" }] });
+  const looked = world();
+  assert.deepEqual([(await see(looked)).body.child, kept(looked).child_id], [null, null]);
+  const asked = await send(looked);
+  assert.deepEqual([asked.status, asked.body.needsChild, looked.tables.family_shares.length], [400, true, 0]);
+  assert.equal((await send(looked, { childId: FIRST })).body.child.id, FIRST);
+  const full = room([story(1, "Tama R")], { child_profiles: [{ id: FIRST, user_id: PANIA.id, name: "Tama R" }, { id: TAMA, user_id: PANIA.id, name: "Tama" }] });
+  assert.equal((await send(full)).body.child.id, FIRST, "with the letter on it there is no doubt");
+});
+
+test("Mia, when only Mia T is saved: asked, and no second Mia is made without a word", async () => {
+  const server = room([story(1, "Mia")], { child_profiles: [{ id: TAMA, user_id: PANIA.id, name: "Mia T" }] });
+  assert.deepEqual([(await send(server)).status, server.tables.child_profiles.length], [400, 1]);
+  assert.equal((await send(server, { childId: TAMA })).body.child.id, TAMA);
+});
+
+test("putting the child on a story is not an edit: the website would say so with the day", async () => {
+  const server = room([story(1, "Tama")]);
+  const before = kept(server).updated_at;
+  await see(server);
+  assert.deepEqual([kept(server).child_id, new Date(String(kept(server).updated_at)).toISOString()], [TAMA, new Date(String(before)).toISOString()]);
 });
 
 test("Te Ao is not Te Aroha", async () => {
@@ -92,7 +119,8 @@ test("shared on the website with a family of another name: it stays as it is, no
   assert.deepEqual([body.shared, body.child.name, kept(server).child_id, kept(server).child_name], [true, "Tama", null, "Tama R"], "what is true, so that it can be stopped");
   assert.deepEqual([(await send(server)).status, server.tables.child_profiles.length, server.tables.family_shares.map((row) => row.child_id), kept(server).child_id], [200, 1, [TAMA], null], "shared again after a change: the same family, and nobody is moved");
   await server.as(PANIA).delete(`/api/stories/${STORY}/family`, unshare, at);
-  assert.equal((await send(server)).body.child.name, "Tama R", "stopped, and shared again: now with a child of his own");
+  assert.equal((await send(server)).status, 400, "stopped, and shared again: now it is asked");
+  assert.equal((await send(server, { own: true })).body.child.name, "Tama R");
   assert.deepEqual(server.tables.family_shares.map((row) => row.child_id), [childNamed(server, "Tama R")]);
 });
 
@@ -147,6 +175,9 @@ test("the passport has the stories from before the child was saved, on the page 
   const file = async (extra = {}) => JSON.parse(/id="learning-record">\n([\s\S]*?)\n<\/script>/.exec((await server.as(PANIA).get(`/api/passport/${TAMA}`, passportFile, { params: { childId: TAMA }, ...extra })).text)?.[1] ?? "null");
   assert.deepEqual(await file(), body.record);
   assert.equal((await file(ELSEWHERE)).period.storyCount, 1, "the website's file is what it was");
+  // The first Tama is Tama R now, and one of his stories still says Tama: then the ones with only the name could be his.
+  const renamed = room([story(1, "Tama"), story(2, "Tama", { child_id: uuid(2, "c") }), story(3, "Tama", { child_id: TAMA })], { child_profiles: [{ id: uuid(2, "c"), user_id: PANIA.id, name: "Tama R" }, { id: TAMA, user_id: PANIA.id, name: "Tama" }] });
+  assert.equal((await renamed.as(PANIA).get(`/api/app/children/${TAMA}/passport`, passport, { params: { id: TAMA } })).body.record.period.storyCount, 1);
 });
 
 test("the year: whole names, everybody counted, and nobody put with somebody else", () => {
@@ -196,10 +227,13 @@ test("a wall card: the name on the story goes too, and never an ordinary word", 
   assert.deepEqual([mine.card.heading, mine.scrub_report.safe], ["What was happening here", true]);
   const both = await card({ child_name: "Mia and Zoe", story_text: LEARNED.replaceAll("Tama", "Tama and Zoe"), metadata: { storyTitle: "Two buckets" } });
   assert.match(both.card.body.join(" "), / and /, "a pair is not one name, and its “and” stays");
+  assert.doesNotMatch(JSON.stringify(both.card), /Tama|Zoe/, "and both of them are taken out");
+  const friend = await card({ child_name: "Tama", story_text: ["Learning Story", "Tama filled the bucket. Zoe held the spade for him and laughed out loud.", "", "What learning we noticed", "Tama stayed with it."].join("\n"), metadata: { storyTitle: "Twice to the sandpit" } });
+  assert.doesNotMatch(JSON.stringify(friend.card), /Zoe/, "nobody has saved Zoe, and the first word of a sentence is never flagged");
   assert.equal((await card({ child_name: "Tama", story_text: LEARNED, metadata: { storyTitle: "Zoe's idea" } })).card.heading, "What was happening here", "a name nobody has saved, first in the title");
   assert.equal((await card({ child_name: "Tama", story_text: LEARNED, metadata: { storyTitle: "Twice to the sandpit" } })).card.heading, "Twice to the sandpit");
   assert.equal((await card({}, { child_profiles: [] })).scrub_report.safe, false, "with nobody saved it is held back, as it always was");
-  assert.equal((await card({}, {}, ELSEWHERE)).card.heading, "Mia and the red bucket", "the website's is what it was");
+  assert.doesNotMatch(JSON.stringify((await card({}, {}, ELSEWHERE)).card), /Mia/, "the website as well: until this release its cards came out empty");
 });
 
 // ---- Written again. ----
@@ -243,6 +277,13 @@ test("words in quote marks that are not in the note are named, also when the not
   assert.ok(body.ownCheck.looks >= 1 && /worth a look/.test(body.ownCheck.summary));
   const plain = await room([story(1, "Tama")]).as(PANIA).get(`/api/app/stories/${STORY}`, page, at);
   assert.equal(plain.body.wordsKept, null, "nothing in quote marks anywhere: nothing to say");
+});
+
+test("what they answered to the writer's question is their own words", async () => {
+  const text = ["Learning Story", "Tama dug a big hole. \"It's my volcano\", he said.", "", "What learning we noticed", "Tama stayed with it."].join("\n");
+  const one = (metadata: Row) => room([story(1, "Tama", { story_text: text, observations: "Tama played in the sandpit.", metadata })]).as(PANIA).get(`/api/app/stories/${STORY}`, page, at);
+  assert.equal((await one({ clarificationAnswers: ["He made a big hole and said it's my volcano."] })).body.wordsKept, null);
+  assert.deepEqual((await one({})).body.wordsKept.notInNote, ["It's my volcano"]);
 });
 
 test("one that is a look already is not said twice", () => {
