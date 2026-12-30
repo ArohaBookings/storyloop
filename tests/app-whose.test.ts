@@ -86,6 +86,16 @@ test("when nobody can tell, the app asks which child it is, and the one they cho
   }
 });
 
+test("shared on the website with a family of another name: it stays as it is, nobody is moved and nobody is saved", async () => {
+  const server = room([story(1, "Tama R")], { family_shares: [{ story_id: STORY, child_id: TAMA, user_id: PANIA.id }] });
+  const { body } = await see(server);
+  assert.deepEqual([body.shared, body.child.name, kept(server).child_id, kept(server).child_name], [true, "Tama", null, "Tama R"], "what is true, so that it can be stopped");
+  assert.deepEqual([(await send(server)).body.needsChild, server.tables.child_profiles.length, server.tables.family_shares.map((row) => row.child_id)], [true, 1, [TAMA]]);
+  await server.as(PANIA).delete(`/api/stories/${STORY}/family`, unshare, at);
+  assert.equal((await send(server)).body.child.name, "Tama R", "stopped, and shared again: now with a child of his own");
+  assert.deepEqual(server.tables.family_shares.map((row) => row.child_id), [childNamed(server, "Tama R")]);
+});
+
 test("a child of somebody else's is nobody", async () => {
   const theirs = uuid(8, "c");
   const server = room([story(1, null)], { child_profiles: [{ id: TAMA, user_id: PANIA.id, name: "Tama" }, { id: theirs, user_id: JOSH.id, name: "Wren" }] });
