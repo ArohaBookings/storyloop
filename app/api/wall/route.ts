@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
   // ones. One name each and never a pair, or every "and" would go too. With no saved child at all the card is held back, as it
   // always was.
   const text = typeof story.story_text === "string" ? story.story_text : "";
-  const about = String(story.child_name ?? "").split(/\s+(?:and|&|\+)\s+|[,&+/]/i).map((one) => one.trim()).filter((one) => isOneChild(one, { told: !one.includes(" ") }));
+  const about = String(story.child_name ?? "").split(/\s+(?:and|&|\+)\s+|[,&+/]/i).map((one) => one.trim()).filter((one) => isOneChild(one));
   if (names.length) names.push(...about, ...childrenInNote(text, { known: names.map((name) => ({ name })) }).map((child) => child.name), ...firstInSentence(text));
   const build = buildWallCard({
     storyText: typeof story.story_text === "string" ? story.story_text : "",

@@ -140,7 +140,7 @@ test("Lola, Syed and Winifred are children: our own lists took them for a grandm
     assert.deepEqual([(await send(server)).body.child?.name, server.tables.child_profiles.length], [name, 2], name);
   }
   // Another word asks first. When somebody says it is a child, it is one: a pair, a group and a number never are.
-  for (const [name, is] of [["Rain", true], ["Papa", true], ["Mia and Tama", false], ["The group", false], ["Kōwhai room", false], ["Room 3", false]] as const) {
+  for (const [name, is] of [["Rain", true], ["Papa", true], ["Sterling", true], ["Mia and Tama", false], ["The group", false], ["Kōwhai room", false], ["Room 3", false]] as const) {
     const server = room([story(1, name)]);
     assert.equal((await send(server)).status, 400, name);
     const told = await send(server, { own: true });
@@ -149,9 +149,9 @@ test("Lola, Syed and Winifred are children: our own lists took them for a grandm
 });
 
 test("and they are in the list of children, and in the year, when they are only a name on a story", async () => {
-  const server = room([story(1, "Syed"), story(2, "Syed"), story(3, "Lola"), story(4, "The group")], { child_profiles: [] });
+  const server = room([story(1, "Syed"), story(2, "Syed"), story(3, "Lola"), story(4, "The group"), story(5, "Extending"), story(6, "Smelling"), story(7, "Painted")], { child_profiles: [] });
   const { body } = await server.as(PANIA).get("/api/app/library", everybody);
-  assert.deepEqual((body.children as Row[]).map((child) => child.name).sort(), ["Lola", "Syed"]);
+  assert.deepEqual((body.children as Row[]).map((child) => child.name).sort(), ["Lola", "Syed"], "and not what they were doing: that stands on real stories in the place of a name");
   const board = boardOf([], [{ child_id: null, child_name: "Syed", created_at: "2026-03-10T00:00:00Z", outcomes: [], next_steps: [] }], new Date("2026-07-01T00:00:00Z"));
   assert.deepEqual(board.rows.map((row) => row.name), ["Syed"]);
 });
@@ -267,6 +267,8 @@ test("a wall card: the name on the story goes too, and never an ordinary word", 
   assert.doesNotMatch(JSON.stringify(syed.card), /Syed/, "the name on the story is known, whatever our lists make of it");
   const owner = await card({ child_name: "Tama", story_text: ["Learning Story", "Tama built with the blocks for a long time. Zoe's tower fell over twice. Rachel asked what would happen next.", "", "What learning we noticed", "Tama stayed with it."].join("\n"), metadata: {} });
   assert.doesNotMatch(JSON.stringify(owner.card), /Zoe|Rachel/, "one that only owns something, and one who teaches: a name first in a sentence is never flagged");
+  const doing = await card({ child_name: "Filling", story_text: LEARNED.replace("filled it twice", "was filling it twice"), metadata: {} });
+  assert.match(doing.card.body.join(" "), /was filling it/, "nor is what they were doing");
   const group = await card({ child_name: "The group", story_text: LEARNED.replaceAll("Tama", "Everybody"), metadata: {} });
   assert.match(group.card.body.join(" "), / the /, "a group is no name, and its words stay");
   assert.equal((await card({}, { child_profiles: [] })).scrub_report.safe, false, "with nobody saved it is held back, as it always was");
