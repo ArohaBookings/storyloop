@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse, after } from "next/server";
+import { isAdminEmail } from "@/lib/admin-session";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { getOrCreateReferralCode, recordReferralSignup } from "@/lib/referrals";
 import { createClient } from "@/lib/supabase/server";
@@ -82,6 +83,12 @@ export async function POST(request: NextRequest) {
 
     if (accessCode && !accessCodeGrant) {
       return NextResponse.json({ error: "That access code is invalid, expired, or already used.", code: "bad_access_code" }, { status: 400 });
+    }
+
+    // Whoever has the owner's address has the owner's page, and a password asks for no proof that it is theirs
+    // (30 Dec 2026). The answer is the one below for any address that is taken. Google, Apple or a code prove it.
+    if (isAdminEmail(email)) {
+      return NextResponse.json({ error: "That email already has an account. Sign in instead.", code: "email_exists" }, { status: 409 });
     }
 
     const admin = createAdminSupabase();

@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
     if (typeof userId === "string" && userId) {
       const { data: target } = await sb
         .from("profiles")
-        .select("plan, subscription_status, stripe_subscription_id, is_internal")
+        .select("*")
         .eq("id", userId)
         .maybeSingle();
       const verdict = guardAdminAction(String(action), target ?? null);

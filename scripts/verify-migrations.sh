@@ -32,6 +32,7 @@ fi
 
 # Migrations under test, in order. Add new ones here.
 MIGRATIONS=(
+  "supabase/migrations/20260728_referrals.sql"
   "supabase/migrations/20260804_stripe_webhook_idempotency_public.sql"
   "supabase/migrations/20260917_centre_team_model.sql"
   "supabase/migrations/20260917_admin_system_health.sql"
@@ -57,6 +58,13 @@ MIGRATIONS=(
   "supabase/migrations/20261125_leader_path.sql"
   "supabase/migrations/20261126_leader_stop_list.sql"
   "supabase/migrations/20261216_blog_post_revisions.sql"
+  "supabase/migrations/20261222_free_allowances.sql"
+  "supabase/migrations/20261222_team_kit.sql"
+  "supabase/migrations/20261223_owner_home.sql"
+  "supabase/migrations/20261224_looked_after.sql"
+  "supabase/migrations/20261225_owner_numbers.sql"
+  "supabase/migrations/20261229_app_people.sql"
+  "supabase/migrations/20261230_app_owner_and_centres.sql"
 )
 TESTS=(
   "supabase/tests/centre_team_model.test.sql"
@@ -70,6 +78,13 @@ TESTS=(
   "supabase/tests/family_tell_centre.test.sql"
   "supabase/tests/leader_path.test.sql"
   "supabase/tests/leader_stop_list.test.sql"
+  "supabase/tests/free_allowances.test.sql"
+  "supabase/tests/team_kit.test.sql"
+  "supabase/tests/owner_home.test.sql"
+  "supabase/tests/looked_after.test.sql"
+  "supabase/tests/owner_numbers.test.sql"
+  "supabase/tests/app_people.test.sql"
+  "supabase/tests/app_owner.test.sql"
 )
 
 # A free port, checked rather than assumed: another project's database may be

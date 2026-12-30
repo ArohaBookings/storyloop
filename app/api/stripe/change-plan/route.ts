@@ -7,6 +7,7 @@ import { getOrCreateProfile } from "@/lib/supabase/profiles";
 import { getPlanByKey } from "@/lib/plans";
 import { checkPlanChange, planChangeSummary, planProductId, type SubscriptionFacts } from "@/lib/plan-change";
 import { resolveVerifiedPriceId } from "@/lib/stripe-prices";
+import { isAppStorePlan } from "@/lib/plan-source";
 
 /**
  * Switch a paying customer between paid plans. GET previews exactly what will
@@ -38,7 +39,8 @@ async function load(targetPlan: unknown) {
   const profile = await getOrCreateProfile(user);
   const stripe = getStripe();
   let subscription: Stripe.Subscription | null = null;
-  if (profile.stripe_subscription_id) {
+  const appStore = isAppStorePlan(profile);
+  if (profile.stripe_subscription_id && !appStore) {
     try {
       subscription = await stripe.subscriptions.retrieve(profile.stripe_subscription_id);
     } catch {
@@ -52,6 +54,7 @@ async function load(targetPlan: unknown) {
       plan: profile.plan,
       stripeSubscriptionId: profile.stripe_subscription_id ?? null,
       stripeCustomerId: profile.stripe_customer_id ?? null,
+      appStore,
     },
     subscription: subscription ? facts(subscription) : null,
     targetPlan,
@@ -96,7 +99,7 @@ export async function POST(request: NextRequest) {
     if ("error" in loaded) return loaded.error;
     const { user, stripe, subscription, check } = loaded;
     if (!check.ok || !subscription) {
-      return NextResponse.json({ ok: false, message: check.ok ? "Could not load your subscription." : check.message }, { status: 400 });
+      return NextResponse.json({ ok: false, message: check.ok ? "Could not load your subscription." : check.message, ...(check.ok ? {} : { reason: check.reason }) }, { status: 400 });
     }
 
     const item = subscription.items.data[0];

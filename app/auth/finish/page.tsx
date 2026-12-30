@@ -35,7 +35,7 @@ import PageTracker from "@/components/analytics/PageTracker";
 
 type View =
   | { kind: "working" }
-  | { kind: "linked"; email: string; target: string }
+  | { kind: "linked"; email: string; target: string; passwordEnded: boolean }
   | { kind: "confirm"; email: string }
   | { kind: "failed" };
 
@@ -117,7 +117,7 @@ function Finish() {
 
       if (data.linked) {
         track("oauth_linked", { provider: "google", intent });
-        setView({ kind: "linked", email: typeof data.email === "string" ? data.email : "", target });
+        setView({ kind: "linked", email: typeof data.email === "string" ? data.email : "", target, passwordEnded: data.passwordEnded === true });
         return;
       }
       track("oauth_signed_in", { provider: "google", intent });
@@ -235,7 +235,7 @@ function Finish() {
                 , so we signed you into it. Your stories and children are all there.
               </p>
               <p className="mt-3 text-sm leading-relaxed text-ink-600">
-                Next time, just tap <span className="font-semibold text-ink-900">Continue with Google</span>. Your password still works too.
+                Next time, just tap <span className="font-semibold text-ink-900">Continue with Google</span>. {view.passwordEnded ? <>Your old password has stopped working. To use one again, choose a new one with &ldquo;Forgot your password?&rdquo; on the sign-in page.</> : "Your password still works too."}
               </p>
               <a href={view.target} className="btn-primary mt-6 w-full py-3" data-track="oauth_linked_continue">
                 Open StoryLoop

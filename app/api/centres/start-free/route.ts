@@ -17,6 +17,7 @@ import { hashOfferRef } from "@/lib/story-check-token";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { recordServerEvent } from "@/lib/analytics/server";
 import { isLiveStatus, startFreeCentreName, startFreeDecision, startFreeTrialEnd } from "@/lib/centre-start";
+import { appStoreRefusalFor } from "@/lib/app-store-plan-server";
 
 /**
  * POST /api/centres/start-free: a leader starts her centre free until
@@ -26,8 +27,9 @@ import { isLiveStatus, startFreeCentreName, startFreeDecision, startFreeTrialEnd
  * Contract:
  *   request  { offerRef?: string, centreName?: string, plan?: centre_starter|centre_growth, currency?: NZD|AUD }
  *   success  200 { centreId: string | null, trialEndsAt: string }  (null: no name known yet, /centre asks for it)
- *   failure  { error, code: needs_checkout | already | unauthenticated }  needs_checkout means
- *            "use today's no-card checkout page": the caller always has a way on.
+ *   failure  { error, code: needs_checkout | already | app_store_plan | unauthenticated }  needs_checkout
+ *            means "use today's no-card checkout page": the caller always has a way on.
+ *            app_store_plan: they pay in the iPhone app, and Billing says what to do first.
  *
  * Order: Stripe subscription -> profile sync -> create centre -> claim offer ->
  * joinFromLeaderOffer (seats follow the now-live plan).
@@ -57,6 +59,8 @@ export async function POST(request: NextRequest) {
   let customerId: string | null = null;
   try {
     const profile = await getOrCreateProfile(user);
+    const appStore = await appStoreRefusalFor(admin, user.id);
+    if (appStore) return NextResponse.json<StartFreeResponse>({ error: appStore, code: "app_store_plan" }, { status: 409 });
     const membership = await getMembership(user.id);
     let hadCentreBefore = false;
     if (profile.stripe_customer_id) {

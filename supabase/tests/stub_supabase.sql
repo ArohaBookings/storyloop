@@ -56,6 +56,9 @@ create table if not exists public.stories (
   user_id uuid references public.profiles(id),
   created_at timestamptz default now(),
   content text,
+  observations text,
+  word_count integer,
+  age_group text,
   -- Nullable on purpose: 20260922_child_interests_never_null exists precisely
   -- to give these a default, so the stub must start in the broken shape the
   -- migration is there to fix, or the migration would be tested against a
@@ -96,3 +99,61 @@ create table if not exists private.stripe_webhook_events (
 grant usage on schema public to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 grant all on all tables in schema public to anon, authenticated;
+
+-- What 20261223_owner_home.sql reads that the migrations replayed here do not
+-- create: the visit log, the email log, and the columns the counts use.
+alter table public.profiles add column if not exists created_at timestamptz not null default now();
+alter table public.profiles add column if not exists signup_session_id text;
+alter table public.profiles add column if not exists signup_source text;
+alter table public.stories add column if not exists metadata jsonb not null default '{}'::jsonb;
+create table if not exists public.page_events (
+  id uuid primary key default gen_random_uuid(),
+  event_type text not null,
+  session_id text not null,
+  user_id uuid,
+  path text,
+  referrer_host text,
+  utm_source text,
+  utm_medium text,
+  utm_campaign text,
+  device text,
+  country text,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.email_events (
+  id uuid primary key default gen_random_uuid(),
+  email_type text not null,
+  user_id uuid,
+  delivery_status text not null default 'sent',
+  metadata jsonb not null default '{}'::jsonb,
+  opened_at timestamptz,
+  sent_at timestamptz not null default now()
+);
+
+-- What 20261229_app_people.sql touches that the migrations replayed here do not
+-- create, and the rule in schema.sql that a profile and what is written in it go
+-- with the account.
+alter table public.profiles drop constraint if exists profiles_id_fkey;
+alter table public.profiles add constraint profiles_id_fkey foreign key (id) references auth.users(id) on delete cascade;
+alter table public.stories drop constraint if exists stories_user_id_fkey;
+alter table public.stories add constraint stories_user_id_fkey foreign key (user_id) references public.profiles(id) on delete cascade;
+alter table public.email_events add column if not exists recipient text;
+create table if not exists public.feedback_submissions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references public.profiles(id) on delete set null,
+  email text,
+  message text not null
+);
+create table if not exists public.admin_audit_log (
+  id uuid primary key default gen_random_uuid(),
+  action text not null,
+  target_type text,
+  target_id text,
+  details jsonb
+);
+create table if not exists private.access_codes (
+  code text primary key,
+  target_email text,
+  is_active boolean default true
+);

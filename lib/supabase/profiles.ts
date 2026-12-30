@@ -23,6 +23,8 @@ export type AppProfile = {
   upgraded_at: string | null;
   marketing_unsubscribed_at: string | null;
   story_preferences: StoryPreferences;
+  /** "apple" while the plan above is an App Store plan (lib/plan-source.ts). Missing for everybody else. */
+  plan_source?: "apple";
 };
 
 const PROFILE_SELECT =
@@ -60,18 +62,21 @@ function normaliseProfileRecord(record: Record<string, unknown>): AppProfile {
     marketing_unsubscribed_at:
       typeof record.marketing_unsubscribed_at === "string" ? record.marketing_unsubscribed_at : null,
     story_preferences: sanitizeStoryPreferences(record.story_preferences),
+    ...(record.plan_source === "apple" ? { plan_source: "apple" as const } : {}),
   };
+}
+
+/** plan_source arrives with 20261229_app_people.sql. Until it has, the profile is read without it, never not at all. */
+async function readProfile(sb: ReturnType<typeof createAdminSupabase>, id: string) {
+  const full = await sb.from("profiles").select(`${PROFILE_SELECT}, plan_source`).eq("id", id).maybeSingle();
+  return full.error?.code === "42703" ? sb.from("profiles").select(PROFILE_SELECT).eq("id", id).maybeSingle() : full;
 }
 
 export async function getOrCreateProfile(user: Pick<User, "id" | "email" | "user_metadata">): Promise<AppProfile> {
   const sb = createAdminSupabase();
-  const { data: existing, error } = await sb
-    .from("profiles")
-    .select(PROFILE_SELECT)
-    .eq("id", user.id)
-    .maybeSingle();
-
+  const { data, error } = await readProfile(sb, user.id);
   if (error) throw error;
+  const existing = data as Record<string, unknown> | null;
 
   const email = user.email ?? null;
   const fullName = deriveFullName(user);
@@ -91,7 +96,7 @@ export async function getOrCreateProfile(user: Pick<User, "id" | "email" | "user
       .single();
 
     if (updateError) throw updateError;
-    return normaliseProfileRecord(updated);
+    return normaliseProfileRecord({ ...updated, plan_source: existing.plan_source });
   }
 
   const { data: created, error: createError } = await sb

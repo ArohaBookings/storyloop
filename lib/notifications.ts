@@ -24,6 +24,7 @@
 
 import { hasFeatureAccess, type PlanKey } from "@/lib/plans";
 import { billingDay } from "@/lib/billing-dates";
+import { APP_STORE_TRIAL_LINE, appStoreNote } from "@/lib/plan-source";
 
 export type NotificationKind = "billing" | "trial" | "referral" | "quiet" | "wall" | "term" | "allowance" | "invite" | "family" | "team";
 
@@ -43,6 +44,8 @@ export type NotificationFacts = {
   now: Date;
   plan: PlanKey;
   subscriptionStatus: string | null;
+  /** The plan is paid for through the App Store (lib/plan-source.ts): there is no card or Cancel button of ours to send them to. */
+  appStore?: boolean;
   trialEndsAt: string | null;
   /**
    * For a centre's free month, which asks for no card up front: whether one
@@ -139,7 +142,18 @@ export function buildNotifications(facts: NotificationFacts): AppNotification[] 
   const out: AppNotification[] = [];
 
   // Billing first: the only kind that can stop someone working.
-  if (facts.subscriptionStatus === "past_due") {
+  if (facts.appStore && (facts.subscriptionStatus === "past_due" || facts.subscriptionStatus === "payment_required")) {
+    const { title, body } = appStoreNote(facts.subscriptionStatus);
+    out.push({
+      id: `billing:${facts.subscriptionStatus === "past_due" ? "past_due" : "blocked"}:${monthKey(now)}`,
+      kind: "billing",
+      title: title.replace(/\.$/, ""),
+      body,
+      href: "/billing",
+      date: now.toISOString(),
+      urgent: true,
+    });
+  } else if (facts.subscriptionStatus === "past_due") {
     out.push({
       id: `billing:past_due:${monthKey(now)}`,
       kind: "billing",
@@ -173,7 +187,9 @@ export function buildNotifications(facts: NotificationFacts): AppNotification[] 
         title: noCard ? `Your centre's free period ends ${billingDay(ends, facts.billingCurrency)}` : `Your free trial ends ${billingDay(ends, facts.billingCurrency)}`,
         body: noCard
           ? "Add a card from Billing to keep your team going. Otherwise it simply ends, nothing is charged, and everything stays yours."
-          : "Nothing to do if you want to keep going. If not, you can cancel from Billing before then and you will not be charged.",
+          : facts.appStore
+            ? APP_STORE_TRIAL_LINE
+            : "Nothing to do if you want to keep going. If not, you can cancel from Billing before then and you will not be charged.",
         href: "/billing",
         date: new Date(ends.getTime() - TRIAL_NOTICE_DAYS * DAY).toISOString(),
       });

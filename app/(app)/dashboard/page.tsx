@@ -10,6 +10,9 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import DashboardInsights, { topCurriculumLinks, type DashboardInsightsData } from "@/components/app/DashboardInsights";
 import { PRO_MONTH_OFFER_ID, longDay } from "@/lib/offers";
 import TrackOnce from "@/components/analytics/TrackOnce";
+import AppStorePlanNote from "@/components/app/AppStorePlanNote";
+import { isAppStorePlan } from "@/lib/plan-source";
+import { getOrCreateProfile } from "@/lib/supabase/profiles";
 import QuietPayerNudge from "@/components/app/QuietPayerNudge";
 import { canManageTeam, countActiveMembers, getCentreCover, getMembership } from "@/lib/centres";
 import TeamCard from "@/components/app/TeamCard";
@@ -65,6 +68,8 @@ export default async function DashboardPage({
   const allowanceLabel = getStoryAllowanceLabel(access ?? {});
   const billingBlocked = isBillingBlocked(access ?? {});
   const billingPastDue = isBillingPastDue(access ?? {});
+  // Asked only when a payment is owed: an App Store plan has no card of ours to update.
+  const appStoreOwed = (billingBlocked || billingPastDue) && isAppStorePlan(await getOrCreateProfile(user).catch(() => null));
   const upgraded = params?.upgraded === "true";
   // A centre that has just started its free month has bought nothing yet, and
   // its next step is its team, not its billing.
@@ -247,7 +252,8 @@ export default async function DashboardPage({
         </div>
       )}
 
-      {(billingBlocked || billingPastDue) && (
+      {appStoreOwed && <AppStorePlanNote status={profile?.subscription_status} className="mb-6" />}
+      {(billingBlocked || billingPastDue) && !appStoreOwed && (
         <div className={`mb-6 rounded-3xl border p-5 shadow-soft ${billingBlocked ? "border-red-100 bg-red-50" : "border-amber-100 bg-amber-50"}`}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">

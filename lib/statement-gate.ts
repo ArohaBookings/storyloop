@@ -11,6 +11,7 @@
  *
  * Pure. STATEMENTS_PAY_TODAY (lib/build-switches.ts) off: every call delegates.
  */
+import { isAppStorePlan } from "@/lib/plan-source";
 import { normalizePlanKey } from "@/lib/plans";
 
 export type GateProfile = {
@@ -18,17 +19,19 @@ export type GateProfile = {
   subscription_status: string | null;
   stripe_subscription_id: string | null;
   applied_access_code: string | null;
+  /** "apple": the free week is the App Store's (lib/plan-source.ts), and covers what the website's does. */
+  plan_source?: string | null;
 };
 
 /**
  * Her OWN profile (getOrCreateProfile, never the centre-covered one) is an
- * individual Educator or Educator Pro in its free week, paid through Stripe.
+ * individual Educator or Educator Pro in its free week, sold by us or by Apple.
  * An access code or a centre plan is never this. Pure.
  */
 export function isTrialingIndividual(profile: GateProfile | null | undefined): boolean {
   if (!profile) return false;
   if (profile.subscription_status !== "trialing") return false;
-  if (!profile.stripe_subscription_id) return false;
+  if (!profile.stripe_subscription_id && !isAppStorePlan(profile)) return false;
   if (profile.applied_access_code) return false;
   const plan = normalizePlanKey(profile.plan ?? "free");
   return plan === "educator" || plan === "educator_pro";

@@ -1,9 +1,12 @@
 import { createStripe } from "@/lib/stripe-client";
 import { unstable_cache } from "next/cache";
+import { appStoreSubscriptionsForMrr } from "@/lib/app-store-plan-server";
 import { DEFAULT_AUD_TO_NZD, toSubscriptionLike, type SubscriptionLike } from "@/lib/mrr";
+import { createAdminSupabase } from "@/lib/supabase/admin";
 
 /**
- * Loads subscriptions from Stripe for the admin revenue panel. Read-only.
+ * Loads subscriptions from Stripe for the admin revenue panel, and since 29 Dec
+ * 2026 the App Store's beside them, from our own record of them. Read-only.
  *
  * Cached for ten minutes so opening the dashboard repeatedly does not hammer
  * the Stripe API, and never throws: if Stripe is unreachable the dashboard
@@ -33,6 +36,7 @@ async function fetchSubscriptions(): Promise<{ subscriptions: SubscriptionLike[]
         if (count >= MAX_PER_STATUS) break;
       }
     }
+    subscriptions.push(...(await appStoreSubscriptionsForMrr(createAdminSupabase())));
     return { subscriptions, error: null, fetchedAt: new Date().toISOString() };
   } catch (error) {
     console.error("Stripe MRR load failed:", error);

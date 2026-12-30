@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { INTERNATIONAL_EXAMPLES } from "../lib/international-examples";
 import { buildWallCard, formatWallCode, generateWallCode, isWallCode, scrub, wallCardUrl, WALL_CODE_LENGTH } from "../lib/wall-card";
 
 const ROSTER = ["Ruby", "Tāne", "Ana Maria", "Grace", "Jack-Henry", "Sione"];
@@ -131,6 +132,37 @@ test("app section headings are dropped, so the card reads as a card", () => {
   assert.ok(!body.startsWith("Learning Story"));
   assert.ok(/water travels/.test(body), body);
   assert.ok(!/ruby/i.test(body), body);
+});
+
+test("a story from England or Ireland can go on a wall: its curriculum's own words are not somebody's name", () => {
+  for (const [place, one] of Object.entries(INTERNATIONAL_EXAMPLES)) {
+    const names = place === "UK" ? ["Poppy", "Alfie"] : ["Oisín", "Ella"];
+    const build = buildWallCard({ storyText: one.story, title: one.title, outcomes: one.outcomes, knownNames: names });
+    assert.deepEqual(build.report.blockers, [], place);
+    assert.ok(build.card.body.join(" ").length > 80, "and what happened is on it");
+    assert.doesNotMatch(build.card.body.join(" "), /EYFS|Aistear/);
+    assert.doesNotMatch(JSON.stringify(build.card), /Poppy|Alfie|Oisín|Ella/);
+  }
+});
+
+test("only what happened and what was learnt go on a wall, in whatever order the parts are", () => {
+  const parts = {
+    happened: "Learning Story\nRuby tested how water travels down a slope and kept changing the angle until it worked.",
+    links: "Curriculum links\nMiriama asked for the EYFS link to be plain, and Ruby was exploring how water moves.",
+    next: "Where to next / Responding\nPriscilla will bring longer pipes and a higher frame for tomorrow morning.",
+    family: "Family/whānau link\nAsk Grandad Wiremu about the old hose at home when you next see him.",
+    learnt: "What learning we noticed\nRuby stayed with one hard problem for a long time and did not give up on it.",
+  };
+  const bodyOf = (order: Array<keyof typeof parts>) => buildWallCard({ storyText: order.map((key) => parts[key]).join("\n\n"), knownNames: ROSTER });
+  for (const order of [["happened", "learnt", "links", "next", "family"], ["links", "happened", "next", "learnt", "family"]] as const) {
+    const build = bodyOf([...order]);
+    assert.deepEqual(build.report.blockers, [], "a name in a part nobody will see does not hold the card back");
+    const body = build.card.body.join(" ");
+    assert.match(body, /water travels/);
+    assert.match(body, /one hard problem/);
+    assert.doesNotMatch(body, /Miriama|Priscilla|Wiremu|longer pipes|EYFS/);
+  }
+  assert.match(bodyOf(["happened", "learnt"]).report.findings.map((one) => one.term).join(" "), /Ruby/);
 });
 
 test("with no roster the scrub cannot vouch for itself, so nothing publishes", () => {

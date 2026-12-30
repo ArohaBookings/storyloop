@@ -18,6 +18,16 @@ test("a verified address is a Google identity on the same address, or a link sig
   assert.equal(verifiedEmailOf({ email: "" , identities: [{ provider: "google", identity_data: { email: "" } }] }), null);
 });
 
+test("an Apple address counts when it is the account's own and not a hidden one", () => {
+  const apple = (email: string, own = email, claims = {}) => ({ email, identities: [{ provider: "apple", identity_data: { email: own, custom_claims: claims } }] });
+  assert.equal(verifiedEmailOf(apple("Jo@Kowhai.NZ")), "jo@kowhai.nz");
+  assert.equal(verifiedEmailOf(apple("jo@kowhai.nz", "x7@privaterelay.appleid.com")), null, "a hidden Apple ID on an account proves nothing about its address");
+  assert.equal(verifiedEmailOf(apple("x7@privaterelay.appleid.com")), null, "and nobody is invited at a hidden address");
+  const unsure = { email: "jo@kowhai.nz", identities: [{ provider: "google", identity_data: { email: "jo@kowhai.nz", email_verified: false } }] };
+  assert.equal(verifiedEmailOf(unsure), null, "Google says itself that it has not checked this one");
+  assert.equal(verifiedEmailOf(apple("x7@private.icloud.com", "x7@private.icloud.com", { is_private_email: "true" })), null);
+});
+
 test("joining by the tick needs her tick, an email that went, and the same verified address", () => {
   assert.equal(mayJoinByTick({ consent: true, sentHashes: sent, verifiedEmail: "jo@kowhai.nz" }), true);
   assert.equal(mayJoinByTick({ consent: true, sentHashes: sent, verifiedEmail: verifiedEmailOf(google("JO@kowhai.nz")) }), true, "case does not matter");

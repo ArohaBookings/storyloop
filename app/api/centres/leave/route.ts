@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import { stopInvitesFrom } from "@/lib/centre-invites";
 import { getMembership } from "@/lib/centres";
 
 /**
@@ -19,6 +20,7 @@ export async function POST() {
     const membership = await getMembership(user.id);
     if (!membership) return NextResponse.json({ error: "You are not in a team." }, { status: 404 });
     if (membership.role === "owner") return NextResponse.json({ error: "You run this centre, so you cannot leave it." }, { status: 403 });
+    await stopInvitesFrom(membership.centreId, user.id);
     const { error } = await createAdminSupabase()
       .from("centre_members")
       .delete()

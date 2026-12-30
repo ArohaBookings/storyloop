@@ -7,6 +7,7 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import { getOrCreateProfile } from "@/lib/supabase/profiles";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { recordServerEvent } from "@/lib/analytics/server";
+import { appStoreStatementNote, isAppStorePlan } from "@/lib/plan-source";
 import { updateProfileForSubscription } from "@/lib/stripe-profile-sync";
 import { NEEDS_ACTION_MESSAGE, FINISH_ON_SECURE_PAGE_MESSAGE, currencyFromStripe, startTodayFailure, startTodayLine, startTodayPlanName, startTodayState } from "@/lib/start-today";
 
@@ -24,6 +25,11 @@ async function load() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { fail: "unauthenticated" as const, response: NextResponse.json({ error: "Sign in first.", code: "unauthenticated" }, { status: 401 }) };
   const profile = await getOrCreateProfile(user);
+  // Apple's free week cannot be ended early, by us or by them: the wall says when it ends and where to change it.
+  if (isAppStorePlan(profile)) {
+    const { data: dates } = await createAdminSupabase().from("profiles").select("trial_ends_at").eq("id", user.id).maybeSingle();
+    return { fail: "not_eligible" as const, response: NextResponse.json({ eligible: false, code: "not_eligible", note: appStoreStatementNote({ status: profile.subscription_status, trialEndsAt: dates?.trial_ends_at }) }) };
+  }
   // "free" is the only answer that lets the wall use checkout (lib/start-today.ts startTodayState):
   // a Stripe error or a profile that disagrees with Stripe must never lead to a second subscription.
   if (!profile.stripe_subscription_id) return { fail: "free" as const, response: NextResponse.json({ eligible: false, code: "free" }) };

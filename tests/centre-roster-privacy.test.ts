@@ -7,6 +7,7 @@ test("a member who joined by the tick beside Send is shown by first name, with n
     memberIds: ["jo", "sam", "kim"],
     acceptedOfferInvites: [],
     tickedOffers: [{ user_id: "sam", offer_claimed_by: "jo", join_consent: true }],
+    addedByTick: [],
   });
   const members = maskOfferMembers([
     { user_id: "jo", full_name: "Jo Owner", email: "jo@x.nz" },
@@ -27,12 +28,19 @@ test("the one-tap invitation still counts; an unticked offer, or one claimed out
       { user_id: "ana", offer_claimed_by: "stranger", join_consent: true },
       { user_id: "jo", offer_claimed_by: "jo", join_consent: true },
     ],
+    addedByTick: [],
   });
   assert.deepEqual([...ids].sort(), ["kim"]);
 });
 
+test("the mark on their own membership is enough: the story they sent may be deleted since", () => {
+  const input = { memberIds: ["jo", "sam", "kim"], tickedOffers: [], addedByTick: ["sam", "stranger"] };
+  assert.deepEqual([...tickJoinedIds(input)], ["sam"]);
+  assert.deepEqual([...offerJoinedIds({ ...input, acceptedOfferInvites: [{ accepted_by: "kim" }] })].sort(), ["kim", "sam"]);
+});
+
 test("a member added by the tick shows no activity numbers unless she shares (R2-4)", () => {
-  const ticked = tickJoinedIds({ memberIds: ["jo", "sam", "kim"], tickedOffers: [{ user_id: "sam", offer_claimed_by: "jo", join_consent: true }, { user_id: "kim", offer_claimed_by: "jo", join_consent: true }] });
+  const ticked = tickJoinedIds({ memberIds: ["jo", "sam", "kim"], addedByTick: [], tickedOffers: [{ user_id: "sam", offer_claimed_by: "jo", join_consent: true }, { user_id: "kim", offer_claimed_by: "jo", join_consent: true }] });
   const rows = [
     { user_id: "jo", full_name: "Jo Owner", email: "jo@x.nz", shares_stories: false, stories_total: 9, stories_30d: 2, last_story_at: "2026-11-20T00:00:00Z" },
     { user_id: "sam", full_name: "Sam Taylor", email: "sam@x.nz", shares_stories: false, stories_total: 41, stories_30d: 9, last_story_at: "2026-11-24T00:00:00Z" },

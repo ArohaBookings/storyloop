@@ -13,7 +13,7 @@ import { recordServerEvent } from "@/lib/analytics/server";
 import { statementPlanStartedFromCheckout } from "@/lib/start-today";
 import { PLAN_ORDER } from "@/lib/plans";
 import { sendsPaymentReceipt, stripeEventFacts, type StripeEventFacts } from "@/lib/stripe-events";
-import { invoiceSubscriptionId, stripeDate, subscriptionPeriodEnd, updateProfileForSubscription } from "@/lib/stripe-profile-sync";
+import { invoiceSubscriptionId, stripeDate, subscriptionPeriodEnd, updateProfileForSubscription, writeStripePlan } from "@/lib/stripe-profile-sync";
 
 function getStripe() {
   return createStripe();
@@ -67,7 +67,7 @@ async function updateProfileByInvoiceCustomer(
 ) {
   const customerId = typeof invoice.customer === "string" ? invoice.customer : invoice.customer?.id;
   if (!customerId) return;
-  await admin.from("profiles").update(update).eq("stripe_customer_id", customerId);
+  await writeStripePlan(admin, { customerId }, update, undefined);
 }
 
 /**
@@ -181,7 +181,7 @@ async function handlePaymentFailed(admin: ReturnType<typeof createAdminSupabase>
     stripe_subscription_id: subscription?.id,
   };
 
-  await admin.from("profiles").update(update).eq("stripe_customer_id", customerId);
+  await writeStripePlan(admin, { customerId }, update, { plan: subscription?.metadata?.plan, status });
 
   // At most two notices per invoice, never one per retry. Stripe fires this
   // event on every attempt. While retries remain, the first failure gets one
@@ -310,8 +310,9 @@ async function processStripeEvent(admin: ReturnType<typeof createAdminSupabase>,
         stripe_subscription_id: null,
         current_period_end: stripeDate(subscriptionPeriodEnd(subscription)),
       };
-      if (userId) await admin.from("profiles").update(update).eq("id", userId);
-      else if (customerId) await admin.from("profiles").update(update).eq("stripe_customer_id", customerId);
+      const shows = await writeStripePlan(admin, { userId, customerId }, update, null);
+      // They pay in the iPhone app now, so "your account is on the free plan" would not be true.
+      if (shows === "apple") return;
 
       // Confirm it has ended and what the free plan keeps. A centre's no-card
       // free month running out is worded as the end of a trial, not a

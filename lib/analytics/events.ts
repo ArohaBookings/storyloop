@@ -26,6 +26,7 @@
 import { PLAN_ORDER } from "@/lib/plans";
 import { EXIT_REASONS } from "@/lib/exit-feedback";
 import { WALL_LANGUAGE_CODES } from "@/lib/wall-languages";
+import { JANUARY_EVENTS } from "./events-2027-01";
 
 export type ValueSpec =
   | { readonly kind: "id" }
@@ -59,8 +60,8 @@ function oneOf<const T extends readonly string[]>(...values: T) {
   return { kind: "enum", values } as const;
 }
 
-/** Which wall. "story" and "statement" in the app; "demo" and "guide_drafter" on public pages. */
-export const WALLS = ["story", "statement", "demo", "guide_drafter", "quill", "feature", "family_translation"] as const;
+/** Which wall. "story" and "statement" in the app; "demo" and "guide_drafter" on public pages; "regular_free" and "second_account" block nothing: they are the line for regular free educators (lib/regular-free.ts). */
+export const WALLS = ["story", "statement", "demo", "guide_drafter", "quill", "feature", "family_translation", "regular_free", "second_account"] as const;
 export const CURRENCIES = ["NZD", "AUD"] as const;
 export const DEVICES = ["mobile", "tablet", "desktop"] as const;
 /**
@@ -105,7 +106,7 @@ const PLANS = PLAN_ORDER;
 export const LEADER_KINDS = ["story", "set"] as const;
 export const LEADER_SEND_PLACES = ["story", "generate", "history", "statement", "wall"] as const;
 export const LEADER_EMAIL_HELD_REASONS = ["cap", "suppressed", "paused", "no_name", "invalid"] as const;
-export const CENTRE_START_SOURCES = ["leader_check", "leader_set", "direct"] as const;
+export const CENTRE_START_SOURCES = ["leader_check", "leader_set", "direct", "own_plan"] as const;
 /** The statement drafter's frameworks (lib/ai/transition-draft.ts TransitionFramework), for the 3 Dec sample draft. */
 export const SAMPLE_FRAMEWORKS = ["VEYLDF", "EYLF", "QKLG", "TW"] as const;
 /** Where a statement guide's bridge line sits: the first block's official card, or the Official references box lower down. */
@@ -229,7 +230,7 @@ export const EVENTS = {
     keys: { pieces: num(30) },
   },
   centre_started_free: {
-    where: "server: a centre started free with no payment page, from a leader's page or directly (A3, B6)",
+    where: "server: a centre started free with no payment page, from a leader's page or directly (A3, B6), or on the plan somebody already pays for (own_plan)",
     consent: "any",
     isNew: true,
     keys: { from: oneOf(...CENTRE_START_SOURCES), educator_joined: BOOL },
@@ -676,6 +677,9 @@ export const EVENTS = {
     isNew: true,
     keys: { doc: oneOf("family", "staff"), country: oneOf(...COUNTRIES) },
   },
+
+  // ---- The January 2027 build (its own file, lib/analytics/events-2027-01.ts). ----
+  ...JANUARY_EVENTS,
 
   // ---- Anything else a lane needs to count, without editing this list. ----
   ui_action: {

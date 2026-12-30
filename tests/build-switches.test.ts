@@ -34,6 +34,13 @@ test("the behaviour switches exist, are plain booleans, and are set as ruled", (
     WORDS_KEPT_ON: true,
     SEASON_PUSH_ON: true,
     TEAM_MONTH_ON: false,
+    // 30 Dec 2026: read only by the iPhone app's routes; the website's own parts come with January.
+    ONE_FREE_STATEMENT_ON: true,
+    CHILD_THREAD_ON: true,
+    EDUCATOR_THANKS_ON: true,
+    TEAM_KIT_ON: true,
+    WRITING_DAY_ON: false,
+    LEADER_MONDAY_ON: false,
   });
   const source = readFileSync("lib/build-switches.ts", "utf8");
   for (const name of Object.keys(switches.BUILD_SWITCHES)) {
@@ -89,6 +96,8 @@ test("every switch of this build is in one file, and turning every true there to
 // switch costs nothing). A file reading two switches lists both tests.
 // Held pages read heldPageOn() from lib/held-pages.ts and need no entry.
 const SWITCH_READERS: Record<string, string | string[]> = {
+  // The iPhone app's routes (30 Dec 2026).
+  ...(JSON.parse(readFileSync("tests/switch-readers/app-stories.json", "utf8")) as Record<string, string[]>),
   // Lane A (leader path). Off: no cover, the offer under the story from the start, the site's own bar.
   [path.join("components", "marketing", "LeaderCheckPage.tsx")]: "tests/leader-check-page.test.ts",
   [path.join("app", "check", "page.tsx")]: "tests/leader-check-page.test.ts",

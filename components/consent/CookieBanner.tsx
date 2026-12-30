@@ -37,7 +37,8 @@ const APP_PREFIXES = [
 // The leader's /check page and /stop (25 Nov review, R3-5) too: she came from an
 // email to answer, no advertising tag ever loads there (lib/analytics/ad-free-pages.ts),
 // and on a laptop 820px tall or less the sheet covered her answer bar.
-const NOT_ASKED_PREFIXES = ["/signup", "/login", "/forgot-password", "/reset-password", "/join", "/pause", "/unsubscribe", "/check", "/stop"];
+// The two pages the iPhone app opens (29 Dec 2026) count nothing, so there is nothing to ask.
+const NOT_ASKED_PREFIXES = ["/signup", "/login", "/forgot-password", "/reset-password", "/join", "/pause", "/app/terms", "/app/privacy", "/unsubscribe", "/check", "/stop"];
 
 // On a phone, wait until the visitor has started reading, so the first screen
 // (headline and buttons) is never covered on arrival.

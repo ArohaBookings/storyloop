@@ -36,6 +36,8 @@ export async function paidPlanDestination(input: { plan: string; currency?: stri
     const data = await response.json().catch(() => ({}));
     if (response.ok && typeof data.trialEndsAt === "string") return "/centre?started=free";
     if (data.code === "already") return "/centre";
+    // They pay in the iPhone app: checkout would refuse them too, and Billing says what to do first.
+    if (data.code === "app_store_plan") return "/billing";
   } catch { /* checkout instead */ }
   return checkout();
 }

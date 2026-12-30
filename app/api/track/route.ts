@@ -3,6 +3,7 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { effectiveConsent, parseRegion, REGION_COOKIE } from "@/lib/analytics/consent-region";
+import { eventDevice, eventPerson } from "@/lib/analytics/who-sent-it";
 import { CONSENT_REQUIRED_EVENTS, EVENTS, EVENT_NAMES, NEW_EVENT_NAMES, sanitizeEventMetadata } from "@/lib/analytics/events";
 
 // Anonymous funnel tracking. This is deliberately minimal and privacy-safe:
@@ -183,13 +184,6 @@ function hostOf(value: unknown) {
   }
 }
 
-function deviceFrom(userAgent: string | null) {
-  if (!userAgent) return "unknown";
-  if (/iPad|Tablet/i.test(userAgent)) return "tablet";
-  if (/Mobi|Android|iPhone/i.test(userAgent)) return "mobile";
-  return "desktop";
-}
-
 function metadataFor(eventType: string, raw: unknown, consent: "all" | "essential" | "unset", userAgent: string | null) {
   const given: Record<string, unknown> = raw && typeof raw === "object" && !Array.isArray(raw) ? { ...(raw as Record<string, unknown>) } : {};
   const metadata: Record<string, unknown> = CLEANED_EVENTS.has(eventType)
@@ -208,12 +202,10 @@ function metadataFor(eventType: string, raw: unknown, consent: "all" | "essentia
   return JSON.stringify(metadata).length > 4000 ? { consent, truncated: true } : metadata;
 }
 
-/** The account behind this request's session cookie, or null. Never throws. */
-async function signedInUserId(): Promise<string | null> {
+/** The account behind this request (a browser's session cookie, or the iPhone app's token), or null. Never throws. */
+async function signedInUserId(headers: Headers): Promise<string | null> {
   try {
-    const supabase = await createClient();
-    const { data } = await supabase.auth.getSession();
-    return uuidOrNull(data.session?.user?.id);
+    return uuidOrNull(await eventPerson(await createClient(), headers));
   } catch {
     return null;
   }
@@ -260,16 +252,16 @@ export async function POST(request: NextRequest) {
       event_type: eventType,
       session_id: sessionId,
       // The signed-in account, read from this browser's own session cookie (no
-      // network call). Until 10 Nov 2026 nothing sent an id, so what an educator
+      // network call) or the iPhone app's token. Until 10 Nov 2026 nothing sent an id, so what an educator
       // did after signing up could not be tied to their account. Attribution
       // only, never a trust signal.
-      user_id: (await signedInUserId()) ?? uuidOrNull(body.userId),
+      user_id: (await signedInUserId(request.headers)) ?? uuidOrNull(body.userId),
       path: clean(body.path, 200),
       referrer_host: hostOf(body.referrer),
       utm_source: clean(body.utmSource, 80),
       utm_medium: clean(body.utmMedium, 80),
       utm_campaign: clean(body.utmCampaign, 80),
-      device: deviceFrom(request.headers.get("user-agent")),
+      device: eventDevice(request.headers),
       country: request.headers.get("x-vercel-ip-country")?.slice(0, 4) ?? null,
       metadata: metadataFor(eventType, body.metadata, consent, request.headers.get("user-agent")),
     });

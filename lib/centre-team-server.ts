@@ -21,7 +21,7 @@ import {
   type SameNameSuggestion,
 } from "@/lib/centre-team";
 import { educatorFirstName } from "@/lib/story-check";
-import { tickJoinedIds } from "@/lib/centre-roster-privacy";
+import { tickJoinedIds, type TickedOffer } from "@/lib/centre-roster-privacy";
 import { checkMyStory } from "@/lib/check-my-story";
 import { recordServerEvent } from "@/lib/analytics/server";
 import type { AuthorReviewView, TeamQueueItem, TeamReviewView } from "@/lib/team-queue";
@@ -123,10 +123,7 @@ export async function getTeamContext(viewerId: string): Promise<TeamContext> {
     let shownScope = scope;
     if (scope && scope.privateMemberIds.length) {
       const memberIds = members.map((member) => member.userId);
-      const ticked = await Promise.all((["story_checks", "leader_sets"] as const).map((table) =>
-        admin.from(table).select("user_id, offer_claimed_by, join_consent").in("offer_claimed_by", memberIds).eq("join_consent", true)));
-      const tickedOffers = ticked.flatMap((result) => (result.data ?? []) as { user_id: string | null; offer_claimed_by: string | null; join_consent: boolean | null }[]);
-      const hidden = tickJoinedIds({ memberIds, tickedOffers });
+      const hidden = tickJoinedIds({ memberIds, ...(await readTicks(centreRow.id, memberIds)) });
       if (hidden.size) shownScope = { ...scope, privateMemberIds: scope.privateMemberIds.filter((id) => !hidden.has(id)) };
     }
     const otherMembers = members.filter((member) => member.userId !== viewerId).length;
@@ -146,6 +143,23 @@ export async function getTeamContext(viewerId: string): Promise<TeamContext> {
     console.error("Team context failed:", error instanceof Error ? error.message : "unknown");
     return { viewerId, ...NONE };
   }
+}
+
+/**
+ * Who was added by their own tick beside Send: the mark on their membership,
+ * and the check or the set they ticked, for one added before there was a mark.
+ * Throws when either cannot be read: a leader is never shown more because
+ * something broke.
+ */
+export async function readTicks(centreId: string, memberIds: string[]): Promise<{ tickedOffers: TickedOffer[]; addedByTick: string[] }> {
+  const admin = createAdminSupabase();
+  const [marked, ...ticked] = await Promise.all([
+    admin.from("centre_members").select("user_id").eq("centre_id", centreId).eq("joined_via", "leader_tick"),
+    ...(["story_checks", "leader_sets"] as const).map((table) => admin.from(table).select("user_id, offer_claimed_by, join_consent").in("offer_claimed_by", memberIds).eq("join_consent", true)),
+  ]);
+  const broken = [marked, ...ticked].find((result) => result.error)?.error;
+  if (broken) throw new Error(`How people joined could not be read: ${broken.message}`);
+  return { addedByTick: (marked.data ?? []).map((row) => row.user_id as string), tickedOffers: ticked.flatMap((result) => (result.data ?? []) as TickedOffer[]) };
 }
 
 /** The earliest floor of any other author in the scope (for a query's lower bound; rows are still checked one by one). */

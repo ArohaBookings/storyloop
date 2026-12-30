@@ -73,7 +73,7 @@ export async function POST(
   } catch (error) {
     console.error("Family pack error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Could not create family connection pack" },
+      { error: "That did not work this time. Your story has not changed. Try again in a minute." },
       { status: 500 }
     );
   }

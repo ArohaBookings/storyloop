@@ -28,6 +28,7 @@
  * notified to the Privacy Commissioner and to the families affected. That is
  * the standard this file is written to.
  */
+import { SECTION_HEADINGS } from "@/components/app/StoryText";
 
 export type WallCardSource = {
   /** The story the educator chose, as they saved it. */
@@ -246,6 +247,26 @@ const MAX_BODY_SENTENCES = 5;
  */
 const NEUTRAL_HEADING = "What was happening here";
 
+/**
+ * What happened and what was learnt, without the parts under any other heading.
+ * Read line by line, because a heading sits right above its paragraph with no
+ * empty line between: dropping the block it opened dropped what happened (29 Dec
+ * 2026: 14 of the 15 drafts the site has published). The links, the next steps
+ * and the family's part are never on a card, so a word in one of them ("EYFS",
+ * "Mathematics") never holds a card back as somebody's name.
+ */
+const ON_THE_CARD = /^(learning story|what learning (we|i) noticed)$/;
+
+function whatHappened(storyText: string): string {
+  let shown = true;
+  return storyText.split("\n").map((line) => {
+    const heading = line.trim().toLowerCase();
+    if (!SECTION_HEADINGS.has(heading)) return shown ? line : "";
+    shown = ON_THE_CARD.test(heading);
+    return "";
+  }).join("\n");
+}
+
 export function buildWallCard(source: WallCardSource): WallCardBuild {
   // A title that needed scrubbing is not worth salvaging: "the child's Learning
   // Story" reads like a mistake on a wall. Fall back to the neutral heading.
@@ -254,7 +275,7 @@ export function buildWallCard(source: WallCardSource): WallCardBuild {
   const heading = !rawTitle || scrubbedTitle.text !== rawTitle ? NEUTRAL_HEADING : scrubbedTitle.text;
 
   // Take the narrative part of the story, drop the headings the app adds.
-  const paragraphs = source.storyText
+  const paragraphs = whatHappened(source.storyText)
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean)

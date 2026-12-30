@@ -310,7 +310,8 @@ export function noteQuotes(note: string) {
  * Known limit, kept from childQuotePreserved: a quote the story splits with
  * "she said" in the middle counts as not kept. Pure.
  */
-export type ChildWords = { kept: number; total: number; notInNote: string[] };
+/** leftOut: the child's words the story does not have, as the note has them. Only the iPhone app lists them. */
+export type ChildWords = { kept: number; total: number; leftOut: string[]; notInNote: string[] };
 
 const FAMILY = "(?:wh[aā]nau|famil(?:y|ies)|parents?|caregivers?)";
 /**
@@ -340,10 +341,11 @@ const quoteKey = (quote: string) => quote.toLowerCase().replace(/[^a-z0-9\s]/g, 
 export function childWordsOf(storyText: string, noteText: string): ChildWords {
   const story = (storyText ?? "").replace(/\r\n?/g, "\n");
   const note = (noteText ?? "").replace(/\r\n?/g, "\n");
-  if (!note.trim() || !story.trim()) return { kept: 0, total: 0, notInNote: [] };
+  if (!note.trim() || !story.trim()) return { kept: 0, total: 0, leftOut: [], notInNote: [] };
   const seen = new Set<string>();
   let kept = 0;
   let total = 0;
+  const leftOut: string[] = [];
   for (const match of note.matchAll(/["“”]([^"“”]{2,160})["“”]/g)) {
     const quote = (match[1] ?? "").trim();
     if (quote.split(/\s+/).filter(Boolean).length < 2) continue;
@@ -356,6 +358,7 @@ export function childWordsOf(storyText: string, noteText: string): ChildWords {
     seen.add(key);
     total += 1;
     if (verdict) kept += 1;
+    else leftOut.push(quote);
   }
   const notInNote = getUnsupportedStoryDetails(guardResult(story), note)
     .map((issue) => (/"(.+)"$/.exec(issue)?.[1] ?? "").replace(/[\s,;:]+$/, ""))
@@ -364,7 +367,7 @@ export function childWordsOf(storyText: string, noteText: string): ChildWords {
       const at = story.indexOf(quote);
       return !isFamilyQuestion(quote, at > 0 ? story.slice(0, at) : "");
     });
-  return { kept, total, notInNote: [...new Set(notInNote)].slice(0, 50) };
+  return { kept, total, leftOut: leftOut.slice(0, 50), notInNote: [...new Set(notInNote)].slice(0, 50) };
 }
 
 /** The chip's words: null when the note has no child's words in quote marks (no chip). Pure. */

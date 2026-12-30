@@ -1,0 +1,77 @@
+import { answer, refuse } from "@/lib/app/answers";
+import { counted } from "@/lib/app/count";
+import { appPerson } from "@/lib/app/guard";
+import { happenedAt, titleOf } from "@/lib/app/story-view";
+import { countPrivateStories, getTeamContext, loadTeamQueue, type TeamContext } from "@/lib/centre-team-server";
+import { withStoryCheck } from "@/lib/check-my-story";
+import { SAMPLE_EDUCATORS, SAMPLE_PRIVATE_STORIES, sampleCountryFor, sampleQueue } from "@/lib/sample-team";
+import { createAdminSupabase } from "@/lib/supabase/admin";
+import { waitingCount } from "@/lib/team-queue";
+
+/**
+ * GET /api/app/team (29 Dec 2026): the Team tab. The same stories, by the same
+ * rules, as the website's /team page (app/(app)/team/page.tsx): what may be read
+ * is decided in lib/centre-team.ts and nowhere here. An answer is given with
+ * POST /api/centres/team/reviews.
+ */
+type Deps = { person: typeof appPerson; now: () => Date };
+const LIVE: Deps = { person: appPerson, now: () => new Date() };
+
+const MONTH_MS = 30 * 86_400_000;
+
+export async function getTeam({ person: who, now }: Deps = LIVE): Promise<Response> {
+  const person = await who();
+  if (person instanceof Response) return person;
+  const { user, profile } = person;
+  try {
+    const ctx = await getTeamContext(user.id);
+    const isSample = ctx.sample.show;
+    const stories = isSample ? sampleQueue(now(), sampleCountryFor(profile.story_preferences.defaultFramework)).map(withStoryCheck) : await loadTeamQueue(ctx);
+    if (!stories.length) await makeSureItIsEmpty(ctx);
+    const saved = isSample ? new Map<string, Kept>() : await readKept(stories.map((story) => story.id));
+    return answer({
+      access: ctx.access.kind,
+      centre: ctx.centre && { id: ctx.centre.id, name: ctx.centre.name },
+      isSample,
+      waiting: waitingCount(stories),
+      stories: stories.map((story) => ({
+        ...story, happenedAt: happenedAt(saved.get(story.id)?.observed_at, story.createdAt),
+        title: titleOf({ text: story.storyText, storedTitle: saved.get(story.id)?.stored_title, childName: story.childName }),
+      })),
+      private: isSample
+        ? { people: SAMPLE_EDUCATORS.filter((educator) => !educator.shares).length, storiesLast30Days: SAMPLE_PRIVATE_STORIES }
+        : { people: ctx.scope?.privateMemberIds.length ?? 0, storiesLast30Days: await countPrivateStories(ctx, new Date(now().getTime() - MONTH_MS).toISOString()) },
+      // How many are in the team, and who has been asked, is for its leaders.
+      others: ctx.isLeader ? ctx.otherMembers : 0,
+      sharing: ctx.scope?.reviewAuthorIds.length ?? 0,
+      invitesWaiting: ctx.isLeader ? ctx.pendingInvites : 0,
+    });
+  } catch (error) {
+    console.error("App team could not be read:", error);
+    return refuse(500, "failed", "Could not load your team's stories. Try again.");
+  }
+}
+
+/**
+ * The website's functions answer "nothing" when they fail, which is right for a
+ * page and wrong for "Nothing waiting. You are up to date." So an empty answer is
+ * asked about once more, and a fault is called one.
+ */
+async function makeSureItIsEmpty(ctx: TeamContext): Promise<void> {
+  const admin = createAdminSupabase();
+  const members = () => admin.from("centre_members").select("user_id", { count: "exact", head: true }).eq("status", "active");
+  if (ctx.access.kind === "none" && (await counted(members().eq("user_id", ctx.viewerId)))) throw new Error("Their team was not read.");
+  if (ctx.access.kind !== "team" || !ctx.centre) return;
+  const authors = ctx.scope?.reviewAuthorIds ?? [];
+  const sharing = await counted(members().eq("centre_id", ctx.centre.id).eq("shares_stories", true).neq("user_id", ctx.viewerId));
+  if (sharing && !authors.length) throw new Error("Who shares their stories was not read.");
+  if (authors.length) await counted(admin.from("stories").select("id", { count: "exact", head: true }).in("user_id", authors));
+}
+
+/** The two things the website's queue does not fetch. Without them the first line and the child's name still make a title, and the day it was written is the day. */
+type Kept = { id: string; stored_title: unknown; observed_at: unknown };
+async function readKept(ids: string[]): Promise<Map<string, Kept>> {
+  if (!ids.length) return new Map();
+  const { data } = await createAdminSupabase().from("stories").select("id, stored_title:metadata->>storyTitle, observed_at:metadata->>observedAt").in("id", ids);
+  return new Map(((data ?? []) as Kept[]).map((row) => [row.id, row]));
+}

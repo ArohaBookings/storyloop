@@ -4,6 +4,7 @@ import { getAccessProfile } from "@/lib/supabase/profiles";
 import { hasFeatureAccess } from "@/lib/plans";
 import { localDate } from "@/lib/terms";
 import { isMissingTermSettingsColumn, parseTermSettings } from "@/lib/term-settings";
+import { happenedAt } from "@/lib/app/story-view";
 import { packStoryFromRow } from "@/lib/transition-pack";
 import {
   buildLearningRecord,
@@ -73,10 +74,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ chi
       .limit(50),
   ]);
 
+  // The day it happened, which the iPhone app asks for. A story written on the website has only the day it was written.
+  const dayOf = (at: string) => localDate(at, settings.jurisdiction) ?? at.slice(0, 10);
   const stories = (storiesRes.data ?? []).map((row) =>
     packStoryFromRow({
       id: row.id as string,
-      date: localDate(row.created_at as string, settings.jurisdiction) ?? String(row.created_at).slice(0, 10),
+      date: dayOf(happenedAt((row.metadata as { observedAt?: unknown } | null)?.observedAt, row.created_at as string)),
       next_steps: row.next_steps,
       metadata: row.metadata,
     }),
@@ -103,10 +106,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ chi
     generatedAt: new Date().toISOString(),
   });
 
+  // A header cannot hold ā, ē, ī, ō or ū: "Māia" threw here and the family got nothing (29 Dec 2026).
+  // So a plain name for an old browser, and the real one beside it, encoded as the standard says.
+  const fileName = passportFilename(record).replace(/"/g, "");
+  const plainName = fileName.normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\x20-\x7E]/g, "-");
+
   return new NextResponse(renderPassportHtml(record), {
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "content-disposition": `attachment; filename="${passportFilename(record).replace(/"/g, "")}"`,
+      "content-disposition": `attachment; filename="${plainName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
       // A child's record is never cached by anything between here and them.
       "cache-control": "no-store, max-age=0",
       "x-robots-tag": "noindex, nofollow",

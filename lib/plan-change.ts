@@ -1,3 +1,4 @@
+import { appStoreNote } from "@/lib/plan-source";
 import { getPlanByKey, planRank, PLAN_ORDER, type CurrencyCode, type PlanKey } from "@/lib/plans";
 
 /**
@@ -34,6 +35,8 @@ export type ProfileFacts = {
   plan: string | null;
   stripeSubscriptionId: string | null;
   stripeCustomerId: string | null;
+  /** The plan is paid for through the App Store (lib/plan-source.ts), so nothing here can change it. */
+  appStore?: boolean;
 };
 
 export type PlanChangeCheck =
@@ -71,6 +74,10 @@ export function checkPlanChange(input: {
   if (!isPaidPlanKey(targetPlan)) return refuse("invalid_plan", "Choose one of the paid plans.");
   if (!isPaidPlanKey(profile.plan)) {
     return refuse("not_subscribed", "Start a plan from this page first. Switching is for existing subscriptions.");
+  }
+  if (profile.appStore) {
+    const { title, body } = appStoreNote("active");
+    return refuse("app_store_plan", `${title} ${body}`);
   }
   if (targetPlan === profile.plan) return refuse("same_plan", `You are already on ${getPlanByKey(targetPlan).name}.`);
   if (!profile.stripeSubscriptionId || !subscription) {

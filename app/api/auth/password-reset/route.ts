@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { mayAsk, mayWriteTo } from "@/lib/auth/letters";
 import { sendPasswordResetEmail } from "@/lib/email/password-reset";
 import { consumeRateLimit } from "@/lib/rate-limit";
 
@@ -25,11 +26,11 @@ export async function POST(request: NextRequest) {
       windowSeconds: 15 * 60,
     });
 
-    if (!allowed) {
+    if (!allowed || !(await mayAsk(request))) {
       return NextResponse.json({ error: "Too many reset requests. Please try again in a few minutes." }, { status: 429 });
     }
 
-    await sendPasswordResetEmail(recipient);
+    if (await mayWriteTo(recipient)) await sendPasswordResetEmail(recipient);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Password reset request error:", error);

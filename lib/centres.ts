@@ -59,6 +59,20 @@ export function canManageTeam(viewer: Membership | null): boolean {
   return viewer.role === "owner" || viewer.role === "admin";
 }
 
+/**
+ * May `viewer` take `target` off the team (23 Dec 2026)? A leader of the same
+ * centre, never themselves (that is "Leave this team"), never the owner, and
+ * only the owner may take off another leader.
+ */
+export function canRemoveMember(viewer: Membership | null, target: Membership | null): { ok: true } | { ok: false; status: number; error: string } {
+  if (!viewer || !canManageTeam(viewer)) return { ok: false, status: 403, error: "Only your centre's leaders can change the team." };
+  if (!target || target.status !== "active" || target.centreId !== viewer.centreId) return { ok: false, status: 404, error: "They are not in your team." };
+  if (target.userId === viewer.userId) return { ok: false, status: 400, error: "To leave the team yourself, use Leave this team." };
+  if (target.role === "owner") return { ok: false, status: 403, error: "The person who set up the centre cannot be taken off it." };
+  if (target.role === "admin" && viewer.role !== "owner") return { ok: false, status: 403, error: "Only the person who set up the centre can take off another leader." };
+  return { ok: true };
+}
+
 /** Only the owner may change billing or delete the centre. */
 export function canManageBilling(viewer: Membership | null): boolean {
   if (!viewer || viewer.status !== "active") return false;

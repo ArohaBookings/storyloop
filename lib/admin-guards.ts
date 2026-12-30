@@ -19,8 +19,12 @@
  * charge costs a customer.
  */
 
+import { isAppStorePlan } from "@/lib/plan-source";
+
 export type GuardProfile = {
   plan?: string | null;
+  /** "apple" while the plan is paid for through the App Store (lib/plan-source.ts). */
+  plan_source?: string | null;
   subscription_status?: string | null;
   stripe_subscription_id?: string | null;
   is_internal?: boolean | null;
@@ -43,6 +47,13 @@ const ACCESS_CHANGING_ACTIONS = new Set(["set_plan", "disable"]);
 export function guardAdminAction(action: string, profile: GuardProfile | null): GuardResult {
   if (!ACCESS_CHANGING_ACTIONS.has(action)) return { allowed: true };
   if (!profile) return { allowed: false, reason: "User not found." };
+  if (isAppStorePlan(profile)) {
+    return {
+      allowed: false,
+      reason:
+        "This customer pays for their plan through the App Store, and only they can stop it, in Settings on their iPhone. Disabling them or changing the plan here would leave them paying for something they do not have.",
+    };
+  }
   if (!hasLiveStripeSubscription(profile)) return { allowed: true };
 
   if (action === "disable") {
@@ -97,8 +108,8 @@ export function isChargedWhileComped(profile: GuardProfile): boolean {
 
 /**
  * Paid access with nothing paying for it: a paid plan marked active or trialing,
- * no Stripe subscription, and not a deliberate comp (admin_override) or an
- * access code.
+ * no Stripe subscription or App Store plan, and not a deliberate comp
+ * (admin_override) or an access code.
  *
  * Until the protect_profile_billing_fields migration is applied, any signed-in
  * user could set exactly this on their own row through the public API. This is
@@ -111,7 +122,7 @@ export function isUnexplainedPaidAccess(profile: GuardProfile & {
 }): boolean {
   const plan = (profile.plan ?? "free").trim().toLowerCase();
   const status = (profile.subscription_status ?? "").trim().toLowerCase();
-  const hasSubscription = Boolean(profile.stripe_subscription_id?.trim());
+  const hasSubscription = Boolean(profile.stripe_subscription_id?.trim()) || isAppStorePlan(profile);
   const viaAccessCode = Boolean(profile.applied_access_code?.trim());
 
   const paidWithoutPayment = plan !== "free" && (status === "active" || status === "trialing") && !hasSubscription;

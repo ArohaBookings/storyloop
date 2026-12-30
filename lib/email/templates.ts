@@ -58,6 +58,8 @@ type TemplateInput = {
     trialLapsed?: boolean;
     /** A centre's free month (no card asked for up front). */
     centreTrial?: boolean;
+    /** trial_ending: the free week was started in the iPhone app, so Apple charges for it and only Apple can stop it. */
+    appStore?: boolean;
     /** trial_ending: a referral made the first month after the trial free. */
     firstMonthFree?: boolean;
     /** trial_ending with firstMonthFree: the date of the first real charge. */
@@ -103,7 +105,7 @@ export type RenderedEmail = {
   ctaUrl: string;
 };
 
-function esc(value: string) {
+export function esc(value: string) {
   return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -124,7 +126,7 @@ function firstName(name?: string | null) {
   return trimmed ? trimmed.split(/\s+/)[0] : "there";
 }
 
-function layout({
+export function layout({
   title,
   preview,
   body,
@@ -136,8 +138,9 @@ function layout({
   title: string;
   preview: string;
   body: string;
-  cta: string;
-  ctaUrl: string;
+  /** The button and where it goes. Left out when there is nothing to press (lib/email/plain.ts). */
+  cta?: string;
+  ctaUrl?: string;
   secondary?: string;
   unsubscribe?: string;
 }) {
@@ -205,13 +208,13 @@ function layout({
             <tr>
               <td class="sl-pad" style="padding:28px;">
                 <div class="sl-body" style="font-size:15px;line-height:1.72;color:#3a332f;">${body}</div>
-                <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px;">
+                ${cta ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px;">
                   <tr>
                     <td class="sl-btn" style="border-radius:999px;background:#7a4f34;">
                       <a href="${ctaUrl}" style="display:inline-block;padding:13px 22px;border-radius:999px;color:#fffaf1;text-decoration:none;font-size:14px;font-weight:800;">${esc(cta)}</a>
                     </td>
                   </tr>
-                </table>
+                </table>` : ""}
                 <div class="sl-body">${secondary ?? ""}</div>
               </td>
             </tr>
@@ -577,6 +580,32 @@ export function renderLifecycleEmail(input: TemplateInput): RenderedEmail {
             body: `<p>Hi ${esc(name)}, your centre's free period of StoryLoop ends <strong>${esc(when)}</strong>.</p><p>${esc(lines[1])}</p><p>If you would rather not, you do not need to do anything. It simply ends, <strong>nothing is charged</strong>, and every story your team wrote stays yours.</p>`,
           }),
           text: plain({ title: subject, lines, cta: "Add a card", ctaUrl }),
+        };
+      }
+      if (ctx.appStore) {
+        const ctaUrl = url("/generate", "trial_ending");
+        const when = ctx.trialEndsOn ? `on ${ctx.trialEndsOn}` : "soon";
+        const plan = ctx.planLabel ?? "your plan";
+        const subject = `Your StoryLoop free week ends ${when}`;
+        const lines = [
+          `Hi ${name}, a quick heads-up so nothing is a surprise.`,
+          `Your free week of ${plan} ends ${when}. Apple takes your first payment then, or up to a day before.`,
+          "If StoryLoop is not right for you, stop it in Settings on your iPhone: tap your name, then Subscriptions. Do it at least a day before your free week ends and you will not be charged.",
+        ];
+        return {
+          emailType: "trial_ending",
+          subject,
+          marketing: false,
+          ctaUrl,
+          html: layout({
+            title: `Your free week ends ${esc(when)}`,
+            preview: "Nothing to do if you want to keep going.",
+            cta: "Write a story",
+            ctaUrl,
+            secondary: `<p style="margin:18px 0 0;font-size:13px;line-height:1.6;color:#6f6660;">Nothing to do if you want to keep going. Everything you have written stays yours either way.</p>`,
+            body: lines.map((line) => `<p>${esc(line)}</p>`).join(""),
+          }),
+          text: plain({ title: subject, lines, cta: "Write a story", ctaUrl }),
         };
       }
       const ctaUrl = url("/billing", "trial_ending");

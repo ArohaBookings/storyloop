@@ -7,7 +7,7 @@ import { isCentrePlan } from "@/lib/centre-offer";
 import { maskOfferMembers, offerJoinedIds, tickJoinedIds } from "@/lib/centre-roster-privacy";
 import { showsOnBoardCard } from "@/lib/work-role";
 import { workRoleFacts } from "@/lib/work-role-server";
-import { getTeamContext, loadTeamQueue } from "@/lib/centre-team-server";
+import { getTeamContext, loadTeamQueue, readTicks } from "@/lib/centre-team-server";
 import { waitingCount } from "@/lib/team-queue";
 import { createCentreForOwner } from "@/lib/centre-create";
 import { joinFromLeaderOffer } from "@/lib/leader-offer-server";
@@ -45,7 +45,7 @@ export async function GET() {
     let members: unknown[] = [];
     if (canManageTeam(membership)) {
       const admin = createAdminSupabase();
-      const [{ data }, { data: fromOffer }] = await Promise.all([
+      const [{ data }, fromOffer] = await Promise.all([
         admin.rpc("centre_activity", { p_centre_id: centre.id }),
         admin.from("centre_invites").select("accepted_by").eq("centre_id", centre.id).eq("from_leader_offer", true).not("accepted_by", "is", null),
       ]);
@@ -54,17 +54,10 @@ export async function GET() {
       // Somebody who joined from a leader check or a statement set (the one-tap
       // invitation, or the tick beside Send) is shown as the leader first met
       // them: a first name, never an address (lib/centre-roster-privacy.ts).
-      const ticked = memberIds.length
-        ? await Promise.all((["story_checks", "leader_sets"] as const).map((table) =>
-            admin.from(table).select("user_id, offer_claimed_by, join_consent").in("offer_claimed_by", memberIds).eq("join_consent", true)))
-        : [];
-      const tickedOffers = ticked.flatMap((result) => (result.data ?? []) as { user_id: string | null; offer_claimed_by: string | null; join_consent: boolean | null }[]);
-      const viaOffer = offerJoinedIds({
-        memberIds,
-        acceptedOfferInvites: (fromOffer ?? []) as { accepted_by: string | null }[],
-        tickedOffers,
-      });
-      members = maskOfferMembers(rows, viaOffer, tickJoinedIds({ memberIds, tickedOffers }));
+      if (fromOffer.error) throw new Error(`Who took an invitation could not be read: ${fromOffer.error.message}`);
+      const ticks = await readTicks(centre.id, memberIds);
+      const viaOffer = offerJoinedIds({ memberIds, acceptedOfferInvites: (fromOffer.data ?? []) as { accepted_by: string | null }[], ...ticks });
+      members = maskOfferMembers(rows, viaOffer, tickJoinedIds({ memberIds, ...ticks }));
     }
 
     return NextResponse.json({

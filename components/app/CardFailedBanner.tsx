@@ -18,6 +18,7 @@ const SEEN_KEY = "storyloop_card_banner_seen";
 export default function CardFailedBanner({ status }: { status: CardBannerStatus }) {
   const pathname = usePathname();
   const hidden = cardBannerHiddenOn(pathname);
+  const counted = status === "past_due" || status === "apple_past_due" ? "past_due" : "unpaid";
 
   useEffect(() => {
     if (hidden) return;
@@ -28,8 +29,8 @@ export default function CardFailedBanner({ status }: { status: CardBannerStatus 
     } catch {
       /* storage blocked: counted on this page */
     }
-    trackEvent("card_banner_shown", { status });
-  }, [hidden, status]);
+    trackEvent("card_banner_shown", { status: counted });
+  }, [hidden, status, counted]);
 
   if (hidden) return null;
   const copy = cardBannerCopy(status);
@@ -38,15 +39,17 @@ export default function CardFailedBanner({ status }: { status: CardBannerStatus 
     <div role="status" className="border-b border-amber-100 bg-amber-50 px-4 py-3 sm:px-6 md:px-8" data-testid="card-banner">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <p className="min-w-0 text-sm leading-relaxed text-ink-800">{copy.line}</p>
-        <Link
-          href={CARD_FIX_HREF}
-          onClick={() => trackEvent("card_banner_tap", { status })}
-          className="btn-secondary min-h-11 flex-none self-start px-4 py-2 sm:self-auto"
-          data-testid="card-banner-fix"
-        >
-          <CreditCard className="h-4 w-4" />
-          {copy.button}
-        </Link>
+        {copy.button && (
+          <Link
+            href={CARD_FIX_HREF}
+            onClick={() => trackEvent("card_banner_tap", { status: counted })}
+            className="btn-secondary min-h-11 flex-none self-start px-4 py-2 sm:self-auto"
+            data-testid="card-banner-fix"
+          >
+            <CreditCard className="h-4 w-4" />
+            {copy.button}
+          </Link>
+        )}
       </div>
     </div>
   );

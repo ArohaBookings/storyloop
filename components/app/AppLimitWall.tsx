@@ -15,7 +15,7 @@ import { STATEMENTS_PAY_TODAY } from "@/lib/build-switches";
 import { educatorCheckoutButton, statementTodayLine } from "@/lib/wall-offer";
 
 /** What "Start my plan today" will charge a trialing account, from Stripe's preview (app/api/stripe/start-today). */
-type StartToday = { eligible: true; line: string; currency: "NZD" | "AUD"; planName: string } | { eligible: false; failed?: boolean; billing?: boolean };
+type StartToday = { eligible: true; line: string; currency: "NZD" | "AUD"; planName: string } | { eligible: false; failed?: boolean; billing?: boolean; note?: string };
 
 /** This sitting's statements, if lane A's class set is there (lib/class-set.ts). Never throws. */
 async function readClassSet(): Promise<ClassPiece[]> {
@@ -99,7 +99,8 @@ export default function AppLimitWall({
         setStartToday(
           ok
             ? { eligible: true, line: data.line, currency: data.currency, planName: typeof data.planName === "string" ? data.planName : "Educator" }
-            : { eligible: false, failed: data?.code === "failed" || !data, billing: data?.code !== "free" },
+            // A plan paid for through the App Store: the server says when more open and where to change it.
+            : { eligible: false, failed: data?.code === "failed" || !data, billing: data?.code !== "free", note: typeof data?.note === "string" ? data.note : undefined },
         );
       })
       .catch(() => { if (live) setStartToday({ eligible: false, failed: true, billing: true }); });
@@ -108,6 +109,7 @@ export default function AppLimitWall({
   const trialing = startToday?.eligible === true;
   const previewFailed = startToday?.eligible === false && startToday.failed === true;
   const billingOnly = startToday?.eligible === false && startToday.billing === true;
+  const appStoreNote = startToday?.eligible === false ? startToday.note : undefined;
   const todayLine = !payToday || !startToday || previewFailed || billingOnly ? null : startToday.eligible ? startToday.line : discount ? statementTodayLine(lineCurrency, discount) : null;
   const payTodayShown = useRef(false);
   useEffect(() => {
@@ -302,22 +304,26 @@ export default function AppLimitWall({
               <p role="alert" className="mt-2 text-sm text-clay-700" data-testid="wall-preview-failed">
                 The amount could not be checked just now. <Link href="/billing" className="font-semibold underline">Start your plan on Billing</Link>.
               </p>
+            ) : appStoreNote ? (
+              <p className="mt-2 text-base leading-relaxed text-ink-800" data-testid="wall-app-store">{appStoreNote}</p>
             ) : billingOnly ? (
               <p className="mt-2 text-sm text-ink-700" data-testid="wall-billing-only">
                 Your plan is on Billing. <Link href="/billing" className="font-semibold underline">Start or check it there</Link>.
               </p>
             ) : null}
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={trialing ? startPlanToday : startCheckout}
-                disabled={!todayLine || billingOnly || busy || (!trialing && !offer)}
-                className="btn-primary w-full justify-center py-3 text-base"
-                data-testid={trialing ? "wall-start-today" : "wall-checkout"}
-              >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Start my plan today
-              </button>
+              {!appStoreNote && (
+                <button
+                  type="button"
+                  onClick={trialing ? startPlanToday : startCheckout}
+                  disabled={!todayLine || billingOnly || busy || (!trialing && !offer)}
+                  className="btn-primary w-full justify-center py-3 text-base"
+                  data-testid={trialing ? "wall-start-today" : "wall-checkout"}
+                >
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  Start my plan today
+                </button>
+              )}
               <button type="button" onClick={askCentre} className="btn-secondary w-full justify-center py-3 text-base" data-testid="wall-ask-centre">
                 Ask my centre to pay
               </button>

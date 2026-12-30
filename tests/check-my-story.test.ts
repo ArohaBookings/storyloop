@@ -220,7 +220,7 @@ const NOTE2 = 'Mia stacked the blocks. She said "it is a tall tower" and then "w
 
 test("F6: two quotes kept word for word is 2 of 2", () => {
   const story = 'Mia built carefully. "It is a tall tower," she told me, then laughed, "Watch it wobble now!"';
-  assert.deepEqual(childWordsOf(story, NOTE2), { kept: 2, total: 2, notInNote: [] });
+  assert.deepEqual(childWordsOf(story, NOTE2), { kept: 2, total: 2, leftOut: [], notInNote: [] });
   assert.equal(wordsKeptLine({ kept: 2, total: 2 }), "Your words kept: 2 of 2");
 });
 
@@ -252,20 +252,20 @@ test("F6: questions for the family are not the child's words, in the note or the
 
 test("F6: curly quotes, apostrophes, one-word quotes and repeats", () => {
   const note = "Ana said “I can’t reach it” and “no” and again “I can’t reach it”.";
-  assert.deepEqual(childWordsOf("Ana stretched up. “I can’t reach it,” she said.", note), { kept: 1, total: 1, notInNote: [] }, "the one-word quote is not counted, the repeat counts once");
+  assert.deepEqual(childWordsOf("Ana stretched up. “I can’t reach it,” she said.", note), { kept: 1, total: 1, leftOut: [], notInNote: [] }, "the one-word quote is not counted, the repeat counts once");
   assert.equal(childWordsOf("Ana said \"I cannot reach it\".", note).kept, 0, "can't changed to cannot is not word for word");
   assert.equal(childWordsOf("Ana said \"I can't reach it\".", 'Ana said "I can\'t reach it".').kept, 1, "straight apostrophes are kept whole");
 });
 
 test("F6: no quotes in the note, or no note, gives no chip", () => {
-  assert.deepEqual(childWordsOf("Mia built a tower.", "Mia built a tower with blocks."), { kept: 0, total: 0, notInNote: [] });
+  assert.deepEqual(childWordsOf("Mia built a tower.", "Mia built a tower with blocks."), { kept: 0, total: 0, leftOut: [], notInNote: [] });
   assert.equal(wordsKeptLine({ kept: 0, total: 0 }), null);
-  assert.deepEqual(childWordsOf('Mia said "it is tall".', ""), { kept: 0, total: 0, notInNote: [] });
+  assert.deepEqual(childWordsOf('Mia said "it is tall".', ""), { kept: 0, total: 0, leftOut: [], notInNote: [] });
 });
 
 test("F6: checkMyStory carries the same count, and the chip only reads", () => {
   const result = checkMyStory({ story: 'Mia said "it is a tall tower" and "watch it wobble now".', note: NOTE2 });
-  assert.deepEqual(result.childWords, { kept: 2, total: 2, notInNote: [] });
+  assert.deepEqual(result.childWords, { kept: 2, total: 2, leftOut: [], notInNote: [] });
   const chip = readFileSync("components/app/WordsKept.tsx", "utf8");
   assert.doesNotMatch(chip, /fetch\(|onChange|setStory|PATCH|method:/, "display only: no request, never edits");
   assert.match(chip, /trackEvent\("words_kept_shown", \{ story_id: storyId, where, kept: words\.kept, total: words\.total, not_in_note: words\.notInNote\.length \}\)/, "counts only, never a quote");

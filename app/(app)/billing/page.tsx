@@ -7,6 +7,8 @@ import { getMonthlyStoryLimit, getRemainingStories, getStoryAllowanceLabel } fro
 import { billingStatusLabel, isBillingBlocked, isBillingPastDue } from "@/lib/billing-access";
 import { ACTIVATION_OFFER_LABEL } from "@/lib/activation-offer";
 import { canOfferInAppSwitch } from "@/lib/plan-change";
+import { appStorePlanRefusal, isAppStorePlan } from "@/lib/plan-source";
+import AppStorePlanNote from "@/components/app/AppStorePlanNote";
 import { billingDay } from "@/lib/billing-dates";
 import { CANCELLATION_REASONS, type BillingSummary } from "@/lib/billing-manage";
 import { getSessionId, track } from "@/lib/analytics/client";
@@ -255,6 +257,7 @@ export default function BillingPage() {
   useEffect(() => {
     if (!fixCard || fixStarted.current || !profile) return;
     if (!isBillingBlocked(profile) && !isBillingPastDue(profile)) return;
+    if (isAppStorePlan(profile)) return;
     fixStarted.current = true;
     void handleCard();
   }, [fixCard, profile]);
@@ -369,6 +372,12 @@ export default function BillingPage() {
   };
 
   const handlePlanUpgrade = async (plan: PlanKey) => {
+    // Paid for through the App Store: nothing here can change it, and checkout would refuse a second.
+    if (appStore) {
+      setSwitchNotice({ tone: "error", text: appStorePlanRefusal({ autoRenew: null, expiresAt: null, currency: null }) });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     if (currentPlan === "free") {
       await handleCheckout(plan);
       return;
@@ -391,6 +400,8 @@ export default function BillingPage() {
   const nextPlan = getNextPlan(currentPlan);
   const nextPlanDetails = nextPlan ? plans.find(plan => plan.key === nextPlan) : null;
   const canSwitchInApp = canOfferInAppSwitch(profile ?? {});
+  // Their plan is Apple's to charge for and to change (lib/plan-source.ts): this page says where, and sells nothing beside it.
+  const appStore = isAppStorePlan(profile);
   const limit = getMonthlyStoryLimit(profile ?? {});
   const remaining = getRemainingStories(profile ?? {});
   const allowanceLabel = getStoryAllowanceLabel(profile ?? {});
@@ -558,7 +569,9 @@ export default function BillingPage() {
         </div>
       )}
 
-      {(billingBlocked || billingPastDue) && (
+      {appStore && <AppStorePlanNote status={profile?.subscription_status} className="mb-8" />}
+
+      {(billingBlocked || billingPastDue) && !appStore && (
         <div className={`mb-8 rounded-3xl border p-5 shadow-soft ${billingBlocked ? "border-red-100 bg-red-50" : "border-amber-100 bg-amber-50"}`}>
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="flex items-start gap-3">
@@ -611,7 +624,7 @@ export default function BillingPage() {
             )}
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
-            {nextPlanDetails && (
+            {nextPlanDetails && !appStore && (
               <button onClick={() => handlePlanUpgrade(nextPlanDetails.key)} disabled={upgradeLoading} className="btn-primary">
                 {upgradeLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ExternalLink className="w-4 h-4" />}
                 {currentPlan === "free" ? `Start ${nextPlanDetails.name}` : canSwitchInApp ? `Upgrade to ${nextPlanDetails.name}` : billingBlocked || billingPastDue ? "Update card first" : `Ask us to upgrade`}
@@ -785,7 +798,7 @@ export default function BillingPage() {
         </div>
       )}
 
-      {nextPlanDetails && (
+      {nextPlanDetails && !appStore && (
         <div className="mb-8 rounded-3xl border border-clay-200 bg-gradient-to-br from-cream-100 via-white to-sage-50 p-5 md:p-6 shadow-soft">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
@@ -895,6 +908,7 @@ export default function BillingPage() {
                 {planLoading ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> :
                   isCurrent ? "Current plan" :
                   plan.key === "free" ? "Included" :
+                  appStore ? "How to change plan" :
                   currentPlan !== "free" && canSwitchInApp ? (planRank(plan.key) > planRank(currentPlan) ? `Upgrade to ${plan.name}` : `Switch to ${plan.name}`) :
                   currentPlan !== "free" ? (billingBlocked || billingPastDue ? "Update card first" : "Ask us to switch") :
                   `Upgrade to ${plan.name}`}

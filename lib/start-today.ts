@@ -6,6 +6,7 @@
  * renews monthly from today. Stories keep the free week; this is only offered
  * where statements need the plan. Pure.
  */
+import { isAppStorePlan } from "@/lib/plan-source";
 import type { CurrencyCode } from "@/lib/plans";
 import { isTrialingIndividual, type GateProfile } from "@/lib/statement-gate";
 
@@ -47,12 +48,13 @@ export function canStartToday(profile: GateProfile | null | undefined, sub: Star
  *   failed         Stripe did not answer: Billing, never a second checkout
  *   already_paying the profile and Stripe disagree (Stripe says the plan runs): Billing
  *   long_trial     an offer's longer trial (the free month of Pro): Billing
- *   not_eligible   anything else with a subscription: Billing
+ *   not_eligible   anything else with a subscription, an App Store plan too: Billing
  * Pure.
  */
 export type StartTodayState = "free" | "eligible" | "failed" | "already_paying" | "long_trial" | "not_eligible";
 
 export function startTodayState(profile: GateProfile | null | undefined, sub: StartTodaySubscription | "error" | null | undefined): StartTodayState {
+  if (isAppStorePlan(profile)) return "not_eligible";
   if (!profile?.stripe_subscription_id) return "free";
   if (sub === "error") return "failed";
   if (!sub || sub.id !== profile.stripe_subscription_id) return "not_eligible";

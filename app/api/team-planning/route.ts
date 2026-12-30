@@ -187,7 +187,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Team planning error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Could not create planning brief" },
+      { error: "That did not work this time. Your stories have not changed. Try again in a minute." },
       { status: 500 }
     );
   }

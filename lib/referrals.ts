@@ -412,7 +412,8 @@ export async function countEarnedReferrals(referrerId: string) {
   const { data: referred } = await admin
     .from("profiles")
     .select("id, plan")
-    .in("id", data.map((row) => row.referred_user_id as string));
+    // Empty once that colleague has deleted their account; the month they earned the referrer stays.
+    .in("id", data.flatMap((row) => (row.referred_user_id as string | null) ?? []));
   const planOf = new Map((referred ?? []).map((row) => [row.id as string, row.plan]));
 
   return {
@@ -463,8 +464,9 @@ export async function creditEarnedReferrals(
     const alreadyCredited = await countCreditedReferrals(referrerId);
     if (alreadyCredited >= MAX_REFERRAL_CREDITS) break;
 
-    const { data: referred } = await admin
-      .from("profiles").select("plan").eq("id", row.referred_user_id as string).maybeSingle();
+    const { data: referred } = row.referred_user_id
+      ? await admin.from("profiles").select("plan").eq("id", row.referred_user_id as string).maybeSingle()
+      : { data: null };
     const months = referralCreditMonths(referred?.plan);
     const amountCents = planMonthlyAmountCents(planForCredit, currency) * months;
     if (amountCents <= 0) continue;

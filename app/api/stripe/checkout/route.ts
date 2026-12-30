@@ -21,6 +21,7 @@ import { statementWallPaysToday } from "@/lib/wall-offer";
 import { hasLiveStripeSubscription } from "@/lib/admin-guards";
 import { isLiveStatus } from "@/lib/centre-start";
 import { STATEMENT_WALL_KEY } from "@/lib/start-today";
+import { appStoreRefusalFor } from "@/lib/app-store-plan-server";
 
 function getStripe() {
   return createStripe();
@@ -82,6 +83,11 @@ export async function POST(request: NextRequest) {
 
     const profile = await getOrCreateProfile(user);
     const admin = createAdminSupabase();
+
+    // Somebody who pays in the iPhone app never pays here as well (29 Dec 2026). Asked before a
+    // customer or a page is made; when it cannot be answered, nothing is sold.
+    const appStore = await appStoreRefusalFor(admin, user.id);
+    if (appStore) return NextResponse.json({ error: appStore, reason: "already_subscribed" }, { status: 409 });
 
     // The offer is only honoured for the account it was granted to, once, and
     // before it expires. Everything else gets the normal terms or a clear no.

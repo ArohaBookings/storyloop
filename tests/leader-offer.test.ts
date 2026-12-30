@@ -334,7 +334,7 @@ test("the one-tap invitation never hands the leader an address", () => {
   const roster = readFileSync("app/api/centres/route.ts", "utf8");
   // 25 Nov 2026: the masking moved to lib/centre-roster-privacy.ts (it also covers the tick beside Send);
   // tests/centre-roster-privacy.test.ts proves it on data.
-  assert.match(roster, /members = maskOfferMembers\(rows, viaOffer(?:, tickJoinedIds\(\{ memberIds, tickedOffers \}\))?\)/);
+  assert.match(roster, /members = maskOfferMembers\(rows, viaOffer, tickJoinedIds\(\{ memberIds, \.\.\.ticks \}\)\)/);
   const privacy = readFileSync("lib/centre-roster-privacy.ts", "utf8");
   assert.match(privacy, /viaOffer\.has\(member\.user_id\) \? \{ \.\.\.member, full_name: educatorFirstName\(member\.full_name\), email: null \}/);
 });

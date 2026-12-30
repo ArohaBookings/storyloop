@@ -1,3 +1,4 @@
+import { vouchesForAddress } from "@/lib/auth/apple-identity";
 import { recipientHash } from "@/lib/leader-email";
 
 /**
@@ -22,17 +23,14 @@ export type AccountForJoin = {
 /**
  * The account's address when StoryLoop knows its owner reads that inbox, or
  * null. A password signup is created confirmed without any email being opened
- * (app/api/auth/signup), so it does not count. Google checks the address it
- * hands over; an "Email me a link" signup (app_metadata, written only by the
+ * (app/api/auth/signup), so it does not count. Google and Apple check the address
+ * they hand over (a hidden Apple one proves nothing); an "Email me a link" signup (app_metadata, written only by the
  * server) was finished from the inbox.
  */
 export function verifiedEmailOf(account: AccountForJoin | null | undefined): string | null {
   const email = (account?.email ?? "").trim().toLowerCase();
   if (!email) return null;
-  const google = (account?.identities ?? []).some(
-    (identity) => identity?.provider === "google" && String(identity.identity_data?.email ?? "").trim().toLowerCase() === email,
-  );
-  if (google) return email;
+  if ((account?.identities ?? []).some((identity) => vouchesForAddress(identity, email))) return email;
   if (account?.app_metadata?.signup_method === "link") return email;
   return null;
 }

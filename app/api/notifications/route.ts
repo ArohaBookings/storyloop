@@ -9,6 +9,7 @@ import { parseTermSettings } from "@/lib/term-settings";
 import { buildQuietChildRadar } from "@/lib/quiet-radar";
 import { currentOrNextTerm, localDate } from "@/lib/terms";
 import { isCentrePlan } from "@/lib/centre-offer";
+import { isAppStorePlan } from "@/lib/plan-source";
 import { createStripe } from "@/lib/stripe-client";
 import { unseenFamilyReplies } from "@/lib/family-link-server";
 
@@ -134,10 +135,13 @@ export async function GET() {
   // (lib/billing-dates.ts), and, for a centre's free month (which asks for no
   // card up front, so "nothing to do" would be untrue without one), whether a
   // card is on file now.
+  // An App Store plan is Apple's to ask about, and a Stripe answer from an older plan would be about the wrong one.
+  const appStore = isAppStorePlan(profile);
   let trialCardOnFile: boolean | null | undefined;
   let billingCurrency: string | null = null;
   const trialEnds = extra.trial_ends_at ? Date.parse(extra.trial_ends_at) : Number.NaN;
   if (
+    !appStore &&
     profile.subscription_status === "trialing" &&
     Number.isFinite(trialEnds) &&
     trialEnds - now.getTime() <= 3 * 86_400_000 &&
@@ -166,6 +170,7 @@ export async function GET() {
     now,
     plan,
     subscriptionStatus: profile.subscription_status ?? null,
+    appStore,
     trialEndsAt: extra.trial_ends_at ?? null,
     storiesThisMonth: profile.stories_this_month ?? 0,
     usageResetAt: extra.last_reset_at ?? null,

@@ -277,6 +277,18 @@ export function latestStartedTerm(isoDate: string, jurisdiction: Jurisdiction): 
 }
 
 /**
+ * The term as a report covers it: from its first day to today, and on through
+ * the break after it until the next term starts. Many services stay open over
+ * the break. Stopping at the last day of term hid everything written since: a
+ * team that started in January opened an empty evidence pack (23 Dec 2026).
+ */
+export function termSoFar(isoDate: string, jurisdiction: Jurisdiction): { label: string; start: string; end: string } | null {
+  const term = latestStartedTerm(isoDate, jurisdiction);
+  if (!term) return null;
+  return { label: `Term ${term.term} ${term.year}${isoDate > term.end ? " and the break" : ""}`, start: term.start, end: isoDate };
+}
+
+/**
  * Weekdays after `fromDate` up to and including `toDate`. When the service
  * follows school terms, known school holiday days are not counted; days in a
  * year with no calendar ARE counted, so missing data can only make a signal

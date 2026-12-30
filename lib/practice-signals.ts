@@ -120,7 +120,8 @@ function tally(records: PracticeRecord[]) {
     const theme = record.theme.trim().toLowerCase();
     if (!phrase || !theme) continue;
 
-    const key = `${theme}|${phrase}`;
+    // Not joined with a bar: "Mana aotūroa | Exploration" has one in it, and the phrase was lost (29 Dec 2026).
+    const key = JSON.stringify([theme, phrase]);
     const entry = map.get(key) ?? { revisited: 0, worthContinuing: 0, services: new Set<string>() };
     entry.revisited += 1;
     if (record.outcome === "continue") entry.worthContinuing += 1;
@@ -133,7 +134,7 @@ function tally(records: PracticeRecord[]) {
 const toSignals = (map: ReturnType<typeof tally>): PracticeSignal[] =>
   [...map.entries()]
     .map(([key, value]) => {
-      const [theme, phrase] = key.split("|");
+      const [theme, phrase] = JSON.parse(key) as [string, string];
       return { theme, phrase, revisited: value.revisited, worthContinuing: value.worthContinuing, services: value.services.size };
     })
     .sort((a, b) => b.worthContinuing - a.worthContinuing || b.revisited - a.revisited || a.phrase.localeCompare(b.phrase));

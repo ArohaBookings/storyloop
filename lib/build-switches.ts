@@ -126,6 +126,25 @@ export const SEASON_PUSH_ON = true;
  */
 export const TEAM_MONTH_ON = false;
 
+// ---- Read only by the iPhone app's own routes (lib/app and the routes it calls). No page of the website reads these.
+// The website's own versions of them come with the January release (claude/january-2027). ----
+
+/** Free accounts get three statements or summaries a month in the app (the owner's decision, 22 Dec 2026). */
+export const ONE_FREE_STATEMENT_ON = true;
+
+/** What a child was doing last time (app/api/child-thread), said on the app's own screens. */
+export const CHILD_THREAD_ON = true;
+
+/** Real milestones from their own stories, once each, under a finished story in the app (app/api/after-story). */
+export const EDUCATOR_THANKS_ON = true;
+
+/** A name beside each invitation, and taking one back, on the app's team page. */
+export const TEAM_KIT_ON = true;
+
+/** The writing-day email and the leader's Monday email come with the January website. Off: the app shows no switch for them. */
+export const WRITING_DAY_ON = false;
+export const LEADER_MONDAY_ON = false;
+
 /**
  * One switch per held page (25 Nov 2026). The conductor's ruling for the
  * release (25 Nov, after Leo approved the release and its wording at 17:50):
@@ -174,6 +193,13 @@ export const BUILD_SWITCHES = {
   WORDS_KEPT_ON,
   SEASON_PUSH_ON,
   TEAM_MONTH_ON,
+  // The iPhone app's own (30 Dec 2026).
+  ONE_FREE_STATEMENT_ON,
+  CHILD_THREAD_ON,
+  EDUCATOR_THANKS_ON,
+  TEAM_KIT_ON,
+  WRITING_DAY_ON,
+  LEADER_MONDAY_ON,
 } as const;
 
 /** Every switch of this build by name, the held pages as HELD_PAGE_ON.<slug>: the list the switches-off check turns off. */

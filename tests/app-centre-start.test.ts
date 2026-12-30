@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { NextRequest } from "next/server";
+import { centreOffer, startCentre } from "../lib/app/centre-start";
+import { CENTRE, REWA, ask, signedInAs, told, user } from "./fixtures/app-person";
+import { MemorySupabase } from "./fixtures/memory-supabase";
+
+/** A centre started free from the iPhone app (29 December 2026). The website's own route does the work; this is what goes into it and what the app is told. */
+const db = () => new MemorySupabase({ users: [user(REWA, "rewa@example.nz")], tables: { profiles: [{ id: REWA, email: "rewa@example.nz", plan: "free", subscription_status: "free", is_active: true }] } });
+async function start(body: unknown, says: object = { centreId: CENTRE, trialEndsAt: "2027-01-31T10:59:59.000Z" }, status = 200, who: string | null = REWA) {
+  const sent: Array<{ url: string; body: unknown; token: string | null }> = [];
+  const website = async (request: NextRequest) => { sent.push({ url: new URL(request.url).pathname, body: await request.json(), token: request.headers.get("authorization") }); return Response.json(says, { status }); };
+  const said = await told(await startCentre(ask("POST", "/api/app/centre/start", body, { authorization: "Bearer a.b.c" }), { person: signedInAs(db(), who), start: website }));
+  return { ...said, sent };
+}
+
+test("a name and one press: the whole team, free, with the day it is free until", async () => {
+  const { status, body, sent } = await start({ name: "  Kererū   Kindergarten ", currency: "NZD" });
+  assert.deepEqual([status, body], [200, { centre: { id: CENTRE, name: "Kererū Kindergarten" }, freeUntil: "2027-01-31T10:59:59.000Z" }]);
+  assert.deepEqual(sent, [{ url: "/api/centres/start-free", body: { centreName: "Kererū Kindergarten", plan: "centre_starter", currency: "NZD" }, token: "Bearer a.b.c" }], "by the website's own way in, as the person who asked");
+});
+
+test("up to 25, and Australia; anything else is the smaller plan and New Zealand", async () => {
+  assert.deepEqual((await start({ name: "Banksia House", plan: "centre_growth", currency: "AUD" })).sent[0].body, { centreName: "Banksia House", plan: "centre_growth", currency: "AUD" });
+  assert.deepEqual((await start({ name: "Banksia House", plan: "free", currency: "USD" })).sent[0].body, { centreName: "Banksia House", plan: "centre_starter", currency: "NZD" });
+});
+
+test("started, but the name did not take: the app asks for it once more, and nothing is started twice", async () => {
+  assert.deepEqual((await start({ name: "Banksia House" }, { centreId: null, trialEndsAt: "2027-01-31T10:59:59.000Z" })).body, { centre: null, freeUntil: "2027-01-31T10:59:59.000Z" });
+});
+
+test("no name, and everything the website may say no with, in words for a phone that has no checkout page", async () => {
+  for (const name of [undefined, "", " ", "K", 7]) { const { status, body, sent } = await start({ name }); assert.deepEqual([status, body.code, sent.length], [400, "no_name", 0]); }
+  for (const [code, mine] of [["already", "already"], ["app_store_plan", "app_plan"], ["needs_checkout", "not_free"]]) {
+    const { status, body } = await start({ name: "Banksia House" }, { error: "Use the checkout page.", code }, 409);
+    assert.deepEqual([status, body.code], [409, mine]);
+    assert.doesNotMatch(body.error, /checkout|website|page/i);
+  }
+  const { status, body } = await start({ name: "Banksia House" }, { error: "x", code: "something else" }, 500);
+  assert.deepEqual([status, body.code], [500, "failed"]);
+});
+
+test("signed out", async () => {
+  assert.equal((await start({ name: "Banksia House" }, {}, 200, null)).status, 401);
+});
+
+test("the free start switched off: the deal is nowhere in the app, and nothing else changes", () => {
+  const who = { plan: { source: "none" as const }, inCentre: false, hadCentre: false, now: new Date("2026-12-29T00:42:00Z") };
+  assert.deepEqual(centreOffer({ ...who, on: true }), { freeUntil: "2027-01-31", freeDays: null });
+  assert.equal(centreOffer({ ...who, on: false }), null);
+});

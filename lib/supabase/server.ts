@@ -1,5 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { createClient as createTokenClient } from "@supabase/supabase-js";
+import { cookies, headers } from "next/headers";
+import { appToken } from "@/lib/supabase/app-token";
 
 type SupabaseCookie = {
   name: string;
@@ -19,6 +21,19 @@ export async function createClient() {
 
   if (!url || !anonKey) {
     console.error("Supabase server env is missing; auth checks will fail closed.");
+  }
+
+  // The iPhone app: the person's own token in a header (lib/supabase/app-token.ts).
+  const token = appToken(await headers());
+  if (token) {
+    const app = createTokenClient(url || PLACEHOLDER_URL, anonKey || PLACEHOLDER_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    // Routes ask "who is this?" without a token, because a browser's is in its cookies.
+    const getUser = app.auth.getUser.bind(app.auth);
+    app.auth.getUser = (jwt?: string) => getUser(jwt ?? token);
+    return app as unknown as ReturnType<typeof createServerClient>;
   }
 
   return createServerClient(

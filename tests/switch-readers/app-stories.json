@@ -1,0 +1,20 @@
+{
+  "lib/app/emails.ts": [
+    "tests/app-emails-off.test.ts"
+  ],
+  "lib/app/statement.ts": [
+    "tests/app-statement-off.test.ts"
+  ],
+  "lib/app/centre-start.ts": [
+    "tests/app-centre-start.test.ts"
+  ],
+  "app/api/child-thread/route.ts": [
+    "tests/app-only-release.test.ts"
+  ],
+  "lib/after-story-server.ts": [
+    "tests/app-only-release.test.ts"
+  ],
+  "lib/team-kit.ts": [
+    "tests/app-only-release.test.ts"
+  ]
+}

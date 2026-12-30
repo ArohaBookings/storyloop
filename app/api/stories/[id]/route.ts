@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getAccessProfile } from "@/lib/supabase/profiles";
 import { hasFeatureAccess, requiredPlanForFeature } from "@/lib/plans";
+import { keepFirstText } from "@/lib/app/first-text";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -125,7 +126,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     const { data: existingStory } = await supabase
       .from("stories")
-      .select("metadata")
+      .select("story_text, metadata")
       .eq("id", id)
       .eq("user_id", user.id)
       .single();
@@ -171,6 +172,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
               reviewedAt: markReviewed ? updatedAt : null,
             }
           : {}),
+        // The writer's own words, the first time they are changed (lib/app/first-text.ts).
+        ...keepFirstText({ text: existingStory?.story_text, details: existingMetadata }, nextStoryText),
         editedAt: updatedAt,
       },
       updated_at: updatedAt,

@@ -6,7 +6,8 @@
  * spots and the money reports read it exactly like a checkout-made one.
  * Anything that is not a plain new centre goes to today's checkout page. Pure.
  */
-import { CENTRE_TRIAL_DAYS, centreTrialEnd } from "@/lib/centre-offer";
+import { CENTRE_TRIAL_DAYS, centreTrialEnd, isCentrePlan } from "@/lib/centre-offer";
+import { isAppStorePlan } from "@/lib/plan-source";
 
 export type StartFreeDecision = "start" | "needs_checkout" | "already";
 
@@ -30,6 +31,25 @@ export function startFreeDecision(input: {
 /** Statuses that mean a subscription is still hers. Pure. */
 export function isLiveStatus(status: string | null | undefined): boolean {
   return status === "active" || status === "trialing" || status === "past_due" || status === "paused" || status === "payment_required";
+}
+
+/** Whether Stripe would charge this customer without asking for a card: the one Billing saved, or an old-style source. Pure. */
+export function hasSavedCard(customer: { deleted?: boolean | void; invoice_settings?: { default_payment_method?: unknown } | null; default_source?: unknown } | null | undefined): boolean {
+  if (!customer || customer.deleted) return false;
+  return Boolean(customer.invoice_settings?.default_payment_method || customer.default_source);
+}
+
+/**
+ * Somebody who already pays for their own Educator or Educator Pro plan must not
+ * be sent through checkout for a centre plan: Stripe would hold both, charge both,
+ * and each renewal of the old one would write "educator" back over the centre's
+ * plan, taking the team's seats with it. Billing changes the plan they have
+ * (lib/plan-change.ts). A plan that has stopped charging is not in the way. One
+ * paid for through the App Store is, but it cannot be changed here. Pure.
+ */
+export function ownPlanInTheWay(profile: { plan?: string | null; subscription_status?: string | null; stripe_subscription_id?: string | null; plan_source?: string | null }): boolean {
+  if (isAppStorePlan(profile)) return true;
+  return Boolean(profile.stripe_subscription_id?.trim()) && !isCentrePlan(profile.plan) && ["active", "trialing", "past_due"].includes(profile.subscription_status ?? "");
 }
 
 /** The free period's end: the end of 31 January 2027 for a 2026 start, else 30 days. Pure. */

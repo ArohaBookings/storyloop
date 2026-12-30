@@ -15,6 +15,7 @@ import { EMAIL_CLASS, HOLDS_EVERYTHING, inFreeDecisionWindow, orderCandidates } 
 import { loadCampaignStats } from "./brain-state";
 import { syncDeliveryStatus } from "./delivery-sync";
 import { accountsWithStories, hasOtherStories, withoutStories } from "@/lib/story-count";
+import { appStorePayers } from "@/lib/app-store-plan-server";
 
 /**
  * Whether a trialing customer has a card on file, asked of Stripe. Only needed
@@ -299,6 +300,11 @@ export async function runLifecycleAutomation() {
   // Educators whose centre covers their plan are on the free plan in their own
   // row. They are never asked to pay or sent a discount (lib/centres.ts centreCover).
   const coveredByCentre = await listCoveredMemberIds();
+  // Paid for in the iPhone app: Apple's words about their free week, and no offer of a month off a bill we do not send.
+  const throughAppStore = await appStorePayers(sb).catch((error) => {
+    errors.push(error instanceof Error ? error.message : "App Store plans could not be read");
+    return new Map<string, { stopped: boolean }>();
+  });
   const consider = (row: ProfileEmailRow, type: LifecycleEmailType, since?: string, extra: Partial<Candidate> = {}) => {
     if (coveredByCentre.has(row.id) && (EMAIL_CLASS[type] === "moment" || EMAIL_CLASS[type] === "offer")) return;
     // Tips wait while a free educator is deciding whether to pay (lib/email/brain.ts).
@@ -435,6 +441,12 @@ export async function runLifecycleAutomation() {
   if (trialEndingError) errors.push(trialEndingError.message);
   for (const row of (trialEndingUsers ?? []) as ProfileEmailRow[]) {
     // Transactional: sent even to people unsubscribed from product tips.
+    const apple = throughAppStore.get(row.id);
+    if (apple) {
+      // Apple charges for it: its own words, and none for somebody who has already stopped it.
+      if (!apple.stopped) sent.push(await sendIfNeeded(row, "trial_ending", daysAgo(14), { ...trialEndingContext(row), appStore: true }));
+      continue;
+    }
     // A centre's free month may have no card behind it, and "your first
     // payment will be taken" would then be untrue, so ask Stripe.
     const centre = isCentrePlan(row.plan);
@@ -540,6 +552,7 @@ export async function runLifecycleAutomation() {
   if (referralError) errors.push(referralError.message);
   for (const row of (referralUsers ?? []) as ProfileEmailRow[]) {
     if (row.is_internal) { sent.push({ type: "referral_invite" as const, status: "skipped_internal" }); continue; }
+    if (throughAppStore.has(row.id)) { sent.push({ type: "referral_invite" as const, status: "skipped_app_store" }); continue; }
     // Skip anyone who has already maxed out their five referral credits.
     const { count: earned } = await sb
       .from("referrals")
