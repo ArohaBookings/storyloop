@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { answer, refuse } from "@/lib/app/answers";
-import { run } from "@/lib/app/run";
+import type { AppPerson } from "@/lib/app/guard";
 import { countedByMonth } from "@/lib/app/statement";
 import { takeFreeStatement } from "@/lib/free-statements-server";
 
@@ -16,24 +16,23 @@ export const WEBSITE_COUNTS_BY_MONTH: boolean = false;
  * month here first, with the same count the app's pages read (lib/app/statement.ts, lib/app/account.ts). No draft, and it
  * goes back.
  */
-export const draftForTheApp = (request: NextRequest, website: (request: NextRequest) => Promise<Response>) =>
-  run("statement draft", async (person) => {
-    // Read once and built again, because the website's route reads it too (as lib/statement-gate-server.ts does).
-    const untouched = new NextRequest(request.url, { method: "POST", headers: request.headers, body: await request.text() });
-    const counted = await countedByMonth(person);
-    if (!counted || (counted === "free account" && WEBSITE_COUNTS_BY_MONTH)) return website(untouched);
+export async function draftForTheApp(request: NextRequest, person: AppPerson, website: (request: NextRequest) => Promise<Response>): Promise<Response> {
+  // Read once and built again, because the website's route reads it too (as lib/statement-gate-server.ts does).
+  const untouched = new NextRequest(request.url, { method: "POST", headers: request.headers, body: await request.text() });
+  const counted = await countedByMonth(person);
+  if (!counted || (counted === "free account" && WEBSITE_COUNTS_BY_MONTH)) return website(untouched);
 
-    const free = await takeFreeStatement(person.user.id, counted === "free week" ? { payToday: true } : {});
-    if (free.refusal) return free.refusal;
-    let made: Response;
-    try {
-      made = await website(untouched);
-    } catch (error) {
-      await free.giveBack();
-      throw error;
-    }
-    if (made.ok) return answer({ ...(await made.json()), freeLeft: free.left });
+  const free = await takeFreeStatement(person.user.id, counted === "free week" ? { payToday: true } : {});
+  if (free.refusal) return free.refusal;
+  let made: Response;
+  try {
+    made = await website(untouched);
+  } catch (error) {
     await free.giveBack();
-    // The website's own limit by the hour, reached by tries that failed. "3 an hour" is not what the app says.
-    return made.status === 429 ? refuse(429, "too_many", "That is a lot at once. Wait a little and try again.") : made;
-  });
+    throw error;
+  }
+  if (made.ok) return answer({ ...(await made.json()), freeLeft: free.left });
+  await free.giveBack();
+  // The website's own limit by the hour, reached by tries that failed. "3 an hour" is not what the app says.
+  return made.status === 429 ? refuse(429, "too_many", "That is a lot at once. Wait a little and try again.") : made;
+}
