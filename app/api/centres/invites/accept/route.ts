@@ -3,6 +3,19 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { getMembership, getCentre, countActiveMembers, canAcceptInvite } from "@/lib/centres";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { ownPlanInTheWay } from "@/lib/centre-start";
+import { appPlatform } from "@/lib/supabase/app-token";
+
+/**
+ * Whether they pay for a plan of their own. The centre's plan does not replace it
+ * (lib/centres.ts centreCover), so "nothing for you to pay" is not true for them.
+ */
+async function paysOwnPlan(userId: string): Promise<boolean> {
+  // The whole row, so plan_source (an App Store plan, lib/plan-source.ts) is there once the database has it.
+  const { data, error } = await createAdminSupabase().from("profiles").select("*").eq("id", userId).maybeSingle();
+  // Not read is not "nothing for you to pay".
+  return Boolean(error) || Boolean(data && ownPlanInTheWay(data));
+}
 
 /**
  * Accept a centre invitation.
@@ -35,8 +48,15 @@ export async function POST(request: NextRequest) {
     const token = typeof body.token === "string" ? body.token.trim() : "";
     if (!token) return NextResponse.json({ error: "This invitation link is incomplete." }, { status: 400 });
 
+    // Three answers are for the app only (30 December 2026). The website's page stays as it is until the January release.
+    const fromApp = appPlatform(request.headers) === "ios";
     const existing = await getMembership(user.id);
     if (existing) {
+      // Their own invitation again, because the first answer was lost on the way: they are in, so say that. "Leave it
+      // before joining another" told somebody to leave the team they had just joined.
+      const { data: own } = fromApp ? await createAdminSupabase().from("centre_invites").select("centre_id").eq("token", token).maybeSingle() : { data: null };
+      const theirs = own?.centre_id === existing.centreId ? await getCentre(existing.centreId) : null;
+      if (theirs) return NextResponse.json({ centre: { id: theirs.id, name: theirs.name }, role: existing.role, sharesStories: existing.sharesStories, paysOwn: await paysOwnPlan(user.id) });
       return NextResponse.json(
         { error: "You already belong to a centre. Leave it before joining another." },
         { status: 409 },
@@ -69,7 +89,10 @@ export async function POST(request: NextRequest) {
 
     if (!verdict.ok) {
       const message =
-        verdict.reason === "no_seats"
+        // A plan that has stopped leaves one seat, so "free one up" would send them on an errand that cannot work.
+        verdict.reason === "no_seats" && !centre.plan && fromApp
+          ? "This team is not open on StoryLoop right now. Ask the person who invited you."
+          : verdict.reason === "no_seats"
           ? "That centre has no seats left. Ask them to free one up."
           : verdict.reason === "expired"
             ? "This invitation has expired. Ask for a new one."
@@ -100,6 +123,7 @@ export async function POST(request: NextRequest) {
       centre: { id: centre.id, name: centre.name },
       role: invite.role,
       sharesStories: false,
+      ...(fromApp ? { paysOwn: await paysOwnPlan(user.id) } : {}),
     });
   } catch (error) {
     console.error("Invite accept error:", error);

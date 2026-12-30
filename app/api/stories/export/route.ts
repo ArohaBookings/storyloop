@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from("stories")
-      .select("created_at, child_name, age_group, observations, story_text, outcomes, next_steps, location")
+      .select("created_at, observed_at:metadata->>observedAt, child_name, age_group, observations, story_text, outcomes, next_steps, location")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })

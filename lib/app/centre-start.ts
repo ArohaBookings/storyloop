@@ -9,7 +9,7 @@ import { CENTRE_START_NO_CHECKOUT } from "@/lib/build-switches";
 import { createStripe } from "@/lib/stripe-client";
 import { hasLiveStripeSubscription } from "@/lib/admin-guards";
 import { CENTRE_TRIAL_DAYS, centreTrialEnd, isCentrePlan } from "@/lib/centre-offer";
-import { hasSavedCard } from "@/lib/centre-start";
+import { hasSavedCard, isLiveStatus } from "@/lib/centre-start";
 import { localDate } from "@/lib/terms";
 
 /**
@@ -51,6 +51,12 @@ export async function endsUnpaid(stripe: () => Stripe, profile: Leader, trialEnd
   }
 }
 
+/** The two true reasons (lib/centre-start.ts): a plan of their own that is running, or a centre plan before this. */
+async function hadOne(stripe: Stripe, customer: string): Promise<boolean> {
+  const plans = await stripe.subscriptions.list({ customer, status: "all", limit: 20 });
+  return plans.data.some((plan) => isLiveStatus(plan.status) || isCentrePlan(plan.metadata?.plan));
+}
+
 type StartDeps = { person: typeof appPerson; start: (request: NextRequest) => Promise<Response>; stripe: () => Stripe };
 
 /**
@@ -58,6 +64,8 @@ type StartDeps = { person: typeof appPerson; start: (request: NextRequest) => Pr
  * card. The website's own route does it, so the terms, the ten founding places
  * and the owner's numbers are the same whichever way somebody came. Its "use the
  * checkout page" is said here as what it means, because the app has no such page.
+ * "Use the checkout page" is also its answer to a fault, so why is looked at again: "your centre has had its free time" is
+ * said only to somebody who has.
  * The app promises that nobody is charged. A card kept from an earlier plan would be, when the free time ends: then nothing is
  * started, and they are told why.
  */
@@ -82,7 +90,7 @@ export async function startCentre(request: Request, { person: who, start, stripe
     if (said.ok) return answer({ centre: result.centreId ? { id: result.centreId, name } : null, freeUntil: result.trialEndsAt ?? null });
     if (result.code === "already") return refuse(409, "already", "Your centre is set up already.");
     if (result.code === "app_store_plan") return refuse(409, "app_plan", "You have a plan through the App Store. Change it to a centre plan instead, so you never pay twice.");
-    if (result.code === "needs_checkout") return refuse(409, "not_free", "The free start is for somebody new to a plan or a centre here. You can still start a centre plan.");
+    if (result.code === "needs_checkout" && customer && (await hadOne(stripe(), customer))) return refuse(409, "not_free", "The free start is for somebody new to a plan or a centre here. You can still start a centre plan.");
     return failed();
   } catch (error) {
     console.error("App: a centre was not started:", error instanceof Error ? error.message : "unknown");

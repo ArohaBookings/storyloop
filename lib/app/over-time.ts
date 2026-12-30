@@ -2,6 +2,7 @@ import { answer, notFound } from "@/lib/app/answers";
 import { NEWEST, withAnOwner, withChild } from "@/lib/app/children";
 import type { AppPerson } from "@/lib/app/guard";
 import { asList, asRecord, asText, howMany, rows } from "@/lib/app/reading";
+import { fold } from "@/lib/child-names";
 import { buildCurriculumCompass } from "@/lib/curriculum-compass";
 import { storiesOf } from "@/lib/following-on";
 import { normalizeAnyFramework, type AnyFrameworkId } from "@/lib/international-frameworks";
@@ -50,6 +51,22 @@ export async function readThreads(person: AppPerson, childId: string | null): Pr
   });
 }
 
+const ONLY_A_NAME = "name:";
+/**
+ * The website's board knows a child by a number, or by the first word of the name: "Te Ao" is "Te", and Mia R's stories are
+ * put with Mia T's. In the app most children are only a name, so each is given a number for the sums, by the whole name,
+ * and it is taken off again. A name that two saved children share stays by itself, and nobody guesses. Pure.
+ */
+export function boardOf(children: YearChild[], stories: YearStory[], when: Date) {
+  const key = (name: string | null) => fold(name ?? "").replace(/\s+/g, " ");
+  const saved = new Set(children.map((child) => key(child.name)));
+  const own = withChild(stories, children).map((story) => (story.child_id || !key(story.child_name) || saved.has(key(story.child_name)) ? story : { ...story, child_id: `${ONLY_A_NAME}${key(story.child_name)}` }));
+  // The oldest story comes first, so the name is spelled as it was the last time.
+  const named = new Map(own.flatMap((story): Array<[string, YearChild]> => (story.child_id?.startsWith(ONLY_A_NAME) ? [[story.child_id, { id: story.child_id, name: (story.child_name ?? "").replace(/\s+/g, " ").trim(), age_group: null, interests: [], home_languages: [] }]] : [])));
+  const board = buildYearBoard([...children, ...named.values()], own, when);
+  return { ...board, rows: board.rows.map((row) => (row.id?.startsWith(ONLY_A_NAME) ? { ...row, id: null } : row)) };
+}
+
 /** The year in one tap: this teaching year or the one before, because many are still writing it up in January. */
 export async function readYear({ supabase, user }: AppPerson, asked: string | null): Promise<Response> {
   const now = new Date();
@@ -63,7 +80,7 @@ export async function readYear({ supabase, user }: AppPerson, asked: string | nu
     ...[thisYear, thisYear - 1].map((one) => howMany(within("id", one, { count: "exact", head: true }))),
   ]);
   // The board works out its year from the moment it is given, so give it one in the middle of the year asked for.
-  const board = buildYearBoard(children, withChild(stories, children), new Date(`${year}-07-01T00:00:00Z`));
+  const board = boardOf(children, stories, new Date(`${year}-07-01T00:00:00Z`));
   return answer({ ...board, needed: YEAR_THIN_STORIES, years: [thisYear, thisYear - 1].filter((_, index) => counts[index] > 0) });
 }
 

@@ -12,8 +12,12 @@
  *   quoted, and cells that a spreadsheet would run as a formula made inert.
  */
 
+import { happenedAt } from "@/lib/app/story-view";
+
 export type ExportStory = {
   created_at: string | null;
+  /** The day it happened, which only the iPhone app asks for. */
+  observed_at?: unknown;
   child_name: string | null;
   age_group?: string | null;
   observations: string | null;
@@ -66,6 +70,11 @@ const clean = (value: string | null | undefined) => (value ?? "").replace(/\r\n?
 const list = (values: string[] | null | undefined) => (values ?? []).map((v) => clean(v)).filter(Boolean);
 const nameOf = (story: ExportStory) => clean(story.child_name) || "No name saved";
 
+/** The day to show a person: the day it happened, or the day it was written when nobody said. */
+const dayOf = (story: ExportStory) => (story.created_at ? happenedAt(story.observed_at, story.created_at) : null);
+/** Newest first by the day that is shown. With nothing but website stories that is the order they came in. */
+const newestFirst = (stories: ExportStory[]) => [...stories].sort((a, b) => (Date.parse(dayOf(b) ?? "") || 0) - (Date.parse(dayOf(a) ?? "") || 0));
+
 const RULE = "=".repeat(48);
 
 export function storiesToText(stories: ExportStory[], downloadedAt: Date = new Date(), timeZone = "Australia/Sydney"): string {
@@ -75,9 +84,9 @@ export function storiesToText(stories: ExportStory[], downloadedAt: Date = new D
     `Downloaded ${readableDate(downloadedAt.toISOString(), timeZone)}. ${count}, newest first.`,
     "",
   ];
-  for (const story of stories) {
+  for (const story of newestFirst(stories)) {
     const zone = zoneForLocation(story.location);
-    lines.push(RULE, `${readableDate(story.created_at, zone)}. ${nameOf(story)}${clean(story.age_group) ? ` (${clean(story.age_group)})` : ""}`, RULE, "");
+    lines.push(RULE, `${readableDate(dayOf(story), zone)}. ${nameOf(story)}${clean(story.age_group) ? ` (${clean(story.age_group)})` : ""}`, RULE, "");
     lines.push("YOUR NOTE", clean(story.observations) || "(no note saved)", "");
     lines.push("THE STORY", clean(story.story_text) || "(empty)", "");
     const outcomes = list(story.outcomes);
@@ -105,10 +114,10 @@ export const CSV_HEADERS = ["Date", "Child", "Age group", "Your note", "Story", 
 
 export function storiesToCsv(stories: ExportStory[]): string {
   const rows = [CSV_HEADERS.map(csvField).join(",")];
-  for (const story of stories) {
+  for (const story of newestFirst(stories)) {
     rows.push(
       [
-        isoDate(story.created_at, zoneForLocation(story.location)),
+        isoDate(dayOf(story), zoneForLocation(story.location)),
         clean(story.child_name),
         clean(story.age_group),
         clean(story.observations),

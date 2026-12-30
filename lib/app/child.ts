@@ -1,5 +1,5 @@
 import { answer, notFound, refuse } from "@/lib/app/answers";
-import { childOfMoment, nameFrom, readChildren, storiesOfChild, whichChild, withChild, type Everyone, type NamedStory } from "@/lib/app/children";
+import { childOfMoment, nameFrom, NEWEST, readChildren, storiesOfChild, whichChild, withChild, type Everyone, type NamedStory } from "@/lib/app/children";
 import type { AppPerson } from "@/lib/app/guard";
 import { asAge, asList, asRecord, howMany, row, rows, type Loose } from "@/lib/app/reading";
 import { readServiceDay, type ServiceDay } from "@/lib/app/service-day";
@@ -173,9 +173,28 @@ export async function readPassport(person: AppPerson, id: string): Promise<Respo
   return answer({ filePath: `/api/passport/${child.id}`, fileName: passportFilename(record), record });
 }
 
+type PassportStory = { id: string; created_at: string; next_steps: unknown; metadata: unknown };
+const PASSPORT_STORIES = 300;
+/**
+ * Every story about them for the passport, newest first: those that hang on them, and those from before they were saved,
+ * which have only the name. By the rule of their own page, so the two say the same number. The names are compared here,
+ * so none is ever in an address.
+ */
+export async function passportStories({ supabase, user }: Pick<AppPerson, "supabase" | "user">, id: string): Promise<PassportStory[]> {
+  const read = () => supabase.from("stories").select("id, created_at, next_steps, metadata").eq("user_id", user.id);
+  const [own, unlinked, children] = await Promise.all([
+    rows<PassportStory>(read().eq("child_id", id).order("created_at", { ascending: false }).limit(PASSPORT_STORIES)),
+    rows<{ id: string; child_id: string | null; child_name: string | null }>(supabase.from("stories").select("id, child_id, child_name").eq("user_id", user.id).is("child_id", null).order("created_at", { ascending: false }).limit(NEWEST)),
+    rows<{ id: string; name: string }>(supabase.from("child_profiles").select("id, name").eq("user_id", user.id).limit(200)),
+  ]);
+  const theirs = withChild(unlinked, children).filter((story) => story.child_id === id).map((story) => story.id).slice(0, PASSPORT_STORIES);
+  const older = await Promise.all(Array.from({ length: Math.ceil(theirs.length / 100) }, (_, n) => rows<PassportStory>(read().in("id", theirs.slice(n * 100, (n + 1) * 100)))));
+  return [...own, ...older.flat()].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, PASSPORT_STORIES);
+}
+
 async function learningRecord({ supabase, user }: AppPerson, child: ChildRow, { dayOf }: ServiceDay) {
   const [stories, words] = await Promise.all([
-    rows<{ id: string; created_at: string; next_steps: unknown; metadata: unknown }>(supabase.from("stories").select("id, created_at, next_steps, metadata").eq("user_id", user.id).eq("child_id", child.id).order("created_at", { ascending: false }).limit(300)),
+    passportStories({ supabase, user }, child.id),
     rows<{ words: string; provenance: PassportOwnWords["provenance"]; said_at: string }>(supabase.from("child_voice_notes").select("words, provenance, said_at").eq("user_id", user.id).eq("child_id", child.id).order("said_at", { ascending: false }).limit(50)),
   ]);
   return buildLearningRecord({

@@ -1,0 +1,39 @@
+import { nameFrom, readProfiles } from "@/lib/app/children";
+import type { AppPerson } from "@/lib/app/guard";
+import { moveStory } from "@/lib/app/move";
+import { asAge, row } from "@/lib/app/reading";
+import { sameName } from "@/lib/child-names";
+import { isStoryId } from "@/lib/following-on-server";
+import { createAdminSupabase } from "@/lib/supabase/admin";
+
+type Named = { child_id: string | null; child_name: string | null; age_group: string | null };
+
+/**
+ * Whose a story is, before a family is let in or their words are kept (30 December 2026). For the app only.
+ *
+ * The website finds the child by the first word of the name (lib/family-link-server.ts, which is protected): a story about
+ * "Tama R" goes to Tama's family, and "Te Ao" to Te Aroha's. In the app those are two children everywhere else, so here it
+ * is the whole name, with or without its macrons, or nobody. The story hangs on the child afterwards. Without that, "it goes
+ * along when you next write about Tama" is not true: the writer reads only stories that hang on a saved child.
+ *
+ * `picked` is who they chose themselves. With `save`, a child who is only a name is saved now, which sharing always did.
+ * Null when nobody can tell: there is no name, or two children have it. Then the app asks which child it is.
+ */
+export async function whoseStory(person: AppPerson, storyId: string, { picked, save }: { picked?: unknown; save: boolean }): Promise<string | null> {
+  const { supabase, user } = person;
+  if (!isStoryId(storyId)) return null;
+  const story = await row<Named>(supabase.from("stories").select("child_id, child_name, age_group").eq("id", storyId).eq("user_id", user.id).maybeSingle());
+  if (!story) return null;
+  if (story.child_id) return story.child_id;
+  let id = typeof picked === "string" && picked ? picked : null;
+  // Shared before: the child whose family is reading it, whoever picked them.
+  id ??= (await row<{ child_id: string }>(createAdminSupabase().from("family_shares").select("child_id").eq("story_id", storyId).eq("user_id", user.id).maybeSingle()))?.child_id ?? null;
+  if (!id) {
+    const name = nameFrom(story.child_name);
+    const [one, another] = name ? (await readProfiles(person)).filter((child) => sameName(child.name, name)) : [];
+    if (!name || another) return null;
+    id = one?.id ?? null;
+    if (!id && save) id = (await row<{ id: string }>(supabase.from("child_profiles").insert({ user_id: user.id, name, age_group: asAge(story.age_group), updated_at: new Date().toISOString() }).select("id").single()))?.id ?? null;
+  }
+  return id && (await moveStory(person, storyId, { childId: id })).ok ? id : null;
+}

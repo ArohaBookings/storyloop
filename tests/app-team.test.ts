@@ -69,17 +69,15 @@ test("nothing shared yet, and nobody there yet", async () => {
   assert.deepEqual((await team(world({ members: [] }))).body.stories, []);
 });
 
-test("the made-up team, in the leader's own curriculum, says that it is one", async () => {
-  const sample = async (framework: string) => {
-    const db = world({ members: [], framework });
-    db.rows("centres")[0].sample_team_at = "2026-12-28T00:00:00Z";
-    return (await team(db)).body;
-  };
-  const nz = await sample("NZ");
-  assert.deepEqual([nz.isSample, nz.stories.length, nz.private, nz.stories[0].createdAt], [true, 6, { people: 1, storiesLast30Days: 4 }, "2026-12-28T00:42:00.000Z"]);
-  assert.ok(nz.waiting > 0 && nz.stories.every((one: Row) => String(one.id).startsWith("sample-") && one.title && one.check));
-  assert.match(JSON.stringify(nz.stories[0].outcomes), /Mana/);
-  assert.match(JSON.stringify((await sample("AU")).stories[0].outcomes), /Outcome \d/);
+test("the website's sample team never comes to the app: nothing there says that it is made up", async () => {
+  const db = world({ members: [] });
+  db.rows("centres")[0].sample_team_at = "2026-12-28T00:00:00Z";
+  assert.deepEqual((await team(db)).body, { access: "team", centre: { id: CENTRE, name: "Tūī Kindergarten" }, ...NOTHING });
+});
+
+test("a quote of a word or two that is not in the note is named to the leader as well", async () => {
+  const { body } = await team(world({ stories: [story(1, { story_text: "Learning Story\nTama filled the bucket. \"My tower\", he said.", observations: "Tama filled the bucket twice." })] }));
+  assert.deepEqual(body.stories[0].check.childWords.notInNote, ["My tower"]);
 });
 
 test("a leader is never told they are up to date because something broke", async () => {

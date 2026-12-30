@@ -4,6 +4,7 @@ import { columnsOf, rowFromWriter, whenItHappened } from "@/lib/app/from-writer"
 import type { AppPerson } from "@/lib/app/guard";
 import { asAge, asList, asRecord, asText, cut, rows, type Loose } from "@/lib/app/reading";
 import { PAGE_COLUMNS, pageOf, type SavedRow } from "@/lib/app/story-page";
+import { STORY_READS } from "@/lib/app/note";
 import { cleanKeptStory, frameworkFromStory, KEEP_STORY_MAX_AGE_MS, keptStoryTitle } from "@/lib/keep-story";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { hasOtherStories } from "@/lib/story-count";
@@ -67,7 +68,7 @@ export async function keepStory(person: AppPerson, body: unknown): Promise<Respo
 
     const observedAt = whenItHappened(sent.observedAt);
     const row = rowFromWriter({ ...cleanExtras(sent.extras), story: kept.story, storyTitle: keptStoryTitle(kept.story) }, {
-      note: kept.note, childName: cut(asText(sent.childName) ?? "", 80) || null, childId: null, ageGroup: cut(asAge(sent.ageGroup) ?? "", 40) || null, framework: kept.framework ?? frameworkFromStory(kept.story) ?? "AU",
+      note: cut(String(sent.note).trim(), STORY_READS), childName: cut(asText(sent.childName) ?? "", 80) || null, childId: null, ageGroup: cut(asAge(sent.ageGroup) ?? "", 40) || null, framework: kept.framework ?? frameworkFromStory(kept.story) ?? "AU",
       // The owner's numbers read the first two of these.
       more: { keptFromDemo: true, inputMethod: "demo", app: "ios", ...(observedAt ? { observedAt } : {}) },
     });

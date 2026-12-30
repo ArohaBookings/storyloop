@@ -4,6 +4,8 @@ export const maxDuration = 60;
 import { generateLearningStory, StoryWriterUnavailableError } from "@/lib/ai/generate";
 import { generateInternationalStory } from "@/lib/ai/international-story";
 import { isInternationalFramework, normalizeAnyFramework } from "@/lib/international-frameworks";
+import { noStepTouched } from "@/lib/app/story-page";
+import { appPlatform } from "@/lib/supabase/app-token";
 import { createClient } from "@/lib/supabase/server";
 import { getAccessProfile } from "@/lib/supabase/profiles";
 import { getMonthlyStoryLimit, getRemainingStories } from "@/lib/story-limits";
@@ -249,6 +251,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       familyQuestion: result.familyQuestion,
       followUpPrompt: result.followUpPrompt,
       followUpStatus: existingMetadata.followUpStatus ?? "open",
+      ...(appPlatform(request.headers) === "ios" && noStepTouched(existingMetadata.nextStepProgress) ? { nextStepProgress: result.nextSteps.map((text) => ({ text, status: "planned" })) } : {}),
       editedAt: updatedAt,
       storySettings: {
         framework: internationalFramework ?? framework,

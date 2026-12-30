@@ -3,8 +3,7 @@ import { counted } from "@/lib/app/count";
 import { appPerson } from "@/lib/app/guard";
 import { happenedAt, titleOf } from "@/lib/app/story-view";
 import { countPrivateStories, getTeamContext, loadTeamQueue, type TeamContext } from "@/lib/centre-team-server";
-import { withStoryCheck } from "@/lib/check-my-story";
-import { SAMPLE_EDUCATORS, SAMPLE_PRIVATE_STORIES, sampleCountryFor, sampleQueue } from "@/lib/sample-team";
+import { childWordsOf } from "@/lib/check-my-story";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { waitingCount } from "@/lib/team-queue";
 
@@ -13,6 +12,10 @@ import { waitingCount } from "@/lib/team-queue";
  * rules, as the website's /team page (app/(app)/team/page.tsx): what may be read
  * is decided in lib/centre-team.ts and nowhere here. An answer is given with
  * POST /api/centres/team/reviews.
+ *
+ * Never the website's sample team: nothing on this tab says that Aroha and Sam are made up, and an answer to one of their
+ * stories has nowhere to go. The app has a sample centre of its own, and says so on it.
+ * Every quote that is not in the note is named, as on the story's own page: the website lists only those of four words and more.
  */
 type Deps = { person: typeof appPerson; now: () => Date };
 const LIVE: Deps = { person: appPerson, now: () => new Date() };
@@ -22,25 +25,23 @@ const MONTH_MS = 30 * 86_400_000;
 export async function getTeam({ person: who, now }: Deps = LIVE): Promise<Response> {
   const person = await who();
   if (person instanceof Response) return person;
-  const { user, profile } = person;
+  const { user } = person;
   try {
     const ctx = await getTeamContext(user.id);
-    const isSample = ctx.sample.show;
-    const stories = isSample ? sampleQueue(now(), sampleCountryFor(profile.story_preferences.defaultFramework)).map(withStoryCheck) : await loadTeamQueue(ctx);
+    const stories = await loadTeamQueue(ctx);
     if (!stories.length) await makeSureItIsEmpty(ctx);
-    const saved = isSample ? new Map<string, Kept>() : await readKept(stories.map((story) => story.id));
+    const saved = await readKept(stories.map((story) => story.id));
     return answer({
       access: ctx.access.kind,
       centre: ctx.centre && { id: ctx.centre.id, name: ctx.centre.name },
-      isSample,
+      isSample: false,
       waiting: waitingCount(stories),
       stories: stories.map((story) => ({
-        ...story, happenedAt: happenedAt(saved.get(story.id)?.observed_at, story.createdAt),
+        ...story, check: { ...story.check, childWords: childWordsOf(story.storyText, story.note ?? "", { everyQuote: true }) },
+        happenedAt: happenedAt(saved.get(story.id)?.observed_at, story.createdAt),
         title: titleOf({ text: story.storyText, storedTitle: saved.get(story.id)?.stored_title, childName: story.childName }),
       })),
-      private: isSample
-        ? { people: SAMPLE_EDUCATORS.filter((educator) => !educator.shares).length, storiesLast30Days: SAMPLE_PRIVATE_STORIES }
-        : { people: ctx.scope?.privateMemberIds.length ?? 0, storiesLast30Days: await countPrivateStories(ctx, new Date(now().getTime() - MONTH_MS).toISOString()) },
+      private: { people: ctx.scope?.privateMemberIds.length ?? 0, storiesLast30Days: await countPrivateStories(ctx, new Date(now().getTime() - MONTH_MS).toISOString()) },
       // How many are in the team, and who has been asked, is for its leaders.
       others: ctx.isLeader ? ctx.otherMembers : 0,
       sharing: ctx.scope?.reviewAuthorIds.length ?? 0,

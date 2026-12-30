@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getAccessProfile } from "@/lib/supabase/profiles";
 import { hasFeatureAccess, requiredPlanForFeature } from "@/lib/plans";
 import { keepFirstText } from "@/lib/app/first-text";
+import { appPerson } from "@/lib/app/guard";
+import { whoseStory } from "@/lib/app/whose";
 import { appPlatform } from "@/lib/supabase/app-token";
 
 type RouteContext = {
@@ -123,6 +125,13 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         upgradeRequired: true,
         requiredPlan: requiredPlanForFeature("familyReplyLoop"),
       }, { status: 403 });
+    }
+
+    // Kept for "their next story", which the writer finds by the child (lib/app/whose.ts). Said in the app, so done for the app.
+    if (whanauVoice && appPlatform(request.headers) === "ios") {
+      const person = await appPerson();
+      if (person instanceof Response) return person;
+      await whoseStory(person, id, { save: true });
     }
 
     const { data: existingStory } = await supabase

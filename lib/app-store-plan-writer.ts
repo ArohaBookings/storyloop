@@ -20,9 +20,9 @@ const TABLE = "app_store_subscriptions";
 type Kept = { owner: string | null; after: AppleNews["row"]; began: boolean; /** Whose it was, when it has just gone to somebody else. */ left: string | null; /** The test shop has had its day: nothing was written. */ full?: true };
 type Told = { news: AppleNews; transaction: JWSTransactionDecodedPayload; /** Who brings it; null when it is Apple. */ asker: string | null; at: string; now: Date };
 
-export async function takeAppleNews(admin: SupabaseClient, stripe: () => Stripe, told: Told): Promise<{ owner: string | null; live: boolean }> {
+export async function takeAppleNews(admin: SupabaseClient, stripe: () => Stripe, told: Told): Promise<{ owner: string | null; live: boolean; /** Not kept: the test shop has had its ten people for today. */ full?: true }> {
   const { owner, after, began, left, full } = await keep(admin, told);
-  if (full) return { owner, live: false };
+  if (full) return { owner, live: false, full };
   if (owner) {
     const own = await showRightPlan(admin, stripe, owner, told.now);
     // A payment page left open in a browser could still start a second plan. Theirs is running already, so this may fail.

@@ -36,9 +36,9 @@ const TOOLS = list(`statement threads words year pickup reliever planning practi
   learningThreads pickupBrief practiceSignals learningPassport transitionPack termWeather planningBoard relieverBrief evidencePack directorRoiDashboard`);
 /** Every code a route of ours can refuse with, the ones of the website's routes the app calls, and the phone's own. A test reads the code for new ones. */
 export const CODES = list(`
-  account_off address_stopped already app_plan app_store_plan apple_unreachable bad_email bad_name bad_setting billing_failed busy centre_has_people child_limit failed first_used human_check invalid leader_only moment_limit needs_tips no_children no_day no_message
+  account_off address_stopped already app_plan app_store_plan apple_unreachable bad_email bad_name bad_setting billing_failed busy card_saved centre_has_people child_limit failed first_used human_check invalid leader_only moment_limit needs_tips no_children no_day no_message
   no_name not_allowed not_closed not_confirmed not_empty not_found not_free not_in_team not_proved not_settled not_verified nothing_heard nothing_read nothing_sent other_account owner_account owner_only plan_required rate_limited
-  save_failed saved_child signed_out too_large too_long too_many too_short unavailable unclear which_child
+  save_failed saved_child signed_out test_shop_full too_large too_long too_many too_short unavailable unclear which_child
   bot_check daily_limit disposable_email email_exists email_typo empty error free_limit free_used human_check_failed human_check_reused incomplete invalid_email limit limit_reached missing_email missing_name missing_password
   need_more_stories network pwned_password server_error session_failed short_password unauthenticated website_plan
   email_not_confirmed identity_already_exists invalid_credentials otp_expired over_email_send_rate_limit over_request_rate_limit same_password user_banned weak_password

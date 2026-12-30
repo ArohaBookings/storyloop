@@ -2,7 +2,7 @@ import { firstTextOf } from "@/lib/app/first-text";
 import type { AppPerson } from "@/lib/app/guard";
 import { asAge, asList, asRecord, asText, row, rows, type Loose } from "@/lib/app/reading";
 import { happenedAt, storyBlocks, titleOf } from "@/lib/app/story-view";
-import { checkMyStory, childWordsOf } from "@/lib/check-my-story";
+import { checkMyStory, childWordsOf, type StoryCheckResult } from "@/lib/check-my-story";
 import { buildExportPacks } from "@/lib/export-packs";
 import { familyLinkState, type FamilyLinkRow } from "@/lib/family-link";
 import { isStoryId, readLoop } from "@/lib/following-on-server";
@@ -56,13 +56,18 @@ export const FRAMEWORK_NAME: Record<AnyFrameworkId, string> = { NZ: FRAMEWORK_LA
 const LAYOUTS = ["story", "portfolio", "short", "family"] as const;
 const STEP = new Set(["tried", "continue"]);
 
+/** Nobody has ticked one, or written a line under it. */
+export const noStepTouched = (steps: unknown) => !(Array.isArray(steps) ? steps : []).map(asRecord).some((step) => STEP.has(String(step.status)) || asText(step.note));
+
 /** Each with its mark. Its place in this list is its place in the one that is saved back. */
 export function nextStepsOf(saved: Pick<PageRow, "next_steps">, more: Loose) {
   const marked = (Array.isArray(more.nextStepProgress) ? more.nextStepProgress : []).map(asRecord).flatMap((step) => {
     const text = asText(step.text);
     return text ? [{ text, status: STEP.has(String(step.status)) ? String(step.status) : "planned", note: asText(step.note) }] : [];
   });
-  return marked.length ? marked : asList(saved.next_steps).map((text) => ({ text, status: "planned", note: null }));
+  // Written again: the new ones are in the column, and nobody has done anything with the old. A step they have tried stays.
+  const now = asList(saved.next_steps);
+  return marked.length && !(now.length && noStepTouched(more.nextStepProgress)) ? marked : now.map((text) => ({ text, status: "planned", note: null }));
 }
 
 /** One list for "2 things to check before you share": a serious privacy flag can never sit below it. */
@@ -73,6 +78,17 @@ export function checksOf(more: Loose) {
   });
   const own = asList(more.educatorChecks).map((text) => ({ kind: "check", severity: null, title: null, text }));
   return [...issues.filter((issue) => issue.severity === "high"), ...own, ...issues.filter((issue) => issue.severity !== "high")];
+}
+
+/**
+ * What a leader looks for, before anybody is asked. The check looks at quotes of four words and more; a short one the note
+ * does not have is asked about just the same, so "all four are fine" is not said over it. Pure.
+ */
+export function withEveryQuote({ looks, summary, items }: Pick<StoryCheckResult, "looks" | "summary" | "items">, notInNote: string[]) {
+  if (!notInNote.length || !items.some((item) => item.id === "invented" && item.status === "ok")) return { looks, summary, items };
+  const said = notInNote.slice(0, 2);
+  const detail = `In quote marks but not in the note: ${said.map((one) => `"${one}"`).join(", ")}. A leader will ask where ${said.length === 1 ? "it" : "they"} came from.`;
+  return { looks: looks + 1, summary: `${looks + 1} ${looks ? "things" : "thing"} worth a look.`, items: items.map((item) => (item.id === "invented" ? { ...item, status: "look" as const, detail } : item)) };
 }
 
 const words = <K extends string>(value: unknown, keys: readonly K[]): Record<K, string> | null => {
@@ -159,8 +175,9 @@ export function storyPage(saved: PageRow, around: Around, plan: string | null) {
     },
     checks: checksOf(more),
     sources: sourcesOf(note, saved.story_text, saved.child_name),
-    wordsKept: kept.total > 0 ? { kept: kept.kept, total: kept.total, leftOut: kept.leftOut, notInNote: kept.notInNote } : null,
-    ownCheck: { looks: own.looks, summary: own.summary, items: own.items },
+    // Most notes have no quote marks in them, and a quote the note does not have is worst just there.
+    wordsKept: kept.total > 0 || kept.notInNote.length > 0 ? { kept: kept.kept, total: kept.total, leftOut: kept.leftOut, notInNote: kept.notInNote } : null,
+    ownCheck: withEveryQuote(own, kept.notInNote),
     family: around.family,
     leader: around.leader,
     centreReview: around.centreReview,

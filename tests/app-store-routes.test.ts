@@ -182,7 +182,7 @@ test("the test shop opens a plan for ten accounts in 24 hours, and for the next 
   const next = world({}, { app_store_subscriptions: testers(10) });
   for (let again = 0; again < 2; again += 1) {
     const { status, body } = await next.send([test10]);
-    assert.deepEqual([status, body.applied, body.plan.key], [200, 0, "free"], "answered, so the phone stops asking");
+    assert.deepEqual([status, body.code], [503, "test_shop_full"], "nothing was opened, so the phone keeps it and brings it again");
   }
   assert.deepEqual(await next.apple(await notice("SUBSCRIBED", 1, { sandbox: true })), RECEIVED);
   assert.deepEqual([next.shown(), next.db.rows("app_store_subscriptions").length, next.db.emails.length], [NOTHING, 10, 1]);
@@ -204,7 +204,7 @@ test("a day later the test shop is open again, a tester who is in already goes o
 test("a test purchase Apple told us of before anybody brought it is counted when somebody does", async () => {
   const { send, apple, shown } = world({}, { app_store_subscriptions: testers(10) });
   await apple(await notice("SUBSCRIBED", 1, { sandbox: true, tx: { appAccountToken: undefined }, renew: { appAccountToken: undefined } }));
-  assert.equal((await send([await signer.sign(purchase({ environment: "Sandbox", appAccountToken: undefined }))])).body.applied, 0);
+  assert.equal((await send([await signer.sign(purchase({ environment: "Sandbox", appAccountToken: undefined }))])).body.code, "test_shop_full");
   assert.deepEqual(shown(), NOTHING);
 });
 

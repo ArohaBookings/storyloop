@@ -342,7 +342,7 @@ export function isFamilyQuestion(quote: string, leadIn: string): boolean {
 
 /** Where the story stops saying what happened and starts on the learning. */
 const AFTER_WHAT_HAPPENED = /^\s*(?:what learning we noticed|curriculum links?|eylf links?|where to next\b.*|responding\b.*|next steps?|family link|wh[aā]nau link|family connection|this (?:also )?links with\b.*)\s*$/im;
-const flatWords = (text: string) => ` ${text.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase().replace(/['‘’]/g, "").replace(/[^a-z0-9]+/g, " ").trim()} `;
+const flatWords = (text: string) => ` ${text.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase().replace(/['‘’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 
 /** Every quote in what happened that the note does not have word for word, in quote marks or not. Pure. */
 function quotesNotInNote(story: string, note: string): string[] {
@@ -351,7 +351,8 @@ function quotesNotInNote(story: string, note: string): string[] {
   return [...story.slice(0, end).matchAll(/["“”]([^"“”]{1,160})["“”]/g)]
     .filter((match) => !isFamilyQuestion(match[1], story.slice(0, match.index ?? 0)))
     .map((match) => match[1].trim().replace(/[\s,;:]+$/, ""))
-    .filter((quote) => /[\p{L}\d]/u.test(quote) && !inNote.includes(flatWords(quote)));
+    // Chinese has no spaces between its words, so there the characters are enough.
+    .filter((quote) => /[\p{L}\d]/u.test(quote) && !inNote.includes(/\p{Script=Latin}|\d/u.test(quote) ? flatWords(quote) : flatWords(quote).trim()));
 }
 
 const quoteKey = (quote: string) => quote.toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();

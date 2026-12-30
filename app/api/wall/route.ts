@@ -5,6 +5,8 @@ import { getAccessProfile } from "@/lib/supabase/profiles";
 import { hasFeatureAccess } from "@/lib/plans";
 import { buildWallCard, generateWallCode, isWallCode, type PublicWallCard, type ScrubReport } from "@/lib/wall-card";
 import { translateWallCard } from "@/lib/wall-translate";
+import { appPlatform } from "@/lib/supabase/app-token";
+import { isFirstName, looksLikeAName } from "@/lib/whole-room";
 
 /**
  * Creating, publishing and revoking wall cards.
@@ -18,6 +20,9 @@ import { translateWallCard } from "@/lib/wall-translate";
 export const dynamic = "force-dynamic";
 
 const MAX_CARDS = 200;
+
+/** A name in the title that nobody has saved, "Zoe's idea". A title is never held back, so the card gets the plain heading. */
+const namesSomebody = (title: string) => (title.match(/\p{Lu}[\p{L}\p{M}'’ʻʼ-]+/gu) ?? []).some((word) => isFirstName(word.replace(/['’]s$/, "")));
 
 function readMetadata(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -68,7 +73,7 @@ export async function POST(request: NextRequest) {
   // on a wall.
   const { data: story } = await auth.supabase
     .from("stories")
-    .select("id, story_text, outcomes, metadata")
+    .select("id, child_name, story_text, outcomes, metadata")
     .eq("id", storyId)
     .eq("user_id", auth.user.id)
     .maybeSingle();
@@ -83,14 +88,21 @@ export async function POST(request: NextRequest) {
     .eq("user_id", auth.user.id);
 
   const metadata = readMetadata(story.metadata);
+  const names = (children ?? []).map((c) => String(c.name ?? "")).filter(Boolean);
+  const title = typeof metadata.storyTitle === "string" ? metadata.storyTitle : null;
+  // The app promises that the names are taken out first, and there a child may be only the name on this story. One name and
+  // never a pair, or every "and" would go too. With no saved child at all the card is held back, as it always was.
+  const fromApp = appPlatform(request.headers) === "ios";
+  const only = String(story.child_name ?? "").trim();
+  if (fromApp && names.length && looksLikeAName(only)) names.push(only);
   const build = buildWallCard({
     storyText: typeof story.story_text === "string" ? story.story_text : "",
-    title: typeof metadata.storyTitle === "string" ? metadata.storyTitle : null,
+    title: fromApp && title && namesSomebody(title) ? null : title,
     outcomes: Array.isArray(story.outcomes) ? story.outcomes.filter((o): o is string => typeof o === "string") : [],
     dispositions: Array.isArray(metadata.learningDispositions)
       ? metadata.learningDispositions.filter((d): d is string => typeof d === "string")
       : [],
-    knownNames: (children ?? []).map((c) => String(c.name ?? "")).filter(Boolean),
+    knownNames: names,
   });
 
   const admin = createAdminSupabase();

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withChild } from "@/lib/app/children";
 import { appPlatform } from "@/lib/supabase/app-token";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -107,14 +108,17 @@ export async function GET(request: NextRequest) {
     if (hasRadar && children.length > 0) {
       const since = new Date(now.getTime() - 120 * 86_400_000).toISOString();
       const [stories, captures] = await Promise.all([
-        settle(admin.from("stories").select("child_id, created_at").eq("user_id", user.id).gte("created_at", since).limit(5000)),
-        settle(admin.from("daily_captures").select("child_id, observed_at").eq("user_id", user.id).gte("observed_at", since).limit(5000)),
+        settle(admin.from("stories").select("child_id, child_name, created_at").eq("user_id", user.id).gte("created_at", since).limit(5000)),
+        settle(admin.from("daily_captures").select("child_id, child_name, observed_at").eq("user_id", user.id).gte("observed_at", since).limit(5000)),
       ]);
+      // In the app a story from before the child was saved is still theirs, on every page. Here too, or a child with nine stories is "quiet".
+      type Named = { child_id: string | null; child_name: string | null };
+      const theirs = <T extends Named>(all: T[]): T[] => (appPlatform(request.headers) === "ios" ? withChild(all, children as Array<{ id: string; name: string }>) : all);
       const radar = buildQuietChildRadar(
         (children as Array<{ id: string; name: string }>).map((child) => ({ id: child.id, name: child.name })),
         [
-          ...(stories as Array<{ child_id: string | null; created_at: string }>).map((row) => ({ childId: row.child_id, createdAt: row.created_at })),
-          ...(captures as Array<{ child_id: string | null; observed_at: string }>).map((row) => ({ childId: row.child_id, createdAt: row.observed_at })),
+          ...theirs(stories as Array<Named & { created_at: string }>).map((row) => ({ childId: row.child_id, createdAt: row.created_at })),
+          ...theirs(captures as Array<Named & { observed_at: string }>).map((row) => ({ childId: row.child_id, createdAt: row.observed_at })),
         ],
         { today: now, jurisdiction: settings.jurisdiction, followsSchoolTerms: settings.followsSchoolTerms },
       );
@@ -172,7 +176,8 @@ export async function GET(request: NextRequest) {
   if (appPlatform(request.headers) === "ios") {
     const since = new Date(now.getTime() - LEADER_ANSWER_DAYS * 86_400_000).toISOString();
     const [checks, reviews, sets] = await Promise.all([
-      settle(admin.from("story_checks").select("id, story_id, decided_at").eq("user_id", user.id).in("status", ["approved", "changes"]).gte("decided_at", since).order("decided_at", { ascending: false }).limit(5)),
+      // The newest of each story, answered or not: sent again, the old answer is not beside the story any more. A link lives for two weeks.
+      settle(admin.from("story_checks").select("id, story_id, status, decided_at").eq("user_id", user.id).gte("created_at", new Date(Date.parse(since) - 14 * 86_400_000).toISOString()).order("created_at", { ascending: false }).limit(200)),
       settle(admin.from("centre_story_reviews").select("id, story_id, updated_at").eq("author_id", user.id).is("author_seen_at", null).gte("updated_at", since).order("updated_at", { ascending: false }).limit(5)),
       // A set of statements has no day of its own for this: it is the day of its last answer. A link lives for two weeks.
       settle(admin.from("leader_sets").select("id").eq("user_id", user.id).eq("status", "answered").gte("created_at", new Date(Date.parse(since) - 14 * 86_400_000).toISOString()).order("created_at", { ascending: false }).limit(5)),
@@ -181,8 +186,13 @@ export async function GET(request: NextRequest) {
     const answers = setIds.length ? await settle(admin.from("leader_set_items").select("set_id, decided_at").in("set_id", setIds).gte("decided_at", since)) : [];
     const newest = new Map<string, string>();
     for (const one of answers as Array<{ set_id: string; decided_at: string }>) if (one.decided_at > (newest.get(one.set_id) ?? "")) newest.set(one.set_id, one.decided_at);
+    type Check = { id: string; story_id: string; status: string; decided_at: string | null };
+    const last = new Map<string, Check>();
+    for (const row of checks as Check[]) if (!last.has(row.story_id)) last.set(row.story_id, row);
+    const answered = [...last.values()].flatMap((row) => ((row.status === "approved" || row.status === "changes") && row.decided_at && Date.parse(row.decided_at) >= Date.parse(since) ? [{ ...row, decided_at: row.decided_at }] : []))
+      .sort((a, b) => b.decided_at.localeCompare(a.decided_at)).slice(0, 5);
     leaderAnswers = [
-      ...(checks as Array<{ id: string; story_id: string | null; decided_at: string }>).map((row) => ({ id: `${row.id}:${row.decided_at}`, storyId: row.story_id, at: row.decided_at })),
+      ...answered.map((row) => ({ id: `${row.id}:${row.decided_at}`, storyId: row.story_id, at: row.decided_at })),
       ...(reviews as Array<{ id: string; story_id: string | null; updated_at: string }>).map((row) => ({ id: `${row.id}:${row.updated_at}`, storyId: row.story_id, at: row.updated_at })),
       ...[...newest].map(([id, at]) => ({ id: `set:${id}:${at}`, storyId: null, at, statements: true })),
     ];

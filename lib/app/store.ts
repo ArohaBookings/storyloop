@@ -54,7 +54,9 @@ export async function postTransactions(request: Request, { person: who, now, app
     for (const transaction of purchases) {
       const news = readNews({ transaction, now: now() });
       if (!news) continue;
-      const { owner, live } = await takeAppleNews(admin, stripe, { news, transaction, asker: user.id, at: now().toISOString(), now: now() });
+      const { owner, live, full } = await takeAppleNews(admin, stripe, { news, transaction, asker: user.id, at: now().toISOString(), now: now() });
+      // Nothing was opened, so the phone may not tell Apple "finished": it is offered again tomorrow. Apple's test shop only.
+      if (full) return refuse(503, "test_shop_full", "The test shop is full for today. Try again tomorrow.");
       if (owner !== user.id) others += 1;
       else if (live) applied += 1;
     }

@@ -291,7 +291,7 @@ test("what is in the passport is what is in the file, macron and all", async () 
   assert.equal(status, 200);
   assert.deepEqual([body.filePath, body.fileName], [`/api/passport/${HEMI}`, "Hēmi-learning-record-2026-12-29.html"]);
   assert.deepEqual(body.record.ownWords, [{ words: "I holded it so it didn't fly.", saidAt: dbTime("2026-12-10T01:05:00Z"), provenance: "typed" }], "a child's words are never put right");
-  assert.deepEqual(body.record.period, { from: "2026-10-20", to: "2026-12-10", storyCount: 2 });
+  assert.deepEqual(body.record.period, { from: "2026-10-20", to: "2026-12-10", storyCount: 3 }, "with the one from before he was saved, as on his own page");
   assert.deepEqual(body.record.whatHelps, ["Likes to finish.", "Ask before you help."]);
   const file = await server.as(PANIA).get(`/api/passport/${HEMI}`, passportFile, { params: { childId: HEMI } });
   assert.deepEqual(JSON.parse(/id="learning-record">\n([\s\S]*?)\n<\/script>/.exec(file.text)?.[1] ?? "null"), body.record);

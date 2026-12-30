@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { sanitiseShortText } from "@/lib/children";
 import { fold, sameName, spokenName } from "@/lib/child-names";
 import { CLASS_LIST_MAX } from "@/lib/class-list";
+import { nameFrom } from "@/lib/app/children";
 
 const MOST_CHILDREN = 100; // the same as one at a time (app/api/children/route.ts)
 
@@ -11,6 +12,9 @@ const MOST_CHILDREN = 100; // the same as one at a time (app/api/children/route.
  * takes everything else out before it is sent (lib/class-list.ts), and a name
  * with more than a first name and one letter is cut here too. Children this
  * account already has are passed over, never doubled.
+ *
+ * `whole` (the iPhone app, 30 December 2026): the names are off their own stories, so each is saved as it stands there.
+ * "Mia" is not Mia T: they were asked about her by name.
  */
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
@@ -20,7 +24,13 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
   const asked = Array.isArray(body.names) ? body.names.slice(0, CLASS_LIST_MAX) : [];
   const names: string[] = [];
+  const whole = body.whole === true;
   for (const raw of asked) {
+    if (whole) {
+      const name = nameFrom(raw);
+      if (/\p{L}/u.test(name) && !names.some((one) => sameName(one, name))) names.push(name);
+      continue;
+    }
     const text = sanitiseShortText(raw, 40).replace(/\s+/g, " ");
     const first = spokenName(text);
     const letter = /^\s\p{L}$/u.test(text.slice(first.length)) ? text.slice(first.length) : "";
@@ -31,7 +41,7 @@ export async function POST(request: NextRequest) {
 
   const { data: have, error: readError } = await supabase.from("child_profiles").select("name").eq("user_id", user.id).limit(MOST_CHILDREN + 100);
   if (readError) return NextResponse.json({ error: "Could not save your class list" }, { status: 500 });
-  const already = (name: string) => (have ?? []).some((row) => sameName(row.name, name) || (name === spokenName(name) && fold(spokenName(row.name)) === fold(name)));
+  const already = (name: string) => (have ?? []).some((row) => sameName(row.name, name) || (!whole && name === spokenName(name) && fold(spokenName(row.name)) === fold(name)));
   const fresh = names.filter((name) => !already(name));
   const space = Math.max(0, MOST_CHILDREN - (have?.length ?? 0));
   const adding = fresh.slice(0, space);

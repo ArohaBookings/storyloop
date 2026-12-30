@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { appPerson } from "@/lib/app/guard";
+import { whoseStory } from "@/lib/app/whose";
+import { appPlatform } from "@/lib/supabase/app-token";
 import { createClient } from "@/lib/supabase/server";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { familyStateForStory, markFamilyRepliesSeen, shareStoryWithFamily, unshareStory } from "@/lib/family-link-server";
@@ -25,11 +28,17 @@ async function signedIn() {
 }
 
 /** Whether this story is shared with its child's family, the family's links, and what they wrote back. */
-export async function GET(_request: NextRequest, context: RouteContext) {
+export async function GET(request: NextRequest, context: RouteContext) {
   try {
     const user = await signedIn();
     if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
     const { id } = await context.params;
+    // In the app a story from before the child was saved is still theirs, so their family's links are here (lib/app/whose.ts).
+    if (appPlatform(request.headers) === "ios") {
+      const person = await appPerson();
+      if (person instanceof Response) return person;
+      await whoseStory(person, id, { save: false });
+    }
     const state = await familyStateForStory(user.id, id);
     if (!state) return NextResponse.json({ error: "Story not found." }, { status: 404 });
     return NextResponse.json(await withTellCentre(user.id, state));
@@ -60,7 +69,16 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const allowed = await consumeRateLimit({ scope: "family-share", key: user.id, limit: 120, windowSeconds: 24 * 60 * 60 });
     if (!allowed) return NextResponse.json({ error: "That is a lot of sharing for one day. Try again tomorrow." }, { status: 429 });
 
-    const result = await shareStoryWithFamily(user.id, id, typeof body?.childId === "string" ? body.childId : undefined);
+    let childId = typeof body?.childId === "string" ? body.childId : undefined;
+    if (appPlatform(request.headers) === "ios") {
+      const person = await appPerson();
+      if (person instanceof Response) return person;
+      if (!(await familyStateForStory(user.id, id))) return NextResponse.json({ error: "Story not found." }, { status: 404 });
+      // The whole name or nobody: never another child's family.
+      childId = (await whoseStory(person, id, { picked: childId, save: true })) ?? undefined;
+      if (!childId) return NextResponse.json({ error: "Which child is this story about?", needsChild: true }, { status: 400 });
+    }
+    const result = await shareStoryWithFamily(user.id, id, childId);
     if (!result) return NextResponse.json({ error: "Story not found." }, { status: 404 });
     if ("needsChild" in result) {
       return NextResponse.json({ error: "Add this child under Children first, or put their first name on the story, then share it.", needsChild: true }, { status: 400 });

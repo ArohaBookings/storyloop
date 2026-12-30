@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { passportStories } from "@/lib/app/child";
+import { appPlatform } from "@/lib/supabase/app-token";
 import { createClient } from "@/lib/supabase/server";
 import { getAccessProfile } from "@/lib/supabase/profiles";
 import { hasFeatureAccess } from "@/lib/plans";
@@ -27,7 +29,7 @@ export const dynamic = "force-dynamic";
 // Enough to cover a child's whole time at a service.
 const STORY_LIMIT = 300;
 
-export async function GET(_request: Request, { params }: { params: Promise<{ childId: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ childId: string }> }) {
   const { childId } = await params;
 
   const supabase = await createClient();
@@ -76,7 +78,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ chi
 
   // The day it happened, which the iPhone app asks for. A story written on the website has only the day it was written.
   const dayOf = (at: string) => localDate(at, settings.jurisdiction) ?? at.slice(0, 10);
-  const stories = (storiesRes.data ?? []).map((row) =>
+  // The app's page counts the stories from before the child was saved, so the file it opens has them too (lib/app/child.ts).
+  const about = appPlatform(request.headers) === "ios" ? await passportStories({ supabase, user }, childId) : (storiesRes.data ?? []);
+  const stories = about.map((row) =>
     packStoryFromRow({
       id: row.id as string,
       date: dayOf(happenedAt((row.metadata as { observedAt?: unknown } | null)?.observedAt, row.created_at as string)),
