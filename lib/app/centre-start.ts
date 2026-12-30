@@ -6,6 +6,7 @@ import { appPerson } from "@/lib/app/guard";
 import { jsonBody } from "@/lib/app/json-body";
 import type { AppPlan } from "@/lib/app/plan";
 import { CENTRE_START_NO_CHECKOUT } from "@/lib/build-switches";
+import { createStripe } from "@/lib/stripe-client";
 import { hasLiveStripeSubscription } from "@/lib/admin-guards";
 import { CENTRE_TRIAL_DAYS, centreTrialEnd, isCentrePlan } from "@/lib/centre-offer";
 import { hasSavedCard } from "@/lib/centre-start";
@@ -50,21 +51,27 @@ export async function endsUnpaid(stripe: () => Stripe, profile: Leader, trialEnd
   }
 }
 
-type StartDeps = { person: typeof appPerson; start: (request: NextRequest) => Promise<Response> };
+type StartDeps = { person: typeof appPerson; start: (request: NextRequest) => Promise<Response>; stripe: () => Stripe };
 
 /**
  * POST /api/app/centre/start { name, plan?, currency? }: the whole team free, no
  * card. The website's own route does it, so the terms, the ten founding places
  * and the owner's numbers are the same whichever way somebody came. Its "use the
  * checkout page" is said here as what it means, because the app has no such page.
+ * The app promises that nobody is charged. A card kept from an earlier plan would be, when the free time ends: then nothing is
+ * started, and they are told why.
  */
-export async function startCentre(request: Request, { person: who, start }: StartDeps = { person: appPerson, start: startFree }): Promise<Response> {
+export async function startCentre(request: Request, { person: who, start, stripe }: StartDeps = { person: appPerson, start: startFree, stripe: createStripe }): Promise<Response> {
   const person = await who();
   if (person instanceof Response) return person;
   const body = (await jsonBody(request)) ?? {};
   const name = typeof body.name === "string" ? body.name.trim().replace(/\s+/g, " ").slice(0, 120) : "";
   if (name.length < 2) return refuse(400, "no_name", "What is your centre called?");
   try {
+    const customer = person.profile.stripe_customer_id;
+    if (customer && hasSavedCard((await stripe().customers.retrieve(customer)) as Parameters<typeof hasSavedCard>[0])) {
+      return refuse(409, "card_saved", "A card from an earlier plan is still with us, so it would be charged when the free time ends. Write to us and we take it off first.");
+    }
     const said = await start(new NextRequest(new URL("/api/centres/start-free", request.url), {
       method: "POST",
       headers: request.headers,

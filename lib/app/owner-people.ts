@@ -37,7 +37,8 @@ async function whatTheySaid(now: number) {
   const names = new Map(ids.length ? (await rows<{ id: string; full_name: string | null }>(admin.from("profiles").select("id, full_name").in("id", ids))).map((one) => [one.id, firstNameOf(one.full_name)]) : []);
   return said.map((one) => ({
     at: one.created_at, when: moment(one.created_at, now), name: one.user_id ? names.get(one.user_id) ?? "Somebody" : NO_NAME,
-    kind: one.category ?? "message", words: one.message.slice(0, 1200), personId: one.user_id,
+    // In the two words the app draws. The form itself says "feature_request" and "bug".
+    kind: one.category === "feature_request" ? "idea" : one.category === "bug" ? "report" : one.category ?? "message", words: one.message.slice(0, 1200), personId: one.user_id,
   }));
 }
 
@@ -141,7 +142,7 @@ export const readOwnerPerson = (deps: OwnerDeps & { now: () => Date } = { ...LIV
   const from = sourceName(profile.signup_referrer_host, profile.signup_source);
 
   return answer({
-    id: profile.id, name: profile.full_name?.trim() || null, firstName: firstNameOf(profile.full_name), email: profile.email,
+    id: profile.id, name: profile.full_name?.trim() || profile.email || "No name", firstName: firstNameOf(profile.full_name), email: profile.email,
     plan: { name: getPlanByKey(normalizePlanKey(profile.plan)).name, words: planWords(profile, fromTestShop) },
     signals: accountSignals({ plan: profile.plan, subscriptionStatus: profile.subscription_status, isActive: profile.is_active, chargedWhileComped: isChargedWhileComped(profile), storyCount: stories, lastStoryAt: written[0]?.created_at ?? profile.last_story_at, now })
       .map(({ tone, text }) => ({ tone, words: text })),

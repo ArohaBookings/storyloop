@@ -2,6 +2,7 @@ import { person, setClock, startServer, uuid, type Row } from "./fixtures/app-se
 import assert from "node:assert/strict";
 import test from "node:test";
 import { GET as centre } from "../app/api/centres/route";
+import { POST as thread } from "../app/api/child-thread/route";
 import { GET as bell } from "../app/api/notifications/route";
 import { childWordsOf } from "../lib/check-my-story";
 
@@ -18,7 +19,7 @@ const CENTRE = uuid(1, "d");
 const STORY = uuid(1, "e");
 /** The same person with the same sign-in, asking from anywhere but the app. */
 const ELSEWHERE = { headers: { "x-storyloop-app": "other" } };
-type Item = { id: string; kind: string; title: string; body: string; href: string };
+type Item = { id: string; kind: string; title: string; body: string; href: string; date: string };
 const told = async (server: ReturnType<typeof startServer>, extra = {}) => ((await server.as(PANIA).get("/api/notifications", bell, extra)).body as { items: Item[] }).items.filter((item) => item.kind === "leader");
 
 const check = (over: Row = {}): Row => ({ user_id: PANIA.id, story_id: STORY, token_hash: "t", status: "approved", decided_at: "2027-01-13T02:00:00Z", expires_at: "2027-02-13T02:00:00Z", ...over });
@@ -36,6 +37,25 @@ test("and that a leader read a story in the team, until it has been seen there",
   const world = (over: Row = {}) => startServer({ people: [PANIA, HANA], tables: { stories: [story], centres: [{ id: CENTRE, name: "Kowhai", created_by: HANA.id }], centre_story_reviews: [{ ...review, ...over }] } });
   assert.equal((await told(world())).length, 1);
   assert.equal((await told(world({ author_seen_at: "2027-01-13T03:00:00Z" }))).length, 0);
+});
+
+test("and that a leader answered the statements of a class, with the way to where they are", async () => {
+  const set = { id: uuid(1, "f"), user_id: PANIA.id, token_hash: "s", status: "answered", created_at: "2027-01-08T02:00:00Z", expires_at: "2027-01-22T02:00:00Z" };
+  const items = [1, 2].map((n) => ({ id: uuid(n, "9"), set_id: set.id, position: n, mode: "transition", framework: "EYLF", decision: "approved", decided_at: `2027-01-1${n}T02:00:00Z` }));
+  const world = (over: Row = {}) => startServer({ people: [PANIA, HANA], tables: { leader_sets: [{ ...set, ...over }], leader_set_items: items } });
+  const [item, ...more] = await told(world());
+  assert.deepEqual([item?.title, item?.body, item?.href, new Date(item?.date).toISOString(), more.length], ["Your leader answered", "Their answer is beside the statements you sent.", "/statement", "2027-01-12T02:00:00.000Z", 0]);
+  assert.equal((await told(world({ status: "opened" }))).length, 0, "not every one of them has an answer yet");
+  assert.equal((await told(world({ user_id: HANA.id }))).length, 0, "never somebody else's");
+  assert.equal((await told(world(), ELSEWHERE)).length, 0);
+});
+
+test("last time is the day it happened, not the day it was written up", async () => {
+  const caught = { ...story, observations: "Tama at the sandpit, filled the red bucket.", created_at: "2027-01-08T02:00:00Z", metadata: { observedAt: "2027-01-05T02:00:00.000Z" } };
+  const ask = async (row: Row) => ((await startServer({ people: [PANIA], tables: { stories: [row] } }).as(PANIA).post("/api/child-thread", thread, { name: "Tama" })).body as { last: { at: string } | null }).last?.at;
+  const day = (at: string | undefined) => new Date(at ?? "").toISOString();
+  assert.equal(day(await ask(caught)), "2027-01-05T02:00:00.000Z");
+  assert.equal(day(await ask({ ...caught, metadata: {} })), "2027-01-08T02:00:00.000Z");
 });
 
 test("not a month later, and not while nobody has answered", async () => {

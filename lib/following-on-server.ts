@@ -4,6 +4,7 @@
  * user, as well as the row level security under it. A colleague's stories are
  * left out on purpose: the follow-up path opens an educator's own stories only.
  */
+import { happenedAt } from "@/lib/app/story-view";
 import { followedFrom, lastTime, storiesOf, theLoop, type LastTime, type LoopStep, type StoryRow } from "@/lib/following-on";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -18,7 +19,9 @@ export async function readLastTime(db: Database, userId: string, child: { id: st
   const theirs = storiesOf(data ?? [], child);
   if (!theirs.length) return null;
   const { data: row } = await db.from("stories").select(WHOLE_ROW).eq("id", theirs[0].id).eq("user_id", userId).maybeSingle();
-  return row ? lastTime(row as StoryRow, child.name || (row.child_name ?? ""), theirs.length) : null;
+  const last = row ? lastTime(row as StoryRow, child.name || (row.child_name ?? ""), theirs.length) : null;
+  // A moment caught on Tuesday and written up on Friday was on Tuesday, as the child's page says.
+  return last && { ...last, at: happenedAt((row?.metadata as { observedAt?: unknown } | null)?.observedAt, last.at) };
 }
 
 /** The loop a story closes, oldest first, or [] when it follows on from nothing. One read per step back: loops are short. */

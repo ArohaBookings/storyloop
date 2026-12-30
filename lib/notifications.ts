@@ -101,7 +101,7 @@ export type NotificationFacts = {
   /** What families wrote back through a Family link and the educator has not read yet (lib/family-link.ts). */
   familyReplies?: Array<{ id: string; storyId: string | null; childName: string; at: string }>;
   /** What a leader answered in the last 30 days: a story sent by link, or a team story they read. Asked for by the iPhone app only. */
-  leaderAnswers?: Array<{ id: string; storyId: string | null; at: string }>;
+  leaderAnswers?: Array<{ id: string; storyId: string | null; at: string; /** The statements of a class, not a story. */ statements?: boolean }>;
 };
 
 export const WALL_MILESTONES = [1, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
@@ -273,8 +273,8 @@ export function buildNotifications(facts: NotificationFacts): AppNotification[] 
       id: `leader:${answer.id}`,
       kind: "leader",
       title: "Your leader answered",
-      body: "Their answer is beside the story you sent.",
-      href: answer.storyId ? `/history#${answer.storyId}` : "/history",
+      body: `Their answer is beside the ${answer.statements ? "statements" : "story"} you sent.`,
+      href: answer.statements ? "/statement" : answer.storyId ? `/history#${answer.storyId}` : "/history",
       date: answer.at,
     });
   }

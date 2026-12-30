@@ -50,6 +50,8 @@ export type BillingSummary = {
   subscription: BillingSubscription | null;
   card: BillingCard;
   receipts: BillingReceipt[];
+  /** The last payment was refused and is not paid yet: when Stripe tries again. Drawn by the iPhone app; the Billing page draws it from the January release on. */
+  refused?: { code: string | null; nextTry: string | null } | null;
 };
 
 const MANAGEABLE = new Set(["active", "trialing", "past_due", "unpaid", "incomplete"]);
@@ -180,6 +182,7 @@ export async function loadBillingSummary(stripe: Stripe, customerId: string, pre
     subscription: sub ? subscriptionView(sub, next) : null,
     card,
     receipts: receiptsFrom(invoices.data),
+    refused: sub && OVERDUE.has(sub.status) ? { code: null, nextTry: iso(invoices.data.find((invoice) => invoice.status === "open")?.next_payment_attempt) } : null,
   };
 }
 

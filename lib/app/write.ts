@@ -5,7 +5,8 @@ import { answer, refuse } from "@/lib/app/answers";
 import { readChildren } from "@/lib/app/children";
 import { columnsOf, rowFromWriter, whenItHappened } from "@/lib/app/from-writer";
 import type { AppPerson } from "@/lib/app/guard";
-import { asAge, asList, asRecord, asText, row, rows, type Loose } from "@/lib/app/reading";
+import { STORY_READS } from "@/lib/app/note";
+import { asAge, asList, asRecord, asText, cut, row, rows, type Loose } from "@/lib/app/reading";
 import { PAGE_COLUMNS, pageOf, type PageRow, type SavedRow } from "@/lib/app/story-page";
 import { isStoryId } from "@/lib/following-on-server";
 import { normalizeAnyFramework } from "@/lib/international-frameworks";
@@ -103,12 +104,18 @@ function againFrom({ profile }: AppPerson, saved: SavedRow): Loose {
 /** What is kept with the story about where it came from. The caught note's number is how the note goes when the story does (lib/app/story-delete.ts). */
 const markOf = ({ writeId, observedAt, momentId }: Press) => ({ writeId, app: "ios", ...(observedAt ? { observedAt } : {}), ...(isStoryId(momentId) ? { momentId } : {}) });
 
+/**
+ * The writer reads the first 3,000 characters of a note, and its route keeps 2,000 of them. The page is worked out from what is
+ * kept, so with less than was read it would say that a quote from the end is not in the note. Kept here as far as it was read.
+ */
+const wholeNote = (press: Press) => (noteOf(press).length > SAVED_NOTE_CHARS ? { observations: cut(noteOf(press), STORY_READS) } : {});
+
 /** The story with this press's number on it. When it cannot be put on, the story as it is: it is found by its words next time. */
 async function marked({ supabase, user }: AppPerson, press: Press, saved: SavedRow): Promise<SavedRow> {
   const more = asRecord(saved.metadata);
   if (more.writeId === press.writeId) return saved;
   try {
-    return (await row<SavedRow>(supabase.from("stories").update({ metadata: { ...more, ...markOf(press) } }).eq("id", saved.id).eq("user_id", user.id).select(PAGE_COLUMNS).maybeSingle())) ?? saved;
+    return (await row<SavedRow>(supabase.from("stories").update({ metadata: { ...more, ...markOf(press) }, ...wholeNote(press) }).eq("id", saved.id).eq("user_id", user.id).select(PAGE_COLUMNS).maybeSingle())) ?? saved;
   } catch (error) {
     console.error("App write: the story is saved, without its number.", error instanceof Error ? error.message : "unknown");
     return saved;

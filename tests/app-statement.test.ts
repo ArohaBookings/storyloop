@@ -29,10 +29,10 @@ test("a free account sees how many are left this month and when they come back",
   assert.equal((await ask(used(room(), 3))).body.free.line, "No free drafts left this month. They come back on 1 January.");
 });
 
-test("a paid plan has no count, and the free week keeps the free one", async () => {
+test("a paid plan has no count; in the free week there is one, and the app is not told that the plan is open for them already", async () => {
   assert.deepEqual((await ask(room({ plan: "educator", subscription_status: "active" }))).body.free, null);
   const week = await ask(room({ plan: "educator", subscription_status: "trialing", stripe_subscription_id: "sub_made_up", trial_ends_at: "2027-01-02T00:00:00Z" }));
-  assert.deepEqual([week.body.paid, week.body.free.left], [true, 3]);
+  assert.deepEqual([week.body.paid, week.body.free.left], [false, 3]);
 });
 
 test("when the count cannot be read it states the rule and never a number", async () => {

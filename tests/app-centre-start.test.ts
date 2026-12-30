@@ -1,17 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { NextRequest } from "next/server";
+import type Stripe from "stripe";
 import { centreOffer, startCentre } from "../lib/app/centre-start";
 import { CENTRE, REWA, ask, signedInAs, told, user } from "./fixtures/app-person";
 import { MemorySupabase } from "./fixtures/memory-supabase";
 
 /** A centre started free from the iPhone app (29 December 2026). The website's own route does the work; this is what goes into it and what the app is told. */
 const db = () => new MemorySupabase({ users: [user(REWA, "rewa@example.nz")], tables: { profiles: [{ id: REWA, email: "rewa@example.nz", plan: "free", subscription_status: "free", is_active: true }] } });
-async function start(body: unknown, says: object = { centreId: CENTRE, trialEndsAt: "2027-01-31T10:59:59.000Z" }, status = 200, who: string | null = REWA) {
+/** What Stripe has of them, when they paid before. */
+type Kept = { customer: object | Error };
+async function start(body: unknown, says: object = { centreId: CENTRE, trialEndsAt: "2027-01-31T10:59:59.000Z" }, status = 200, who: string | null = REWA, before?: Kept) {
   const sent: Array<{ url: string; body: unknown; token: string | null }> = [];
   const website = async (request: NextRequest) => { sent.push({ url: new URL(request.url).pathname, body: await request.json(), token: request.headers.get("authorization") }); return Response.json(says, { status }); };
-  const said = await told(await startCentre(ask("POST", "/api/app/centre/start", body, { authorization: "Bearer a.b.c" }), { person: signedInAs(db(), who), start: website }));
-  return { ...said, sent };
+  const world = db(); const asked: string[] = [];
+  if (before) world.rows("profiles")[0].stripe_customer_id = "cus_rewa";
+  const stripe = () => ({ customers: { retrieve: async (id: string) => { asked.push(id); if (before?.customer instanceof Error) throw before.customer; return before?.customer; } } }) as unknown as Stripe;
+  const said = await told(await startCentre(ask("POST", "/api/app/centre/start", body, { authorization: "Bearer a.b.c" }), { person: signedInAs(world, who), start: website, stripe }));
+  return { ...said, sent, asked };
 }
 
 test("a name and one press: the whole team, free, with the day it is free until", async () => {
@@ -38,6 +44,19 @@ test("no name, and everything the website may say no with, in words for a phone 
   }
   const { status, body } = await start({ name: "Banksia House" }, { error: "x", code: "something else" }, 500);
   assert.deepEqual([status, body.code], [500, "failed"]);
+});
+
+test("a card kept from an earlier plan would be charged when the free time ends, and the app says that nobody is: so nothing is started", async () => {
+  for (const customer of [{ invoice_settings: { default_payment_method: "pm_old" } }, { invoice_settings: {}, default_source: "card_old" }]) {
+    const { status, body, sent, asked } = await start({ name: "Banksia House" }, undefined, 200, REWA, { customer });
+    assert.deepEqual([status, body.code, sent.length, asked], [409, "card_saved", 0, ["cus_rewa"]]);
+    assert.match(body.error, /card/); assert.doesNotMatch(body.error, /website|checkout/i);
+  }
+  const without = await start({ name: "Banksia House" }, undefined, 200, REWA, { customer: { invoice_settings: { default_payment_method: null }, default_source: null } });
+  assert.deepEqual([without.status, without.sent.length], [200, 1], "they paid once, and no card is kept");
+  const unsure = await start({ name: "Banksia House" }, undefined, 200, REWA, { customer: new Error("Stripe is away") });
+  assert.deepEqual([unsure.status, unsure.body.code, unsure.sent.length], [500, "failed", 0], "nothing is started on a guess");
+  assert.deepEqual((await start({ name: "Banksia House" })).asked, [], "never a customer: Stripe is not asked");
 });
 
 test("signed out", async () => {

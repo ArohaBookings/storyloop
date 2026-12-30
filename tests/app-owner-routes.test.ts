@@ -35,8 +35,8 @@ function world(tables: Record<string, Row[]> = {}) {
       centres: [{ id: CENTRE, name: "Kererū Kindergarten" }],
       centre_members: [{ centre_id: CENTRE, user_id: REWA, role: "educator", status: "active", joined_at: ago(20) }],
       feedback_submissions: [
-        { id: "f1", user_id: REWA, email: "rewa@example.nz", category: "idea", page: "ios:me", message: "Could it read my notes out loud?", status: "new", created_at: ago(3) },
-        { id: "f2", user_id: null, email: null, category: "report", page: "ios:app", message: "The button did nothing.", status: "new", created_at: ago(1) },
+        { id: "f1", user_id: REWA, email: "rewa@example.nz", category: "feature_request", page: "ios:me", message: "Could it read my notes out loud?", status: "new", created_at: ago(3) },
+        { id: "f2", user_id: null, email: null, category: "bug", page: "ios:app", message: "The button did nothing.", status: "new", created_at: ago(1) },
       ],
       admin_audit_log: [],
       ...tables,
@@ -54,7 +54,7 @@ test("the owner gets the page, with what people told us on it", async () => {
   const { status, body, dropped } = await page(world(), LEO);
   assert.equal(status, 200);
   assert.match(body.sentence, /^9 paying/);
-  assert.deepEqual(body.said.map((one: Row) => [one.name, one.kind, one.words, one.personId]), [["Somebody with no account", "report", "The button did nothing.", null], ["Rewa", "idea", "Could it read my notes out loud?", REWA]]);
+  assert.deepEqual(body.said.map((one: Row) => [one.name, one.kind, one.words, one.personId]), [["Somebody with no account", "report", "The button did nothing.", null], ["Rewa", "idea", "Could it read my notes out loud?", REWA]], "in the two words the app draws: a problem and an idea");
   assert.equal(dropped, 0);
   assert.equal((await page(world(), LEO, true)).dropped, 1, "reading it again drops the copies that are kept for five minutes");
 });
@@ -83,7 +83,8 @@ test("somebody who gave no name is still somebody, and a closed account can be o
   const db = world();
   const seen = () => readOwnerPerson({ person: signedInAs(db, LEO), now: () => NOW }, MOANA).then(told);
   const { body } = await seen();
-  assert.deepEqual([body.name, body.firstName, body.closed, body.stories, body.plan.words], [null, null, true, 0, "On the free plan"]);
+  assert.deepEqual([body.name, body.firstName, body.closed, body.stories, body.plan.words], [body.email, null, true, 0, "On the free plan"]);
+  assert.ok(body.email, "their address stands where a name would, as in the list: the app cannot open a page with no name on it");
   assert.deepEqual(await told(await reopenPerson({ person: signedInAs(db, LEO) }, MOANA)), { status: 200, body: { closed: false } });
   assert.equal(db.rows("profiles").find((one) => one.id === MOANA)?.is_active, true);
   assert.deepEqual(db.rows("admin_audit_log").map((one) => [one.action, one.target_id]), [["enable_user", MOANA]]);

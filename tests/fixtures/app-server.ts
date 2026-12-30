@@ -53,6 +53,7 @@ const SCHEMA: Record<string, string> = {
   centre_children: "id uuid=new, centre_id uuid!, name text!, created_by uuid, created_at tz=now",
   centre_child_links: "child_profile_id uuid!, centre_child_id uuid!, centre_id uuid!, linked_by uuid, created_at tz=now",
   leader_sets: "id uuid=new, user_id uuid!, token_hash text!, offer_ref_hash text, offer_claimed_by uuid, offer_claimed_at tz, offer_invited_at tz, centre_name text, status text=sent, join_consent bool=false, show_sources bool=false, created_at tz=now, opened_at tz, expires_at tz!, revoked_at tz, purged_at tz",
+  leader_set_items: "id uuid=new, set_id uuid!, position int!, mode text!, framework text!, child_first_name text, note text, draft json, decision text, comment text, decided_at tz",
   offer_grants: "id uuid=new, user_id uuid!, offer_id text!, granted_at tz=now, expires_at tz!, email_sent_at tz, email_status text, clicked_at tz, checkout_started_at tz, checkout_session_id text, redeemed_at tz, stripe_subscription_id text, metadata json={}",
   assistant_edits: "id uuid=new, user_id uuid!, story_id uuid, instruction text!, before_text text, after_text text, change_summary text, accepted bool=false, feedback int, feedback_note text, created_at tz=now",
   page_events: "id uuid=new, event_type text!, session_id text!, user_id uuid, path text, referrer_host text, utm_source text, utm_medium text, utm_campaign text, device text, country text, metadata json={}, created_at tz=now",
@@ -60,7 +61,7 @@ const SCHEMA: Record<string, string> = {
   email_unsubscribes: "id uuid=new, user_id uuid, email text!, reason text, metadata json={}, unsubscribed_at tz=now, created_at tz=now",
 };
 /** A person's own token may not read these: only the server. */
-const SERVER_ONLY = new Set(["family_links", "family_shares", "family_replies", "story_checks", "centre_story_reviews", "centres", "centre_members", "centre_invites", "centre_children", "centre_child_links", "leader_sets", "offer_grants", "page_events", "educator_care", "email_unsubscribes"]);
+const SERVER_ONLY = new Set(["family_links", "family_shares", "family_replies", "story_checks", "centre_story_reviews", "centres", "centre_members", "centre_invites", "centre_children", "centre_child_links", "leader_sets", "leader_set_items", "offer_grants", "page_events", "educator_care", "email_unsubscribes"]);
 /** What points at what, and what happens to it when that goes. */
 const LINKS: Array<{ table: string; column: string; to: string; gone: "with it" | "set to null" }> = [
   ...["family_shares", "story_checks", "centre_story_reviews"].map((table) => ({ table, column: "story_id", to: "stories", gone: "with it" as const })),

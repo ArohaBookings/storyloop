@@ -47,7 +47,8 @@ export async function readStatementScreen(person: AppPerson, zone: string | null
   const again = freeAgainOn(new Date()).toISOString();
   const left = counted ? await readFreeStatementsLeft(user.id) : null;
   return answer({
-    paid,
+    // "The plan is open": the app then counts nothing. Not so in the free week, which has the free three.
+    paid: paid && !counted,
     paidDaily: STATEMENT_PAID_DAILY,
     free: counted ? { left, of: ACCOUNT_FREE_DRAFTS, again, line: freeLeftLine(left, again) } : null,
     framework: firstPlace(zone, profile.story_preferences.defaultFramework),

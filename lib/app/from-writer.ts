@@ -1,7 +1,7 @@
 import { asList, asRecord, asText, cut, type Loose } from "@/lib/app/reading";
 import type { PageRow } from "@/lib/app/story-page";
 import type { AnyFrameworkId } from "@/lib/international-frameworks";
-import { SAVED_NOTE_CHARS } from "@/lib/room-saved";
+import { STORY_READS } from "@/lib/app/note";
 
 /** What the writer answers beside the story, kept with it. The same names as app/api/generate/route.ts saves. */
 export const FROM_WRITER = [
@@ -10,7 +10,7 @@ export const FROM_WRITER = [
 ] as const;
 
 /**
- * What the writer answered, as the row it is saved in (29 December 2026): for a
+ * What the writer answered, with the note as far as the writer read it, as the row it is saved in (29 December 2026): for a
  * story written before there is an account, one that is being kept after
  * signing in, and one that was counted but could not be saved. Pure.
  */
@@ -18,7 +18,7 @@ export function rowFromWriter(said: Loose, about: { note: string; childName: str
   const now = new Date().toISOString();
   const nextSteps = asList(said.nextSteps);
   return {
-    id: null, child_id: about.childId, child_name: about.childName, age_group: about.ageGroup, observations: cut(about.note, SAVED_NOTE_CHARS), story_text: asText(said.story) ?? "",
+    id: null, child_id: about.childId, child_name: about.childName, age_group: about.ageGroup, observations: cut(about.note, STORY_READS), story_text: asText(said.story) ?? "",
     outcomes: asList(said.outcomes), next_steps: nextSteps, location: about.framework, created_at: now, updated_at: now,
     metadata: {
       ...Object.fromEntries(FROM_WRITER.filter((key) => said[key] !== undefined).map((key) => [key, said[key]])),

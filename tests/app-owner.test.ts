@@ -97,6 +97,16 @@ test("search, where people come from, when they write, and who comes back", asyn
   assert.deepEqual(said.uses?.trouble[0], { name: "Tapped the same spot again and again", people: 9, times: 15 });
 });
 
+test("a search or a page with no place written down is left out: the app cannot open his page with one in it", async () => {
+  const { page } = await load();
+  const home = sampleHome(); const search = (home as unknown as { search: { data?: Array<Record<string, unknown>>; value?: Array<Record<string, unknown>> } }).search;
+  const month = (search.data ?? search.value ?? []).find((one) => one.window_days === 28)!;
+  Object.assign(month, { top_queries: [{ query: "no place", clicks: 30, impressions: 900, position: null }, { query: "learning story examples", clicks: 21, impressions: 900, position: 6.1 }], top_pages: [{ path: "/", clicks: 40, impressions: 800, position: null }] });
+  const said = page.ownerPage(home, app);
+  assert.deepEqual(said.search?.queries, [{ query: "learning story examples", clicks: 21, position: 6.1 }]);
+  assert.deepEqual(said.search?.pages, []);
+});
+
 test("one source of numbers that could not be read is said by name, and the rest is still there", async () => {
   const { page } = await load();
   const off = { ok: false as const, error: "took too long" };

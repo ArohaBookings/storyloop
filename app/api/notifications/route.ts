@@ -171,13 +171,20 @@ export async function GET(request: NextRequest) {
   let leaderAnswers: NonNullable<NotificationFacts["leaderAnswers"]> = [];
   if (appPlatform(request.headers) === "ios") {
     const since = new Date(now.getTime() - LEADER_ANSWER_DAYS * 86_400_000).toISOString();
-    const [checks, reviews] = await Promise.all([
+    const [checks, reviews, sets] = await Promise.all([
       settle(admin.from("story_checks").select("id, story_id, decided_at").eq("user_id", user.id).in("status", ["approved", "changes"]).gte("decided_at", since).order("decided_at", { ascending: false }).limit(5)),
       settle(admin.from("centre_story_reviews").select("id, story_id, updated_at").eq("author_id", user.id).is("author_seen_at", null).gte("updated_at", since).order("updated_at", { ascending: false }).limit(5)),
+      // A set of statements has no day of its own for this: it is the day of its last answer. A link lives for two weeks.
+      settle(admin.from("leader_sets").select("id").eq("user_id", user.id).eq("status", "answered").gte("created_at", new Date(Date.parse(since) - 14 * 86_400_000).toISOString()).order("created_at", { ascending: false }).limit(5)),
     ]);
+    const setIds = (sets as Array<{ id: string }>).map((set) => set.id);
+    const answers = setIds.length ? await settle(admin.from("leader_set_items").select("set_id, decided_at").in("set_id", setIds).gte("decided_at", since)) : [];
+    const newest = new Map<string, string>();
+    for (const one of answers as Array<{ set_id: string; decided_at: string }>) if (one.decided_at > (newest.get(one.set_id) ?? "")) newest.set(one.set_id, one.decided_at);
     leaderAnswers = [
       ...(checks as Array<{ id: string; story_id: string | null; decided_at: string }>).map((row) => ({ id: `${row.id}:${row.decided_at}`, storyId: row.story_id, at: row.decided_at })),
       ...(reviews as Array<{ id: string; story_id: string | null; updated_at: string }>).map((row) => ({ id: `${row.id}:${row.updated_at}`, storyId: row.story_id, at: row.updated_at })),
+      ...[...newest].map(([id, at]) => ({ id: `set:${id}:${at}`, storyId: null, at, statements: true })),
     ];
   }
 

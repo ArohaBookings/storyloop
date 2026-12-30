@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type Stripe from "stripe";
-import { cardFrom, isCancellationReason, ownsSubscription, receiptsFrom, subscriptionView, CANCELLATION_REASONS } from "../lib/billing-manage";
+import { cardFrom, isCancellationReason, loadBillingSummary, ownsSubscription, receiptsFrom, subscriptionView, CANCELLATION_REASONS } from "../lib/billing-manage";
 
 const T = (iso: string) => Math.floor(new Date(iso).getTime() / 1000);
 
@@ -46,6 +46,19 @@ function sub(overrides: Partial<Stripe.Subscription> & { periodEnd?: number }): 
     ...rest,
   } as unknown as Stripe.Subscription;
 }
+
+test("a payment that failed: when Stripe tries again is told, for whoever draws it", async () => {
+  const stripe = (status: string) => ({
+    subscriptions: { retrieve: async () => sub({ status: status as Stripe.Subscription.Status, customer: "cus_a" } as never) },
+    customers: { retrieve: async () => ({ id: "cus_a", invoice_settings: {} }) },
+    invoices: {
+      list: async () => ({ data: [{ id: "in_open", number: "SL-3", status: "open", amount_paid: 0, amount_due: 2100, currency: "nzd", created: T("2026-10-01T00:00:00Z"), next_payment_attempt: T("2026-10-04T02:00:00Z") }] }),
+      createPreview: async () => ({ next_payment_attempt: T("2026-11-01T00:00:00Z"), amount_due: 2100, currency: "nzd" }),
+    },
+  }) as unknown as Stripe;
+  assert.deepEqual((await loadBillingSummary(stripe("past_due"), "cus_a", "sub_1")).refused, { code: null, nextTry: "2026-10-04T02:00:00.000Z" });
+  assert.equal((await loadBillingSummary(stripe("active"), "cus_a", "sub_1")).refused, null);
+});
 
 test("the subscription view says when a cancelled plan ends and drops the next payment", () => {
   const next = { date: "2026-11-01T00:00:00.000Z", amount: 2100, currency: "nzd" };

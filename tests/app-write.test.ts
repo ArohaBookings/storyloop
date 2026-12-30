@@ -270,14 +270,32 @@ test("a story the writer could not save is saved here, whole, and only once", as
 
 test("a long note cut through the middle of a picture is still saved", async () => {
   const on = server();
-  const long = `${NOTE} `.repeat(20).slice(0, 1999);
+  const first = `${NOTE} `.repeat(20).slice(0, 1999);
+  // A picture where the website's save cuts, and another where ours does.
+  const long = `${first}😀${`${NOTE} `.repeat(20).slice(0, 998)}`;
   const { body: said } = await sendWith(on, async (request) => {
     // The database refuses half a character, which is what the website's own save would send.
     on.fail("stories", (ask) => ask.method === "POST" && /[\ud800-\udbff]$/.test(String((ask.body as Row).observations)));
     return generate(request);
   }, { observations: `${long}😀 and then he laughed.` });
+  assert.equal(long.length, 2999);
   assert.ok(said.storyId);
   assert.equal(mine(on)[0].observations, long);
+});
+
+test("a long note is kept as far as the writer read it, so the end of it is not lost and no quote from there is called made up", async () => {
+  const on = server();
+  const start = `${NOTE} `.repeat(14).slice(0, 2300);
+  const long = `${start} Then he pointed at the trough and said "it all went under now".`;
+  assert.ok(long.length > 2000 && long.length < 3000);
+  const { body: said } = await send(on, { observations: long });
+  assert.equal(mine(on)[0].observations, long);
+  assert.equal(said.page.story.note, long);
+  assert.equal((await send(on, { observations: long })).body.already, true, "and sent again it is still the same one");
+  assert.deepEqual([mine(on).length, used(on)], [1, 2]);
+  const beyond = `${long} ${"And he did it again. ".repeat(60)}`;
+  const second = await send(on, { observations: beyond, writeId: uuid(7, "d") });
+  assert.equal(second.body.page.story.note.length <= 3000, true, "the writer reads no further than this, and the app says so before");
 });
 
 test("when it cannot be saved at all they still get their story, and are told by its number being missing", async () => {

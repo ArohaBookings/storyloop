@@ -88,8 +88,9 @@ function searchPart(home: OwnerHome) {
     search: {
       words: [google, asked].filter(Boolean).join(" ") || "No reading yet.",
       weeks: view.weeks.slice(-26).map((one) => ({ week: one.week, clicks: one.clicks, right: one.right })),
-      queries: (view.month?.top_queries ?? []).slice(0, 8).map((one) => ({ query: one.query, clicks: one.clicks, position: one.position })),
-      pages: (view.month?.top_pages ?? []).slice(0, 8).map((one) => ({ name: pageName(one.path), clicks: one.clicks, position: one.position })),
+      // A line with no place written down cannot be drawn, and one of them would keep the whole page from opening.
+      queries: (view.month?.top_queries ?? []).filter((one) => one.position !== null).slice(0, 8).map((one) => ({ query: one.query, clicks: one.clicks, position: one.position })),
+      pages: (view.month?.top_pages ?? []).filter((one) => one.position !== null).slice(0, 8).map((one) => ({ name: pageName(one.path), clicks: one.clicks, position: one.position })),
     },
   };
 }
