@@ -4,6 +4,7 @@ import { moveStory } from "@/lib/app/move";
 import { asAge, row } from "@/lib/app/reading";
 import { sameName } from "@/lib/child-names";
 import { isStoryId } from "@/lib/following-on-server";
+import { looksLikeAName } from "@/lib/whole-room";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
 type Named = { child_id: string | null; child_name: string | null; age_group: string | null };
@@ -17,7 +18,7 @@ type Named = { child_id: string | null; child_name: string | null; age_group: st
  * along when you next write about Tama" is not true: the writer reads only stories that hang on a saved child.
  *
  * `picked` is who they chose themselves. With `save`, a child who is only a name is saved now, which sharing always did.
- * Null when nobody can tell: there is no name, two children have it, or it is with a family of another name. Then the app asks
+ * Null when nobody can tell: there is no name, or more than one child's, two children have it, or it is with a family of another name. Then the app asks
  * which child it is.
  */
 export async function whoseStory(person: AppPerson, storyId: string, { picked, save }: { picked?: unknown; save: boolean }): Promise<string | null> {
@@ -38,7 +39,8 @@ export async function whoseStory(person: AppPerson, storyId: string, { picked, s
     // word at work, or a name that was changed since. It stays as it is: nobody is moved for it, and nobody is saved.
     if (share) id = !name || called.some((child) => child.id === share.child_id) ? share.child_id : null;
     else if (called.length === 1) id = called[0].id;
-    else if (name && !called.length && save) id = (await row<{ id: string }>(supabase.from("child_profiles").insert({ user_id: user.id, name, age_group: asAge(story.age_group), updated_at: new Date().toISOString() }).select("id").single()))?.id ?? null;
+    // "Mia and Tama" and "The group" are on stories too, and are nobody to save.
+    else if (looksLikeAName(name) && !called.length && save) id = (await row<{ id: string }>(supabase.from("child_profiles").insert({ user_id: user.id, name, age_group: asAge(story.age_group), updated_at: new Date().toISOString() }).select("id").single()))?.id ?? null;
   }
   return id && (await moveStory(person, storyId, { childId: id })).ok ? id : null;
 }

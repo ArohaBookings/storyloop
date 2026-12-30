@@ -90,10 +90,19 @@ test("shared on the website with a family of another name: it stays as it is, no
   const server = room([story(1, "Tama R")], { family_shares: [{ story_id: STORY, child_id: TAMA, user_id: PANIA.id }] });
   const { body } = await see(server);
   assert.deepEqual([body.shared, body.child.name, kept(server).child_id, kept(server).child_name], [true, "Tama", null, "Tama R"], "what is true, so that it can be stopped");
-  assert.deepEqual([(await send(server)).body.needsChild, server.tables.child_profiles.length, server.tables.family_shares.map((row) => row.child_id)], [true, 1, [TAMA]]);
+  assert.deepEqual([(await send(server)).status, server.tables.child_profiles.length, server.tables.family_shares.map((row) => row.child_id), kept(server).child_id], [200, 1, [TAMA], null], "shared again after a change: the same family, and nobody is moved");
   await server.as(PANIA).delete(`/api/stories/${STORY}/family`, unshare, at);
   assert.equal((await send(server)).body.child.name, "Tama R", "stopped, and shared again: now with a child of his own");
   assert.deepEqual(server.tables.family_shares.map((row) => row.child_id), [childNamed(server, "Tama R")]);
+});
+
+test("a story about two children, or a group, saves nobody called that", async () => {
+  for (const name of ["Mia and Tama", "The group", "Room 3"]) {
+    const server = room([story(1, name)]);
+    const asked = await send(server);
+    assert.deepEqual([asked.status, asked.body.needsChild, server.tables.child_profiles.length, server.tables.family_shares.length], [400, true, 1, 0], name);
+    assert.equal((await send(server, { childId: TAMA })).body.child.id, TAMA, "and the one they choose is the one");
+  }
 });
 
 test("a child of somebody else's is nobody", async () => {
