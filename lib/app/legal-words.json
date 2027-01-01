@@ -55,7 +55,7 @@
   "parts": [
    {
     "title": "In short",
-    "text": "To write a story, StoryLoop sends your note to an AI. It does not sell your information, shows no advertising in this app, and does not follow you across other companies' apps or websites. This page is about the app. StoryLoop is a New Zealand business."
+    "text": "Nothing you type, say or photograph leaves this device until you have said yes to the AI that writes your stories. StoryLoop does not sell your information, shows no advertising in this app, and does not follow you across other companies' apps or websites. This page is about the app. StoryLoop is a New Zealand business."
    },
    {
     "title": "What we collect",
@@ -67,7 +67,7 @@
    },
    {
     "title": "AI",
-    "text": "To write a story, your note is sent to OpenAI or Anthropic in the United States. These go with it: the child's first name and age group, the educators' names if you add them, and how you like your stories to sound. On Educator Pro and the centre plans, what you keep about that child goes too (interests, learning focus, the family's hopes, home languages and notes), with short summaries of that child's recent stories. Never a photo or a video of a child. The same companies write a statement or a summary, and sort a note into one for each child. While you talk, this device turns it into words by itself. The recording then goes to OpenAI to be written down better. A photo of your written notes goes to OpenAI to be read. A photo of a class list is read on this device and is not sent. OpenAI also does every translation. StoryLoop does not keep the sound or the photo. Under their business terms these companies do not train their models on what we send, and keep it only for a limited time for safety."
+    "text": "To write a story, your note is sent to OpenAI or Anthropic in the United States. These go with it: the child's first name and age group, the educators' names if you add them, and how you like your stories to sound. On Educator Pro and the centre plans, what you keep about that child goes too (interests, learning focus, the family's hopes, home languages and notes), with short summaries of that child's recent stories. Never a photo or a video of a child. The same companies write a statement or a summary, and sort a note into one for each child. While you talk, this device turns it into words by itself. The recording then goes to OpenAI to be written down better. A photo of your written notes goes to OpenAI to be read. A photo of a class list is read on this device and is not sent. OpenAI also does every translation. StoryLoop does not keep the sound or the photo. Under their business terms these companies do not train their models on what we send, and keep it only for a limited time for safety. You can take your yes back at any time: Me, then Your notes and AI."
    },
    {
     "title": "On this device",
